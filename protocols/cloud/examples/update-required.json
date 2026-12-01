@@ -1,0 +1,51 @@
+{
+  "description": "A device below the lowest software that the cloud allows for its kind and model, from version 3.8 (the README's Update required, ADR-0016). The cloud refuses its hellos, and keeps what they report, until the device has installed an update.",
+  "messages": [
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.8",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.6.1"},
+      "time": "2026-11-27T03:00:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "automatic": false}
+    }},
+    {"note": "The cloud allows nothing below 0.7.0 for a concept-v0 robot, and 0.6.1 precedes 0.7.0 in SemVer's order. It keeps the device's software and update, and the app reads the device's update.required as true."},
+    {"from": "cloud", "message": {"type": "bye", "reason": "update_required"}},
+    {"note": "The device shows that it needs an update, and looks on its channel at once: it offers 0.8.0. Its owner has turned automatic updates off, so the device waits for her, and she asks on its screen. It installs the update, and connects again at reconnect_max."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.8",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.6.1"},
+      "time": "2026-11-27T03:04:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "automatic": false, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "installing", "progress": 64}}
+    }},
+    {"from": "cloud", "message": {"type": "bye", "reason": "update_required"}},
+    {"note": "On trial, 0.8.0 does not start, and the device goes back to 0.6.1. It keeps the failure across its restarts, until it starts another install, and reports it."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.8",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.6.1"},
+      "time": "2026-11-27T03:08:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "automatic": false, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "failed", "error": "rolled_back"}}
+    }},
+    {"from": "cloud", "message": {"type": "bye", "reason": "update_required"}},
+    {"note": "She asks again. This time 0.8.0 starts, and the device keeps it. 0.8.0 is not below the lowest, so the session opens, and the app reads update.required as false."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.8",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.8.0"},
+      "time": "2026-11-27T03:20:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "automatic": false}
+    }},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.8", "session": "01a2c22e-4f60-7b81-a2c4-5d6e7f809a1b",
+      "resumed": false, "time": "2026-11-27T03:20:00.160Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }}
+  ]
+}

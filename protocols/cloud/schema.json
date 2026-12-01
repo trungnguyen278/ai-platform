@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Cloud link, version 3.7",
+  "title": "Cloud link, version 3.8",
   "description": "Every message of protocols/cloud/README.md. On the control channel, each is one WebSocket text message: validate a device's against #/$defs/from_device, the cloud's against #/$defs/from_cloud. In a conversation's room, each is one text stream: validate the agent's against #/$defs/from_agent, the device's against #/$defs/from_device_in_room. Unknown message types and fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {"type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
@@ -15,6 +15,8 @@
     "short_text": {"type": "string", "maxLength": 256},
     "json_schema": {"type": "object", "description": "A JSON Schema, 2020-12 unless it says otherwise"},
     "version": {"type": "string", "pattern": "^[0-9]{1,3}\\.[0-9]{1,3}$"},
+    "software": {"type": "string", "minLength": 1, "maxLength": 64, "description": "A version of the device's software: SemVer 2.0.0, ordered by its precedence. The cloud takes any other as below every lowest it allows."},
+    "semver": {"type": "string", "maxLength": 64, "pattern": "^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)([.](0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?([+][0-9A-Za-z-]+([.][0-9A-Za-z-]+)*)?$", "description": "A version in SemVer 2.0.0's grammar, which a side can order: an update's (README, Updates). Since 3.8."},
 
     "envelope": {
       "type": "object",
@@ -44,6 +46,29 @@
     },
     "languages": {"type": "array", "items": {"$ref": "#/$defs/language"}, "minItems": 1, "maxItems": 16, "uniqueItems": true},
     "allowed_classes": {"type": "array", "items": {"$ref": "#/$defs/code"}, "maxItems": 16, "uniqueItems": true, "description": "informational, privacy, physical, system"},
+    "update": {
+      "type": "object",
+      "description": "A device's updates, as it reports them (README, Updates). Since 3.8.",
+      "properties": {
+        "channel": {"$ref": "#/$defs/code"},
+        "automatic": {"type": "boolean"},
+        "available": {"$ref": "#/$defs/semver"},
+        "install": {"$ref": "#/$defs/install"}
+      }
+    },
+    "install": {
+      "type": "object",
+      "description": "An install under way, or the last one, if it failed",
+      "required": ["version", "state"],
+      "properties": {
+        "version": {"$ref": "#/$defs/semver"},
+        "state": {"$ref": "#/$defs/code", "description": "waiting, downloading, installing, restarting, failed"},
+        "progress": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Whole percent"},
+        "error": {"$ref": "#/$defs/code", "description": "With failed: download_failed, invalid_update, install_failed, rolled_back"}
+      },
+      "if": {"required": ["state"], "properties": {"state": {"const": "failed"}}},
+      "then": {"required": ["error"]}
+    },
 
     "device_hello": {
       "type": "object",
@@ -56,7 +81,7 @@
           "properties": {
             "kind": {"$ref": "#/$defs/code"},
             "model": {"$ref": "#/$defs/name"},
-            "software": {"type": "string", "minLength": 1, "maxLength": 64}
+            "software": {"$ref": "#/$defs/software"}
           }
         },
         "time": {"$ref": "#/$defs/instant"},
@@ -66,6 +91,7 @@
         "conversations": {"type": "boolean", "description": "The device streams what it hears in conversations, and plays the cloud's voice"},
         "media": {"type": "array", "items": {"$ref": "#/$defs/code"}, "maxItems": 8, "uniqueItems": true, "description": "livekit"},
         "events": {"type": "array", "items": {"$ref": "#/$defs/event_kind"}, "maxItems": 256},
+        "update": {"$ref": "#/$defs/update"},
         "resume": {
           "type": "object",
           "required": ["session", "received"],
@@ -109,9 +135,10 @@
       "properties": {
         "languages": {"$ref": "#/$defs/languages"},
         "time_zone": {"$ref": "#/$defs/time_zone"},
-        "allowed_classes": {"$ref": "#/$defs/allowed_classes"}
+        "allowed_classes": {"$ref": "#/$defs/allowed_classes"},
+        "update": {"$ref": "#/$defs/update", "description": "Whole, in a session of 3.8 or later"}
       },
-      "anyOf": [{"required": ["languages"]}, {"required": ["time_zone"]}, {"required": ["allowed_classes"]}]
+      "anyOf": [{"required": ["languages"]}, {"required": ["time_zone"]}, {"required": ["allowed_classes"]}, {"required": ["update"]}]
     },
     "leave": {"type": "object", "description": "The device leaves its home, before its factory reset: no field but its type and its number. Since 3.2."},
     "mcp": {

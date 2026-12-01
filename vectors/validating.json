@@ -98,6 +98,85 @@
       "keyword": "required"
     },
     {
+      "id": "cloud-hello-update",
+      "comment": "A device's hello with its updates and an install under way, as the examples have it.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.8\", \"device\": {\"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\"}, \"time\": \"2026-11-27T02:00:00.100Z\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"], \"allowed_classes\": [\"informational\", \"system\"], \"conversations\": true, \"media\": [\"livekit\"], \"events\": [], \"update\": {\"channel\": \"stable\", \"automatic\": true, \"available\": \"0.8.0\", \"install\": {\"version\": \"0.8.0\", \"state\": \"installing\", \"progress\": 42}}}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-hello-update-failed-without-error",
+      "comment": "A failed install that does not say why, which only a failed one must.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.8\", \"device\": {\"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\"}, \"time\": \"2026-11-27T02:00:00.100Z\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"], \"allowed_classes\": [\"informational\", \"system\"], \"conversations\": true, \"media\": [\"livekit\"], \"events\": [], \"update\": {\"channel\": \"stable\", \"automatic\": true, \"available\": \"0.8.0\", \"install\": {\"version\": \"0.8.0\", \"state\": \"failed\"}}}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "cloud-hello-update-progress-101",
+      "comment": "An install's progress past 100 percent.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.8\", \"device\": {\"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\"}, \"time\": \"2026-11-27T02:00:00.100Z\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"], \"allowed_classes\": [\"informational\", \"system\"], \"conversations\": true, \"media\": [\"livekit\"], \"events\": [], \"update\": {\"channel\": \"stable\", \"automatic\": true, \"available\": \"0.8.0\", \"install\": {\"version\": \"0.8.0\", \"state\": \"installing\", \"progress\": 101}}}",
+      "result": "invalid",
+      "keyword": "maximum"
+    },
+    {
+      "id": "cloud-hello-update-progress-fraction",
+      "comment": "An install's progress in a fraction of a percent, where it is whole.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.8\", \"device\": {\"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\"}, \"time\": \"2026-11-27T02:00:00.100Z\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"], \"allowed_classes\": [\"informational\", \"system\"], \"conversations\": true, \"media\": [\"livekit\"], \"events\": [], \"update\": {\"channel\": \"stable\", \"automatic\": true, \"available\": \"0.8.0\", \"install\": {\"version\": \"0.8.0\", \"state\": \"installing\", \"progress\": 42.5}}}",
+      "result": "invalid",
+      "keyword": "type"
+    },
+    {
+      "id": "cloud-hello-update-available-not-semver",
+      "comment": "An available version that SemVer cannot read, which the device leaves out.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.8\", \"device\": {\"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\"}, \"time\": \"2026-11-27T02:00:00.100Z\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"], \"allowed_classes\": [\"informational\", \"system\"], \"conversations\": true, \"media\": [\"livekit\"], \"events\": [], \"update\": {\"channel\": \"stable\", \"automatic\": true, \"available\": \"v0.8.0\"}}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "cloud-device-changed-install-version-not-semver",
+      "comment": "An install's version that SemVer cannot read, which no device reports.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 1, \"update\": {\"channel\": \"stable\", \"automatic\": true, \"available\": \"0.8.0\", \"install\": {\"version\": \"0.8.0rc1\", \"state\": \"installing\", \"progress\": 42}}}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "cloud-semver-65",
+      "comment": "A version of 65 characters, past what every side holds.",
+      "protocol": "cloud",
+      "definition": "semver",
+      "text": "\"1.0.0-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"",
+      "result": "invalid",
+      "keyword": "maxLength"
+    },
+    {
+      "id": "cloud-device-changed-update",
+      "comment": "A device.changed that carries its updates alone, which 3.8 adds.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 1, \"update\": {\"channel\": \"stable\", \"automatic\": true, \"available\": \"0.8.0\", \"install\": {\"version\": \"0.8.0\", \"state\": \"waiting\"}}}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-device-changed-nothing",
+      "comment": "A device.changed that changes nothing.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 1}",
+      "result": "invalid",
+      "keyword": "anyOf"
+    },
+    {
       "id": "setup-configure",
       "comment": "Set-up's configure, as the examples have it.",
       "protocol": "setup",
@@ -160,6 +239,68 @@
       "definition": "device_update",
       "text": "{\"name\": \"Bi\", \"etag\": \"\"}",
       "result": "invalid"
+    },
+    {
+      "id": "app-device-update",
+      "comment": "A device with its updates, the cloud's required and the device's report, as the examples have it.",
+      "protocol": "app",
+      "definition": "device",
+      "text": "{\"id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"name\": \"Bi\", \"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\", \"connected\": true, \"create_time\": \"2026-11-05T09:00:03Z\", \"update\": {\"required\": false, \"channel\": \"stable\", \"automatic\": true, \"available\": \"0.8.0\", \"install\": {\"version\": \"0.8.0\", \"state\": \"failed\", \"error\": \"rolled_back\"}}, \"etag\": \"W/\\\"2\\\"\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-device-update-without-required",
+      "comment": "A device's updates without the cloud's required, which the cloud always gives with them.",
+      "protocol": "app",
+      "definition": "device",
+      "text": "{\"id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"name\": \"Bi\", \"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\", \"connected\": true, \"create_time\": \"2026-11-05T09:00:03Z\", \"update\": {\"channel\": \"stable\", \"automatic\": true}, \"etag\": \"W/\\\"2\\\"\"}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "app-device-update-failed-without-error",
+      "comment": "A device's failed install that does not say why, which only a failed one must.",
+      "protocol": "app",
+      "definition": "device",
+      "text": "{\"id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"name\": \"Bi\", \"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\", \"connected\": true, \"create_time\": \"2026-11-05T09:00:03Z\", \"update\": {\"required\": false, \"channel\": \"stable\", \"automatic\": true, \"available\": \"0.8.0\", \"install\": {\"version\": \"0.8.0\", \"state\": \"failed\"}}, \"etag\": \"W/\\\"2\\\"\"}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "app-device-update-progress-101",
+      "comment": "A device's install with its progress past 100 percent.",
+      "protocol": "app",
+      "definition": "device",
+      "text": "{\"id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"name\": \"Bi\", \"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\", \"connected\": true, \"create_time\": \"2026-11-05T09:00:03Z\", \"update\": {\"required\": false, \"channel\": \"stable\", \"automatic\": true, \"available\": \"0.8.0\", \"install\": {\"version\": \"0.8.0\", \"state\": \"installing\", \"progress\": 101}}, \"etag\": \"W/\\\"2\\\"\"}",
+      "result": "invalid",
+      "keyword": "maximum"
+    },
+    {
+      "id": "app-device-update-version-not-semver",
+      "comment": "An install's version that SemVer cannot read, which no device reports.",
+      "protocol": "app",
+      "definition": "device",
+      "text": "{\"id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"name\": \"Bi\", \"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\", \"connected\": true, \"create_time\": \"2026-11-05T09:00:03Z\", \"update\": {\"required\": false, \"channel\": \"stable\", \"automatic\": true, \"install\": {\"version\": \"0.8.0rc1\", \"state\": \"installing\", \"progress\": 42}}, \"etag\": \"W/\\\"2\\\"\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-device-update-available-not-semver",
+      "comment": "An available version that SemVer cannot read, which no device reports.",
+      "protocol": "app",
+      "definition": "device",
+      "text": "{\"id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"name\": \"Bi\", \"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\", \"connected\": true, \"create_time\": \"2026-11-05T09:00:03Z\", \"update\": {\"required\": false, \"channel\": \"stable\", \"automatic\": true, \"available\": \"v0.8.0\"}, \"etag\": \"W/\\\"2\\\"\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-semver-65",
+      "comment": "A version of 65 characters, past what every side holds.",
+      "protocol": "app",
+      "definition": "semver",
+      "text": "\"1.0.0-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"",
+      "result": "invalid",
+      "keyword": "maxLength"
     },
     {
       "id": "app-account-etag-129",

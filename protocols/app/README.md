@@ -2,12 +2,13 @@
 
 How the owner's app talks to `ai-cloud`: signing in, the account and its sessions, homes and the people in them, and a home's devices, which set-up registers.
 
-Version **1.9**:
+Version **1.10**:
 - It builds on:
   - [ADR-0008](../../docs/decisions/0008-sign-in.md): the cloud's own accounts, reached with Google or Apple, and sessions of its own tokens, which [ADR-0011](../../docs/decisions/0011-refreshing-again.md) lets an app refresh again after a lost answer;
   - [ADR-0005](../../docs/decisions/0005-homes.md) and [ADR-0009](../../docs/decisions/0009-people-in-a-home.md): homes, the people who are their members, what each may do, and how they join;
   - [ADR-0012](../../docs/decisions/0012-registering-devices.md): a device registered into a home at set-up, with the cloud's challenge, which the device signs and the app relays;
   - [ADR-0013](../../docs/decisions/0013-setting-devices-up.md): the steps that set a device up, which name it in its home;
+  - [ADR-0016](../../docs/decisions/0016-device-updates.md): a device's updates, which it reports, and whether the cloud requires one;
   - [ADR-0003](../../docs/decisions/0003-compatibility.md) and [ADR-0004](../../docs/decisions/0004-conventions.md): compatibility and conventions;
   - [ADR-0010](../../docs/decisions/0010-patterns.md): patterns that every engine reads alike;
   - [ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md): JSON that every side can hold.
@@ -15,7 +16,8 @@ Version **1.9**:
 - [`schema.json`](schema.json) defines every request and response body, in JSON Schema 2020-12, and [`examples/`](examples/) holds whole exchanges.
 
 **Version notes:**
-- **1.9** takes any `token_type_hint` when signing out, as RFC 7009 has it: the cloud reads `access_token` and `refresh_token`, and ignores any other hint, which changes nothing in its answer ([Signing out](#signing-out)). 1.8 took only those two, and refused any other with `400` `invalid_request`. A hint is printable ASCII, of up to 128 characters, as OAuth writes its values; past that, the form is malformed, as 1.8 has it for the other fields. The app sends `refresh_token` only, and the cloud already looks for both kinds of token whatever the hint, so neither meets a change but its schema.
+- **1.10** adds a device's `update`: whether the device must update before it works with the cloud again, which the cloud says, and what the device reports of its updates from the cloud link 3.8: its channel, whether it installs updates by itself, the newest version that its channel offers, and an install under way or failed, with its progress ([Reading a home's devices](#reading-a-homes-devices), [ADR-0016](../../docs/decisions/0016-device-updates.md)). An app of 1.9 ignores it, and the device's `etag` does not change with it. 1.10 also says that the cloud gives only the fields of `update` that it knows, and that an etag validates no stored answer: the API sends no `ETag` header field, and answers no `GET` with `304` ([Requests](#requests)).
+- 1.9 takes any `token_type_hint` when signing out, as RFC 7009 has it: the cloud reads `access_token` and `refresh_token`, and ignores any other hint, which changes nothing in its answer ([Signing out](#signing-out)). 1.8 took only those two, and refused any other with `400` `invalid_request`. A hint is printable ASCII, of up to 128 characters, as OAuth writes its values; past that, the form is malformed, as 1.8 has it for the other fields. The app sends `refresh_token` only, and the cloud already looks for both kinds of token whatever the hint, so neither meets a change but its schema.
 - 1.8 gives the tokens, the app's identifier and Apple's code the characters that JWTs and OAuth write them in, so that `schema.json` bounds the forms in bytes, as the cloud's 64 KiB limit counts them ([The cloud's address](#the-clouds-address)). Tokens are written in base64url and dots, as every JWT is ([RFC 7519](https://www.rfc-editor.org/rfc/rfc7519), §1), and as the cloud writes its refresh tokens; the identifier and the code in printable ASCII, as OAuth's grammar has them ([RFC 6749](https://www.rfc-editor.org/rfc/rfc6749), Appendix A). Providers' ID tokens and the cloud's own already have those characters, so nothing breaks, as with 1.2.
 - 1.7 moves a change's `etag` from `If-Match` into its body, as Google's AIP-154 has it, since the etags are weak, which `If-Match` never matches by RFC 9110. An etag that is no longer the thing's gets `409` `etag_mismatch` ([Requests](#requests)). The cloud still takes `If-Match` as 1.6 has it, for apps of 1.6. It also names the largest body that the cloud reads, 64 KiB, and the `413` that a larger one gets, as the cloud already answers ([The cloud's address](#the-clouds-address)). An app of 1.6 meets no change.
 - **1.6** holds every JSON body to [ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md): I-JSON, without U+0000, at most 64 levels deep. The cloud answers a body that it cannot hold with `400`, as it answers one that breaks `schema.json`, which the text now says. Names already refused U+0000, so an app of 1.5 that sends no lone surrogate and nothing nested past 64 meets no change.
@@ -173,6 +175,7 @@ The hint, `token_type_hint`, says which kind of token the cloud looks for first:
   - **No key** gets `400`, and **a retry while the first request still runs** gets `409`, which the app tries again (§2.7). These and `422` are `about:blank`.
 - **`etag`** ([ADR-0004](../../docs/decisions/0004-conventions.md), Google's [AIP-154](https://google.aip.dev/154)): the account, a home, a person in it and a device each have one, which changes when what people may change of it does. A `PATCH` that brings it in its body, beside the fields to change, makes the change only if the thing still has that etag, compared as written. Otherwise the cloud changes nothing and answers `409` `etag_mismatch`, and the app reads the thing again. A retry whose first try made the change gets it too, and the app, reading again, finds its change made. A `PATCH` without an etag makes the change whatever the thing's etag, and one with an etag alone, nothing to change, gets `400`.
   - **The etags are weak,** `W/"…"`: they do not change with what the cloud learns, such as a device's `connected`, nor with what each person sees, such as `current`, so that a change does not race them. RFC 9110 has a tag that does not change with every change of what `GET` answers marked weak (§8.8.3).
+  - **Not for caching:** the API gives an etag in the body only: it sends no `ETag` header field, and answers no `GET` with `304`. A weak etag stays while what the cloud learns changes, such as a device's `connected` and `update`, and RFC 9110 lets a weak tag validate a stored answer through such changes (§8.8.1, §13.1.2): a `304` to an `If-None-Match` that named it would hide them. Since 1.10.
   - **Not in `If-Match`:** RFC 9110 compares `If-Match` strongly, and a weak tag never matches there (§13.1.1, §8.8.3.2). Apps of 1.1 to 1.6 sent the etag as `If-Match`, so the cloud still takes it there for them, as long as it speaks this major version ([ADR-0003](../../docs/decisions/0003-compatibility.md)): compared as written, `*` matching any, with `412` when it does not match. An app of 1.7 sends no `If-Match`. When a request brings both, the cloud checks each.
   - **Prior art,** read 2026-11-22: AIP-154 sends an update's etag in the resource itself, lets an etag be weak, and refuses one that no longer matches with `ABORTED`, which Google's APIs answer as `409` (`google/rpc/code.proto`). GitHub supports no conditional request on a write ([best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api)), and replaces a file only with its `sha` in the body ([contents](https://docs.github.com/en/rest/repos/contents)). Azure's [guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md#conditional-requests) take `If-Match` with a hash of the whole resource, and weak tags where only some changes matter. Stripe has neither, and locks an object that two requests change at once ([rate limits](https://docs.stripe.com/rate-limits#object-lock-timeouts)).
 
@@ -455,15 +458,24 @@ The cloud answers `201` with the device, now in the home:
 
   ```json
   {"id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5", "name": "Bi", "kind": "robot", "model": "concept-v0",
-   "software": "0.4.0", "connected": true, "create_time": "2026-11-05T09:00:03Z", "etag": "W/\"2\""}
+   "software": "0.4.0", "connected": true, "create_time": "2026-11-05T09:00:03Z",
+   "update": {"required": false, "channel": "stable", "automatic": true, "available": "0.5.0",
+              "install": {"version": "0.5.0", "state": "installing", "progress": 42}},
+   "etag": "W/\"2\""}
   ```
 
 - **`id`** is the identifier that the device made itself ([ADR-0004](../../docs/decisions/0004-conventions.md)).
 - **`name`** is the device's name in the home, which everyone in it sees.
 - **`kind`, `model` and `software`** are those of the device's latest `hello` on [the cloud link](../cloud/README.md#hello), and are absent until its first. A kind the app does not know, it shows as a device.
 - **`connected`** says whether the device's control channel is open now.
+- **`update`** is the device's updates, from 1.10, and is absent until its first `hello` ([ADR-0016](../../docs/decisions/0016-device-updates.md)):
+  - **`required`** is the cloud's: true when it would refuse the device's latest `hello` now, because it no longer speaks that `hello`'s major version of the cloud link, or because that version, or the device's software, is below the lowest that the cloud allows, the software's for the device's kind and model ([Update required](../cloud/README.md#update-required)). The device does not work with the cloud until it has updated: the cloud ends its session once it would refuse it, as when it raises a lowest. The app says so, and what to do on the device, as Android shows an update that is "critical to the core functionality" of an app.
+  - **`channel`, `automatic`, `available` and `install`** are the device's, as its latest `hello` or `device.changed` gave them on the cloud link, from 3.8, and are absent while it gives none ([Updates](../cloud/README.md#updates)): the channel that it follows, whether it installs updates by itself, the newest version that its channel offers, and an install under way, or the last one, if it failed, with its `state`, its `progress` in percent and its `error`. While `required` is false, an `available` version is one that the device installs by itself, or when its owner asks, as Android's flexible update.
+  - **Only what the cloud knows:** the cloud gives the fields of `update` and `install` that it knows, and drops any other that the device sent.
+  - **A `state` that the app does not know** it shows as an install under way, an `error` that it does not know as a failure, and a `channel` that it does not know by its code.
+  - **The app does not start an install** in 1.10: the device installs by itself, or when its owner asks on it. A later version lets the app ask ([ADR-0016](../../docs/decisions/0016-device-updates.md), decision 9).
 - **`create_time`** is when the device was registered into the home.
-- **`etag`** changes when the name does. The device's connections and its `hello` do not change it, so that a rename does not race the device.
+- **`etag`** changes when the name does. The device's connections, its `hello`s and its `update` do not change it, so that a rename does not race the device. It validates no stored answer ([Requests](#requests)).
 
 ### Removing a device
 

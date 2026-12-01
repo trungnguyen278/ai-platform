@@ -6,10 +6,11 @@ The device's core AI runs in the cloud. The device listens, plays, shows and act
 - the session: what the device is and can do, the cloud's calls, and the device's events;
 - conversations: opened on the session, with their audio in a LiveKit room of their own.
 
-Version **3.7**:
+Version **3.8**:
 - It builds on:
   - [ADR-0006](../../docs/decisions/0006-two-channels.md): a control channel always on, and media only to talk;
   - [ADR-0015](../../docs/decisions/0015-factory-reset.md): a device that leaves its home before its factory reset;
+  - [ADR-0016](../../docs/decisions/0016-device-updates.md): a device's updates, which it reports, and the versions that the cloud requires;
   - [ADR-0002](../../docs/decisions/0002-languages.md), [ADR-0003](../../docs/decisions/0003-compatibility.md) and [ADR-0004](../../docs/decisions/0004-conventions.md): languages, compatibility and conventions;
   - [ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md): JSON that every side can hold;
   - ai-robot's [ADR-0008](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0008-cloud-link-messages.md) (typed JSON messages, and MCP for capabilities), [ADR-0009](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0009-cloud-link-webrtc.md) (WebRTC through LiveKit, now for conversations only), [ADR-0010](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0010-device-identity.md) (the device's identity) and [ADR-0012](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0012-end-of-speech.md) (the cloud ends the user's speech).
@@ -17,7 +18,8 @@ Version **3.7**:
 - [`schema.json`](schema.json) defines every message, in JSON Schema 2020-12, and [`examples/`](examples/) holds whole exchanges.
 
 **Version notes:**
-- **3.7** says what ends the older connection when a device resumes its session on a newer one, as it does while the cloud still holds the older: the cloud closes it with 4000, "taken over", and no `bye`, which would end the session being resumed. The device ends that connection only, and does not connect again because of it. A `hello` that gets a new session still ends the older connection with `bye` `replaced` ([Resuming a session](#resuming-a-session)). 3.7 also says what a resuming `hello` sets: the session keeps the terms its first `hello`s set, and a resume that changes them gets a new session ([`hello`](#hello)). A device of 3.6 reads 4000 as a loss, and resumes. It reads the code only on a connection it has not closed, and the robot closes its connection before it connects again, so the robot reads it only when two copies of its software share its credentials.
+- **3.8** lets a device report its updates in `update`: its channel, whether it installs updates by itself, the newest version that its channel offers, and an install under way or failed, with its state, its progress and its error ([Updates](#updates), [ADR-0016](../../docs/decisions/0016-device-updates.md)). The `hello` carries it, and `device.changed` when it changes, in a session of 3.8 or later. 3.8 also says how the cloud orders `software`, by SemVer 2.0.0's precedence, against a lowest for each kind and model of device, what a device told `update_required` does, and that the cloud keeps what a refused `hello` reports, so that the app sees it ([Update required](#update-required)). A cloud of 3.7 ignores `update` in a `hello`, and gets no `device.changed` that carries it. 3.8 also says that a device that resumes its session corrects, after what it sends again, what changed while its connection was lost ([Resuming a session](#resuming-a-session)); that the cloud keeps only the fields of `update` that it knows; that `available` and an install's `version` are SemVer's, which [`vectors/versions.json`](../../vectors/versions.json) orders as every side must; that the cloud ends the sessions that a raised lowest no longer allows; and that the lowest stops honest devices, not lying ones.
+- 3.7 says what ends the older connection when a device resumes its session on a newer one, as it does while the cloud still holds the older: the cloud closes it with 4000, "taken over", and no `bye`, which would end the session being resumed. The device ends that connection only, and does not connect again because of it. A `hello` that gets a new session still ends the older connection with `bye` `replaced` ([Resuming a session](#resuming-a-session)). 3.7 also says what a resuming `hello` sets: the session keeps the terms its first `hello`s set, and a resume that changes them gets a new session ([`hello`](#hello)). A device of 3.6 reads 4000 as a loss, and resumes. It reads the code only on a connection it has not closed, and the robot closes its connection before it connects again, so the robot reads it only when two copies of its software share its credentials.
 - 3.6 says how a session ends after a frame that breaks WebSocket's own rules, which its receiver fails with 1002, "protocol error" (RFC 6455, §7.4.1), before any `bye` can be sent: both sides end it, as after a 1007, a 1008 or a 1009, and the device connects again after the backoff, for a new session ([Validation](#messages)). Any other close, or a connection lost without one, leaves the session to resume, as before ([Resuming a session](#resuming-a-session)). A device of 3.5 that resumes instead gets a new session, and a cloud of 3.5 holds the ended session until `resume_window` passes, as after any loss, so nothing breaks.
 - 3.5 says how a session ends after text that is not UTF-8, which RFC 6455 has the receiver refuse with 1007, before any `bye` can be sent: both sides end it, as after a 1009, and the device connects again after the backoff, for a new session ([Validation](#messages)). The cloud already does so. A device of 3.4 that resumes instead gets a new session ([Resuming a session](#resuming-a-session)), so nothing breaks.
 - 3.4 bounds the frames below the messages, which RFC 6455 leaves to each sender, and 3.3 left open with its "one message per text frame": a message comes in one frame, or in fragments of at least 1 KiB but its last, and WebSocket's Pings and unsolicited Pongs come at most once a second. Past them, a side may close the connection with 1008 ([Frames](#messages)). The rules hold below the hellos, whatever their version. The robot and the cloud send each message in one frame, and no Ping, so neither meets a change; a side that fragments more finely, or pings more often, may be closed by a side of 3.4.
@@ -164,6 +166,7 @@ A session outlives a short loss of its connection (SES-5), as a session of Disco
 - **Resuming.** A device whose connection was lost without a `bye` names its session in its next `hello`, with the last number it received: `"resume": {"session": "01a18085-…", "received": 41}`.
   - If the cloud still holds the session, on an older connection or for `resume_window` seconds after the loss, as a session of the device that the connection's token names, under the same registration, and kept everything the device has not received, it answers with the same session, `"resumed": true`, and the last number it received from the device.
   - Each side then sends again, in order and with their numbers, what it sent after the other's `received`, and goes on from there.
+  - **What changed while the connection was lost:** the resuming `hello` gives the device's `time_zone`, `languages`, `allowed_classes` and `update` as they are now, but what the device then sends again is older, and the cloud applies the `hello`, then each message, in the order they come. So, after what it sends again, the device sends a `device.changed` with each of those fields whose value differs from the one that the cloud then holds: that of the last message sent again that carries the field, or else the `hello`'s. It sends `update` so only in a session of 3.8 or later ([`device.changed`](#devicechanged)). The cloud does nothing new. AWS IoT's devices do the same: when one connects again, it publishes its current state, after MQTT has sent again, in order, what was not acknowledged ([AWS IoT](https://docs.aws.amazon.com/iot/latest/developerguide/device-shadow-comms-device.html), [MQTT 5.0](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html), §4.6). Since 3.8.
   - A device that no longer holds what the cloud's `received` asks for ends the session with `bye` `resume_failed`, and connects again for a new one.
 - **A new session.** Otherwise the cloud answers with a new session and `"resumed": false`. Numbers start again from 1, and what was in flight is lost: a call gets no result, and its caller's time limit applies. The cloud discovers the device's capabilities again.
 - **Taken over.** A device mostly resumes before the cloud sees the loss: it closes after one interval without a `pong`, and the cloud after two intervals with nothing ([Staying connected](#staying-connected)).
@@ -222,7 +225,7 @@ A session outlives a short loss of its connection (SES-5), as a session of Disco
 | `pong` | cloud | Answers a `ping`, and says what the cloud received |
 | `reconnect` | cloud | The cloud is about to close this connection: resume on a new one |
 | `bye` | both | Ends the session |
-| `device.changed` | device | The owner changed the device's languages, time zone or allowed classes |
+| `device.changed` | device | The owner changed the device's languages, time zone or allowed classes, or its updates changed (since 3.8) |
 | `leave` | device | The device leaves its home, before its factory reset. Since 3.2. |
 | `mcp` | both | One MCP message: the cloud calls the device's capabilities |
 | `event` | device | Something happened that the cloud subscribed to |
@@ -252,7 +255,7 @@ The device speaks first, as soon as the connection is open, and the cloud sends 
 | Field | Meaning |
 |---|---|
 | `protocol` | The version the device speaks, as `major.minor`. The major is the path's. |
-| `device` | What the device is: its `kind`, such as `robot`; its `model`, as its maker names it; its `software` version |
+| `device` | What the device is: its `kind`, such as `robot`; its `model`, as its maker names it; its `software` version, which SemVer orders ([Update required](#update-required)) |
 | `time` | The device's clock |
 | `time_zone` | The device's time zone, an IANA name (IO-1) |
 | `languages` | The device's languages, in its owner's order: it shows the first ([ADR-0002](../../docs/decisions/0002-languages.md)) |
@@ -260,6 +263,7 @@ The device speaks first, as soon as the connection is open, and the cloud sends 
 | `conversations` | Whether it holds conversations: it streams what it hears, and plays the cloud's voice |
 | `media` | The media it can use for conversations: `livekit` |
 | `events` | The events it can send, each with a JSON Schema of its `data` (EXT-6). Events declared after the `hello` take effect at the next session, not at a resume. |
+| `update` | Only from a device that updates itself: its updates ([Updates](#updates)). Since 3.8. |
 | `resume` | Only to resume: the session, and the last number received from the cloud |
 | `conversation` | Only while the device is in a conversation: which one |
 
@@ -286,7 +290,7 @@ The cloud answers:
   - **The device** sends them as it sent them then, but for its `events`, which the cloud does not read from a resuming `hello`: events declared since wait for a new session.
   - **A changed term:** a resuming `hello` whose `protocol`, `device`, `conversations` or `media` differ from those of the device's first `hello` in the session gets a new session. So does a resume on a cloud that no longer speaks the session's version. What each side kept was sent under those terms.
   - **The cloud** gives the session's version, `conversations` and `events` again in its resumed `hello`. It changes its subscription only in a new session: what the device sends again was sent under the old one, and leaving out a message would skip a number. Discord's gateway resumes with a token, the session and its sequence number, and none of the terms that its Identify sets, and Twitch's EventSub keeps a connection's subscriptions on the new one ([Discord](https://docs.discord.com/developers/events/gateway), [Twitch](https://dev.twitch.tv/docs/eventsub/handling-websocket-events/)).
-  - **The other fields** apply as in any `hello`: the clocks, the cloud's `ping_interval`, the device's `conversation`, and its `time_zone`, `languages` and `allowed_classes`, which replace the session's as a `device.changed` does.
+  - **The other fields** apply as in any `hello`: the clocks, the cloud's `ping_interval`, the device's `conversation`, and its `time_zone`, `languages`, `allowed_classes` and `update`, which replace the session's as a `device.changed` does. What the device then sends again is older, and it corrects them after it ([Resuming a session](#resuming-a-session)).
 - **No answer.** Each side waits `hello_timeout` for the other's `hello`. Past it, it sends `bye` `no_hello` and closes the connection.
 - **Another message first.** Each side's first message is its `hello`, or a `bye` that ends the session before it. A first message of another type that a side can answer ([Validation](#messages)) ends the session at once with `bye` `no_hello`, without waiting for `hello_timeout`, and gets no `error`, even when it fails `schema.json`: no session holds it yet, with a version to read it by and numbers to go on from. Since 3.3.
   - MQTT 5 does the same: a client's first packet must be CONNECT, and a server closes the connection on a protocol error ([MQTT 5.0](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html), §3.1 and §4.13.1). The GraphQL over WebSocket protocol closes at once on an operation before its connection is acknowledged ([`PROTOCOL.md`](https://github.com/enisdenjo/graphql-ws/blob/master/PROTOCOL.md), `4401`). Both read 2026-11-20.
@@ -296,13 +300,15 @@ The cloud answers:
 
 ### `device.changed`
 
-When the owner changes the device's languages, time zone or allowed classes, the device says what changed:
+When the owner changes the device's languages, time zone or allowed classes, or when its updates change, the device says what changed:
 
 ```json
 {"type": "device.changed", "seq": 8, "languages": ["en", "vi"]}
 ```
 
 A change to the allowed classes also changes the capabilities' catalogue, which MCP announces ([Capabilities](#capabilities-mcp)).
+
+`update` comes whole, and replaces the one before ([Updates](#updates)). The device sends it only in a session of 3.8 or later: the schema of 3.7 asks a `device.changed` for languages, a time zone or allowed classes.
 
 ### `leave`
 
@@ -385,7 +391,7 @@ Each tool definition carries two keys in `_meta`:
 - A capability that fails, or does not answer within the device's time limit, also gives a tool error.
 - Results carry `structuredContent` that matches the tool's `outputSchema`, and the same JSON as text.
 
-What a device offers is its own. A robot's, for one, come from its modules, and a new capability needs no change here. Settings and updates are capabilities too (IO-12, IO-13): a device that the cloud may configure, or tell of an update, offers tools for them in the `system` class.
+What a device offers is its own. A robot's, for one, come from its modules, and a new capability needs no change here. Settings and updates are capabilities too (IO-12, IO-13): a device that the cloud may configure, or tell of an update, offers tools for them in the `system` class. It reports its updates in `update` ([Updates](#updates)).
 
 ## Events
 
@@ -544,6 +550,45 @@ The device ends a conversation on its own after `idle` or `longest`, whatever th
 
 An error answers a numbered message, whose `seq` it carries in `reply_to`. A frame that has no number to answer ends the session with `bye` `invalid_message` instead, a message too large with WebSocket's 1009, text that is not UTF-8 with its 1007, frames past the link's rules with its 1008, and a frame past WebSocket's own with its 1002 ([Validation, Sizes and Frames](#messages)). A code a side does not know, it takes as `internal`.
 
+## Updates
+
+A device that updates itself reports its updates in `update`: in its `hello`, and whenever they change, in `device.changed` (IO-8, OPS-1; [ADR-0016](../../docs/decisions/0016-device-updates.md)). The cloud keeps the latest, with only the fields of `update` and `install` that it knows: it drops any other, so that what it keeps of a device, and what the app reads of it, stays bounded (SEC-14). Since 3.8.
+
+```json
+{"type": "device.changed", "seq": 14,
+ "update": {"channel": "stable", "automatic": true, "available": "0.8.0",
+            "install": {"version": "0.8.0", "state": "installing", "progress": 42}}}
+```
+
+| Field | Meaning |
+|---|---|
+| `channel` | The update channel that the device follows, such as `stable` or `beta` |
+| `automatic` | Whether it installs updates by itself, as its owner allows |
+| `available` | The newest version that its channel offers, when newer than its `software`. Absent when there is none, or before the device has looked. |
+| `install` | An install under way, or the last one, if it failed: its `version`, its `state`, its `progress` and its `error` |
+
+An install's `state`:
+
+| State | Meaning |
+|---|---|
+| `waiting` | Told to install, the device waits for a state that it judges safe (SEC-8) |
+| `downloading` | It downloads the update, to install it next |
+| `installing` | It installs the update. A device that streams its update, as the robot does, goes straight to `installing`. |
+| `restarting` | It restarts into the new version, on trial |
+| `failed` | The install failed, and `error` says why |
+
+- **`progress`** is how far the install is, in whole percent from 0 to 100, when the device knows it. The device sends it each time it changes, so at most 101 times an install.
+- **`error`**, with `failed` only:
+  - `download_failed`: the update could not be downloaded;
+  - `invalid_update`: its signature or its digest does not match, or it is older than the device's software (SEC-11);
+  - `install_failed`: it could not be installed;
+  - `rolled_back`: the new version did not start, and the device went back to the one before.
+- **`available` and an install's `version`** are SemVer 2.0.0's, as `schema.json`'s pattern reads them ([Update required](#update-required)). A device leaves out of `update` a version that SemVer cannot read, which it cannot order: a message that holds one fails `schema.json`.
+- **A success leaves no state:** `install` leaves `update`, and the device's next `hello` names the new version in `software`.
+- **A failure stays,** across the device's restarts, until it starts another install, so that the cloud sees the last error (OPS-1).
+- **A `state` that the cloud does not know** is one under way, and an `error` that it does not know is a failure (REL-5).
+- **Codes, versions and numbers only:** `update` carries no content (PRIV-5).
+
 ## Update required
 
 The cloud speaks each major version for at least 24 months after the next one ships, and accepts no version below the lowest it allows, for security ([ADR-0003](../../docs/decisions/0003-compatibility.md)):
@@ -556,8 +601,15 @@ The cloud speaks each major version for at least 24 months after the next one sh
    "detail": "This version of the cloud link is no longer spoken: update the device."}
   ```
 - **A version or software below the lowest it allows:** the cloud answers the `hello` with `bye` `update_required`.
+  - **The lowest software** is the cloud's, for each kind and model of device, which the `hello`'s `device` names.
+  - **Software versions are SemVer 2.0.0's,** ordered by its precedence ([SemVer](https://semver.org/spec/v2.0.0.html), §11), so that every cloud compares them alike. SemVer reads a version as its grammar has it: in ASCII, with no `v` and no leading zero. A `software` that it cannot read is below every lowest. Its numbers compare as integers of any size, past those of a 64-bit integer, and its build metadata does not count. [`vectors/versions.json`](../../vectors/versions.json) has the cases. Since 3.8.
+  - **The cloud keeps** the `device` and the `update` of a `hello` that it answers with `update_required`, as of any other, so that the app sees what the device runs and how its update goes. Since 3.8.
+- **A raised lowest:** the cloud ends with `bye` `update_required` every session that it would no longer open, once it applies the new lowest, as it ends a revoked device's with `revoked`. A device that the app reads as `required` does not work with the cloud. Since 3.8.
+- **What it stops:** an honest device on software older than the cloud allows. It is no control against a device that lies about its software, its kind or its model: the device's token proves which device connects, not what it runs, and nothing attests its software. A kind and model for which the cloud has no lowest are held to none. Since 3.8.
 
-The device then shows that it needs an update; the app learns it from the cloud. It updates through its own update channel, which does not depend on this link ([ai-robot ADR-0014](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0014-updates.md)). Until it has updated, it connects again only at the longest backoff, `reconnect_max`.
+The device then shows that it needs an update, and looks for one on its own update channel at once, rather than at its next check. It installs it as it installs any update: by itself, if its owner allows automatic updates, or when its owner asks. Its update channel does not depend on this link ([ai-robot ADR-0014](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0014-updates.md)). Until it has updated, it connects again only at the longest backoff, `reconnect_max`, and each of its `hello`s reports how its update goes ([Updates](#updates)).
+
+The app reads that the device needs an update in the device's `update.required`, which the cloud sets from its latest `hello` ([the app API](../app/README.md#reading-a-homes-devices), from 1.10).
 
 ## Security and privacy
 
@@ -570,6 +622,7 @@ How this version meets the [requirements](requirements.md#9-security):
 - **SEC-12, SES-6:** assertions are single-use (`jti`), and messages are numbered within a session, so that a duplicate has no effect. TLS keeps others from replaying them.
 - **SEC-14, SEC-15:** both sides validate every message, and bound sizes, depth and rates.
 - **SEC-16:** the device only opens connections, and listens on none.
+- **OPS-1, IO-8:** a device that updates itself reports its update's state, its progress and its last error in `update`, with codes, versions and numbers only (PRIV-5), and the cloud keeps the latest ([Updates](#updates)).
 - **PRIV-1:** audio leaves the device only in a conversation: one its user opens, or one the cloud opens with its owner's leave. The device ends conversations on its own (`idle`, `longest`, `muted`), and only agents may hear its microphone.
 - **PRIV-5:** `ping` and `pong` carry numbers only.
 - **PRIV-6, PROV-4:** a device that its owner resets leaves its home first, when it reaches the cloud, so that its binding goes with its data ([`leave`](#leave)). It erases itself even when it cannot.
@@ -616,3 +669,8 @@ The names in `code` in this document are settings, of the device or of the cloud
 - Retrieved 2026-11-24, for a session taken over:
   - [MQTT 5.0](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html) (§3.1.4, "Session taken over" on the older connection, and §3.1.2.4, Clean Start);
   - Twitch: [EventSub over WebSockets](https://dev.twitch.tv/docs/eventsub/handling-websocket-events/) (its close codes from 4000, and its reconnect, which keeps the subscriptions).
+- Retrieved 2026-11-27, for updates ([ADR-0016](../../docs/decisions/0016-device-updates.md) compares more):
+  - [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), §11, precedence;
+  - Home Assistant: the [update entity](https://developers.home-assistant.io/docs/core/entity/update/) (`installed_version`, `latest_version`, `auto_update`, `update_percentage`);
+  - Mender: [`devices_api.yml`](https://github.com/mendersoftware/deployments/blob/master/docs/devices_api.yml) (a deployment's statuses on the device);
+  - RAUC: its [D-Bus reference](https://rauc.readthedocs.io/en/latest/reference.html) (`Progress`, in percent).

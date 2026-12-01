@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Test vectors: texts and messages with the answer that every side must give (ADR-0014)",
-  "description": "reading is the format of reading.json, and validating that of validating.json (README.md)",
+  "description": "reading is the format of reading.json, validating that of validating.json, and versions that of versions.json (README.md)",
   "$defs": {
     "reading": {
       "type": "object",
@@ -21,6 +21,22 @@
         "description": {"type": "string", "minLength": 1},
         "seconds": {"$ref": "#/$defs/seconds"},
         "vectors": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/validating_vector"}}
+      }
+    },
+    "versions": {
+      "type": "object",
+      "required": ["description", "seconds", "protocols", "vectors"],
+      "additionalProperties": false,
+      "properties": {
+        "description": {"type": "string", "minLength": 1},
+        "seconds": {"$ref": "#/$defs/seconds"},
+        "protocols": {
+          "description": "The protocols whose $defs/semver takes a version exactly when SemVer reads it: their folders in protocols/",
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "pattern": "^[a-z]+$"}
+        },
+        "vectors": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/version_vector"}}
       }
     },
     "seconds": {
@@ -83,8 +99,27 @@
         }
       }
     },
+    "version_vector": {
+      "description": "Versions, and how SemVer 2.0.0 orders them: ascending, each below the next; equal, of the same precedence; or unreadable, a single version that is not SemVer",
+      "type": "object",
+      "required": ["id", "comment", "versions", "result"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "comment": {"$ref": "#/$defs/comment"},
+        "versions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1, "maxLength": 64}
+        },
+        "result": {"enum": ["ascending", "equal", "unreadable"]}
+      },
+      "if": {"properties": {"result": {"const": "unreadable"}}},
+      "then": {"properties": {"versions": {"type": "array", "maxItems": 1}}},
+      "else": {"properties": {"versions": {"type": "array", "minItems": 2}}}
+    },
     "id": {
-      "description": "Unique among the vectors of both files",
+      "description": "Unique among the vectors of all files",
       "type": "string",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
     },

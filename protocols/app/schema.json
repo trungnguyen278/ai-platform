@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "The app API, ai-app and ai-cloud, version 1.9",
+  "title": "The app API, ai-app and ai-cloud, version 1.10",
   "description": "Every request and response body of protocols/app/README.md. Validate the app's against #/$defs/from_app, the cloud's against #/$defs/from_cloud. The OAuth endpoints' form fields are written as a JSON object. Unknown fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {
@@ -132,6 +132,86 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9_.-]{1,128}$",
       "description": "A device's model, as its maker names it"
+    },
+    "software": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "A version of a device's software, as the device names it: SemVer 2.0.0's from the cloud link 3.8"
+    },
+    "semver": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)([.](0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?([+][0-9A-Za-z-]+([.][0-9A-Za-z-]+)*)?$",
+      "description": "A version in SemVer 2.0.0's grammar, which a side can order: an update's (README, Updates). From 1.10, as the cloud link 3.8 has it."
+    },
+    "update_state": {
+      "description": "A device's updates (README, Reading a home's devices), from 1.10. required is the cloud's; the others are the device's, from the cloud link 3.8, as its latest report gave them.",
+      "type": "object",
+      "required": [
+        "required"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean",
+          "description": "The cloud would refuse the device's latest hello now: the device must update before it works with the cloud again"
+        },
+        "channel": {
+          "$ref": "#/$defs/code"
+        },
+        "automatic": {
+          "type": "boolean",
+          "description": "The device installs updates by itself"
+        },
+        "available": {
+          "$ref": "#/$defs/semver"
+        },
+        "install": {
+          "$ref": "#/$defs/install"
+        }
+      }
+    },
+    "install": {
+      "description": "An install under way, or the last one, if it failed",
+      "type": "object",
+      "required": [
+        "version",
+        "state"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "state": {
+          "$ref": "#/$defs/code",
+          "description": "waiting, downloading, installing, restarting, failed: the app shows one it does not know as under way"
+        },
+        "progress": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Whole percent"
+        },
+        "error": {
+          "$ref": "#/$defs/code",
+          "description": "With failed: download_failed, invalid_update, install_failed, rolled_back. The app shows one it does not know as a failure."
+        }
+      },
+      "if": {
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "state": {
+            "const": "failed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "error"
+        ]
+      }
     },
     "token_exchange_request": {
       "description": "Form fields of POST /app/token, exchanging a provider's ID token (README, The exchange)",
@@ -813,7 +893,7 @@
       }
     },
     "device": {
-      "description": "A device in a home (README, Devices). kind, model and software come with its first session on the cloud link. name and etag come from 1.5: name is absent only for a device that an app of 1.4 registered, until someone names it.",
+      "description": "A device in a home (README, Devices). kind, model, software and update come with its first hello on the cloud link, update from 1.10. name and etag come from 1.5: name is absent only for a device that an app of 1.4 registered, until someone names it.",
       "type": "object",
       "required": [
         "id",
@@ -834,9 +914,10 @@
           "$ref": "#/$defs/model"
         },
         "software": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 64
+          "$ref": "#/$defs/software"
+        },
+        "update": {
+          "$ref": "#/$defs/update_state"
         },
         "connected": {
           "type": "boolean",
