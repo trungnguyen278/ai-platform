@@ -1,0 +1,51 @@
+{
+  "description": "A device that updates itself, from version 3.8 (the README's Updates, ADR-0016): it reports the update that its channel offers, waits for a safe state, installs the update, and restarts into it.",
+  "messages": [
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.8",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.7.2"},
+      "time": "2026-11-27T02:00:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "automatic": true, "available": "0.8.0"}
+    }},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.8", "session": "01a2c1f0-5d40-7a3e-8b61-2f0c9e7d4a18",
+      "resumed": false, "time": "2026-11-27T02:00:00.170Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }},
+    {"note": "The cloud keeps the device's update: the app reads that 0.8.0 is available. The device installs updates by itself, as its owner allows, but someone is talking to it, so it waits for a state that it judges safe."},
+    {"from": "device", "message": {"type": "device.changed", "seq": 1,
+      "update": {"channel": "stable", "automatic": true, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "waiting"}}}},
+    {"note": "The conversation has ended. The robot streams its update, so it goes straight to installing, and sends each whole percent once."},
+    {"from": "device", "message": {"type": "device.changed", "seq": 2,
+      "update": {"channel": "stable", "automatic": true, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "installing", "progress": 0}}}},
+    {"from": "device", "message": {"type": "device.changed", "seq": 3,
+      "update": {"channel": "stable", "automatic": true, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "installing", "progress": 1}}}},
+    {"note": "And so on, up to 100."},
+    {"from": "device", "message": {"type": "device.changed", "seq": 102,
+      "update": {"channel": "stable", "automatic": true, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "installing", "progress": 100}}}},
+    {"from": "device", "message": {"type": "device.changed", "seq": 103,
+      "update": {"channel": "stable", "automatic": true, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "restarting"}}}},
+    {"from": "device", "message": {"type": "bye", "reason": "updating"}},
+    {"note": "The device restarts into 0.8.0, on trial, and keeps it once it works. Its next session names the new version, and no install: none is under way, and none failed."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.8",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.8.0"},
+      "time": "2026-11-27T02:09:30.400Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "automatic": true}
+    }},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.8", "session": "01a2c1f9-8b10-7c52-9d03-6e4a1b2c3d5f",
+      "resumed": false, "time": "2026-11-27T02:09:30.460Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }}
+  ]
+}

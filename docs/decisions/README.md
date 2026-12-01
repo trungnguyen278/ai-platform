@@ -23,6 +23,7 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0013](0013-setting-devices-up.md) | Setting a device up: the steps, its name in its home, and a new network | Accepted; a renaming's etag in its body since the app API 1.7 | 2026-11-12 |
 | [0014](0014-json-every-side-can-hold.md) | JSON that every side can hold: I-JSON, no NUL, at most 64 deep | Accepted | 2026-11-12 |
 | [0015](0015-factory-reset.md) | A device's factory reset: it leaves its home, then erases itself | Accepted | 2026-11-18 |
+| [0016](0016-device-updates.md) | A device's updates: what it reports, and what the app sees | Accepted | 2026-12-01 |
 
 ## Earlier decisions, in ai-robot
 

@@ -1,6 +1,6 @@
 # Test vectors
 
-Texts and messages, each with the answer that every side must give: what [ADR-0014](../docs/decisions/0014-json-every-side-can-hold.md) rules on JSON, and what the protocols' schemas accept. Each side's tests run all of them, so that the cloud, a device and the app take and refuse the same texts, each in a bounded time.
+Texts, messages and versions, each with the answer that every side must give: what [ADR-0014](../docs/decisions/0014-json-every-side-can-hold.md) rules on JSON, what the protocols' schemas accept, and how [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html) orders versions. Each side's tests run all of them, so that the cloud, a device and the app take and refuse the same texts, each in a bounded time.
 
 They follow prior art: [JSONTestSuite](https://github.com/nst/JSONTestSuite)'s parsing tests, which a parser must accept, must refuse, or may do either, and [Wycheproof](https://github.com/C2SP/wycheproof)'s test vectors, which are valid, invalid or acceptable, each with an identifier and a comment. Like [MF2's test suite](../catalogs/README.md) here, they are data that every side runs with its own library.
 
@@ -12,35 +12,39 @@ They follow prior art: [JSONTestSuite](https://github.com/nst/JSONTestSuite)'s p
   - numbers past a double, taken in one spelling and refused in another;
   - nesting just past 64, and far past it, which a recursive reader cannot reach;
   - 1 MiB texts, which a reader that takes quadratic time cannot finish.
-- [`validating.json`](validating.json): messages for a side's schema validation, with 1 MiB arrays of objects that a quadratic `uniqueItems` cannot finish, and the app API's changes with their `etag`, which only `dependentSchemas` keeps from coming alone, and its OAuth forms, whose tokens, app's identifier, Apple's code and revocation hint keep to the characters that bound a form in bytes, and whose hint the cloud ignores when it does not know it (since 1.9), and the cloud link's hellos that resume a session, each with the last number its side received, which the cloud's must give only when resumed: an `if` and its `then` ask it.
-- [`schema.json`](schema.json): the format of both files, in JSON Schema (draft 2020-12).
+- [`validating.json`](validating.json): messages for a side's schema validation, with 1 MiB arrays of objects that a quadratic `uniqueItems` cannot finish, and the app API's changes with their `etag`, which only `dependentSchemas` keeps from coming alone, and its OAuth forms, whose tokens, app's identifier, Apple's code and revocation hint keep to the characters that bound a form in bytes, and whose hint the cloud ignores when it does not know it (since 1.9), and the cloud link's hellos that resume a session, each with the last number its side received, which the cloud's must give only when resumed: an `if` and its `then` ask it, and a device's updates (since the cloud link 3.8 and the app API 1.10): an install's whole percent, the error that only a failed one must give, again through an `if`, a `device.changed` that carries its updates alone, the cloud's `required`, which it always gives with them, and their versions, which SemVer must read.
+- [`versions.json`](versions.json): versions in SemVer 2.0.0's order, as the cloud link compares a device's `software` with the lowest that the cloud allows (since 3.8): numbers past 2^53 and 2^64, which compare as integers of any size; numeric pre-release identifiers, which compare as numbers, and others, in ASCII; build metadata, which does not count; and versions that SemVer cannot read, with a `v`, a leading zero, a character outside ASCII or a final newline.
+- [`schema.json`](schema.json): the format of the three files, in JSON Schema (draft 2020-12).
 
 `tools/check.py` checks them:
 - each file against `schema.json`, and against ADR-0014 itself;
-- each `id`, unique among both files' vectors;
+- each `id`, unique among all files' vectors;
 - each text, at most 1 MiB, the largest message of any protocol (the cloud link's);
 - each reading vector's `result` and `depth`, against the check's own reading of ADR-0014;
 - each validating vector's `result`, against its protocol's schema, read as ECMA-262 reads patterns;
-- each `keyword`, the only one that its message breaks.
+- each `keyword`, the only one that its message breaks;
+- each versions vector's `result`, against the check's own reading of SemVer, and each of its versions, which the `semver` definition of each protocol that the file's `protocols` names takes only if SemVer reads it; and that `protocols` names every protocol with such a definition, and only those.
 
 ## A vector
 
 | Field | In | What it is |
 |---|---|---|
-| `id` | both | Unique among both files' vectors |
-| `comment` | both | What the vector tries |
-| `text` | both | The text |
+| `id` | all | Unique among all files' vectors |
+| `comment` | all | What the vector tries |
+| `text` | reading, validating | The text |
 | `hex` | reading | The bytes, in hexadecimal: for bytes that are not UTF-8, or a raw U+0000, which no file of this repository holds |
-| `parts` | both | The text, made of parts in order, for a text too long to write out. `{"text", "times"}` is `text`, `times` times over (once without `times`); `{"before", "after", "times"}` is `before`, then n in decimal digits, then `after`, for each n from 0 to `times` − 1 |
+| `parts` | reading, validating | The text, made of parts in order, for a text too long to write out. `{"text", "times"}` is `text`, `times` times over (once without `times`); `{"before", "after", "times"}` is `before`, then n in decimal digits, then `after`, for each n from 0 to `times` − 1 |
 | `result` | reading | `read`, `refused`, or `either`, where ADR-0014 lets a receiver refuse the text |
 | `group` | reading | Vectors that a side answers alike, whichever answer it gives: a number past a double, for one, is refused in every spelling or in none |
 | `depth` | reading | How deep the text nests, when deeper than 64 |
 | `protocol` | validating | The protocol's folder in `protocols/` |
 | `definition` | validating | A definition of the protocol's `schema.json`, in `$defs` |
 | `result` | validating | `valid` or `invalid` |
+| `versions` | versions | One version or more, each of 1 to 64 characters, as the protocols bound them |
+| `result` | versions | `ascending`, each version below the next; `equal`, all of the same precedence; or `unreadable`, a single version that SemVer cannot read |
 | `keyword` | validating | With `invalid`: the only keyword of the definition that the message breaks. A validator that stops at its first error reaches it whatever order it checks keywords in, where a message that breaks `maxItems` too, say, never reaches `uniqueItems` |
 
-Each file's `seconds` is the longest that a side may take over one of its vectors.
+Each file's `seconds` is the longest that a side may take over one of its vectors. `versions.json`'s `protocols` names the protocols whose `$defs/semver` it checks, by their folders in `protocols/`.
 
 ## Running them
 
@@ -58,6 +62,10 @@ Where each side runs them:
 - **ai-cloud:** `read_json` and `protocol_schema(protocol, definition).problem` (`src/ai_cloud/shared/protocols.py`), for the cloud link, set-up and the app API.
 - **ai-robot:** `read_json` and its `Schema` (`software/src/ai_robot/core/data.py`), for the cloud link and set-up.
 - **ai-app:** `readJson` (`src/shared/protocols/json.ts`) and the generated checks of each definition, for the app API and set-up.
+
+A side that orders versions, as the cloud orders a device's `software` against its lowests, runs `versions.json`, in at most its `seconds` a vector:
+- **`ascending`:** it reads each version, and orders each below the next; **`equal`:** it orders them alike; **`unreadable`:** it cannot read the version, and takes it as below every lowest.
+- **Each version** is valid against `$defs/semver` of each protocol that `protocols` names exactly when SemVer reads it. A side runs this part for each of those protocols that it validates.
 
 ## Changing them
 

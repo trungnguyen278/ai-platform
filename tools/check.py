@@ -279,7 +279,7 @@ def check_holding() -> list[str]:
 
 # The test vectors (vectors/README.md): each file holds the vectors of one definition of
 # vectors/schema.json, its name.
-VECTOR_FILES = ("reading", "validating")
+VECTOR_FILES = ("reading", "validating", "versions")
 # The longest vector: the largest message of any protocol, the cloud link's (its README, Sizes).
 MAX_VECTOR = 1 << 20
 # Strings, and the brackets outside them, as the sides' readers find them. A string that never
@@ -321,6 +321,103 @@ def reference(data: bytes) -> tuple[str, int, Any]:
     return "refused" if must else "either" if may else "read", depth, value
 
 
+# SemVer 2.0.0 (https://semver.org/spec/v2.0.0.html, read 2026-12-01): a normal version of three
+# numbers without leading zeros (§2), a pre-release (§9) and build metadata (§10) of identifiers in
+# ASCII's letters, digits and hyphen, and an order (§11) in which numbers have any size.
+SEMVER_DIGITS = frozenset("0123456789")
+SEMVER_CHARACTERS = SEMVER_DIGITS | frozenset(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-")
+# A pre-release identifier, as it orders: a number below any text (§11).
+Identifier = tuple[int, int, str]
+
+
+def semver_number(text: str) -> int | None:
+    """A number of SemVer's: digits in ASCII, without a leading zero (§2, §9)."""
+    if not text or not set(text) <= SEMVER_DIGITS or (len(text) > 1 and text[0] == "0"):
+        return None
+    return int(text)
+
+
+def semver(version: str) -> tuple[list[int], list[Identifier]] | None:
+    """What orders a version: its three numbers and its pre-release's identifiers, its build
+    metadata left out (§10). None when SemVer cannot read it."""
+    rest, plus, build = version.partition("+")
+    if plus and not all(part and set(part) <= SEMVER_CHARACTERS for part in build.split(".")):
+        return None
+    normal, dash, pre_release = rest.partition("-")
+    numbers: list[int] = []
+    for part in normal.split("."):
+        number = semver_number(part)
+        if number is None:
+            return None
+        numbers.append(number)
+    if len(numbers) != 3:
+        return None
+    identifiers: list[Identifier] = []
+    for part in pre_release.split(".") if dash else []:
+        if not part or not set(part) <= SEMVER_CHARACTERS:
+            return None
+        if set(part) <= SEMVER_DIGITS:
+            number = semver_number(part)
+            if number is None:
+                return None
+            identifiers.append((0, number, ""))
+        else:
+            identifiers.append((1, 0, part))
+    return numbers, identifiers
+
+
+def semver_order(a: tuple[list[int], list[Identifier]],
+                 b: tuple[list[int], list[Identifier]]) -> int:
+    """-1, 0 or 1 as a is below, equal to or above b by SemVer's precedence (§11): numbers first,
+    then a pre-release below its normal version, then identifiers one by one, a longer set above
+    a shorter one that it starts with."""
+    (numbers_a, pre_a), (numbers_b, pre_b) = a, b
+    if numbers_a != numbers_b:
+        return -1 if numbers_a < numbers_b else 1
+    if pre_a == pre_b:
+        return 0
+    if not pre_a or not pre_b:
+        return -1 if pre_a else 1
+    return -1 if pre_a < pre_b else 1
+
+
+def semver_readers(schemas: dict[str, Any]) -> dict[str, Draft202012Validator]:
+    """The `$defs/semver` of each protocol that has one, which versions.json checks."""
+    return {
+        where: Draft202012Validator({**with_ecma_ends(schema), "$ref": "#/$defs/semver"})
+        for where, schema in schemas.items()
+        if where.startswith("protocols/") and "semver" in schema.get("$defs", {})
+    }
+
+
+def version_problems(vector: dict[str, Any], readers: dict[str, Draft202012Validator]) -> list[str]:
+    """Problems with a vector of versions.json: its result, against the check's own reading of
+    SemVer; and each version, which each protocol's `semver` must take only if SemVer reads it."""
+    versions: list[str] = vector["versions"]
+    read = [semver(version) for version in versions]
+    problems = [
+        f"{where}'s semver {'takes' if valid else 'refuses'} its version {index + 1}"
+        for index, version in enumerate(versions)
+        for where, reader in readers.items()
+        if (valid := reader.is_valid(version)) != (read[index] is not None)
+    ]
+    if vector["result"] == "unreadable":
+        if read[0] is not None:
+            problems.append("SemVer reads it")
+        return problems
+    parts = [part for part in read if part is not None]
+    if len(parts) < len(read):
+        return [*problems, "SemVer cannot read all of its versions"]
+    wanted = -1 if vector["result"] == "ascending" else 0
+    problems += [
+        f"its versions {index + 1} and {index + 2} are not {vector['result']}"
+        for index in range(len(parts) - 1)
+        if semver_order(parts[index], parts[index + 1]) != wanted
+    ]
+    return problems
+
+
 def vector_bytes(vector: dict[str, Any]) -> bytes:
     """A vector's text: its `text` or its `parts` in UTF-8, or its `hex`."""
     if "hex" in vector:
@@ -360,16 +457,22 @@ PLANTED_KEYWORDS: tuple[tuple[dict[str, Any], Any, str, bool], ...] = (
 def check_vectors(schemas: dict[str, Any]) -> list[str]:
     """Problems with the test vectors: their files, against vectors/schema.json and ADR-0014;
     and each vector, which must be unique, at most MAX_VECTOR long, and get its result from
-    the check's own reader and from the protocols' schemas, and break its `keyword` alone.
-    The check of a keyword must answer the planted values as written."""
+    the check's own reader and from the protocols' schemas, and break its `keyword` alone; or,
+    for versions, get it from the check's own reading of SemVer, which the `semver` of each
+    protocol that versions.json names must agree with. The check of a keyword must answer the
+    planted values as written, and the check of versions must refuse a `semver` that takes all."""
     form = json.loads((VECTORS / "schema.json").read_text(encoding="utf-8"))
     problems = [
         f"tools/check.py: {'refuses' if alone else 'accepts'} {value} as breaking {keyword} alone"
         for schema, value, keyword, alone in PLANTED_KEYWORDS
         if (keyword_problem(Draft202012Validator(schema), value, keyword) is None) != alone
     ]
+    if not version_problems({"versions": ["v1.0.0"], "result": "unreadable"},
+                            {"planted": Draft202012Validator({"type": "string"})}):
+        problems.append("tools/check.py: accepts a semver that takes what SemVer cannot read")
     ids: set[str] = set()
     validating: dict[tuple[str, str], Draft202012Validator] = {}
+    readers: dict[str, Draft202012Validator] = {}
     for name in VECTOR_FILES:
         where = f"vectors/{name}.json"
         text = (VECTORS / f"{name}.json").read_text(encoding="utf-8")
@@ -379,11 +482,22 @@ def check_vectors(schemas: dict[str, Any]) -> list[str]:
             found = [f"{where}: {error.message} (at {list(error.absolute_path)})"
                      for error in validator.iter_errors(json.loads(text))]
         problems += found
+        if name == "versions" and not found:
+            readers = semver_readers(schemas)
+            named = [f"protocols/{protocol}/schema.json"
+                     for protocol in json.loads(text)["protocols"]]
+            problems += [f"{where}: {protocol} has no $defs/semver, which `protocols` names"
+                         for protocol in named if protocol not in readers]
+            problems += [f"{where}: `protocols` leaves out {protocol}, which has a $defs/semver"
+                         for protocol in readers if protocol not in named]
         for vector in [] if found else json.loads(text)["vectors"]:
             label = f"{where}: {vector['id']}"
             if vector["id"] in ids:
                 problems.append(f"{label}: its id is another vector's")
             ids.add(vector["id"])
+            if name == "versions":
+                problems += [f"{label}: {problem}" for problem in version_problems(vector, readers)]
+                continue
             data = vector_bytes(vector)
             if len(data) > MAX_VECTOR:
                 problems.append(f"{label}: {len(data)} bytes, more than {MAX_VECTOR}")

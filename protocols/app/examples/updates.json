@@ -1,0 +1,121 @@
+{
+  "description": "An owner follows her robot's update in the app, from version 1.10 (the README's Reading a home's devices, ADR-0016), as the cloud link's update-required.json has it: the cloud requires an update, the robot installs one when she asks on its screen, fails once, and then works with the cloud again. The device's etag does not change.",
+  "messages": [
+    {
+      "note": "Linh owns the home, and has signed in, as in sign-in.json. The cloud now allows nothing below 0.7.0 for a concept-v0 robot, and refused her robot's hello, which reported 0.6.1."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.1",
+        "connected": false,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": true,
+          "channel": "stable",
+          "automatic": false
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "The app says that Bi needs an update before it works again, and that she installs it on the robot, as it does not install updates by itself. She asks on its screen. Its next hello reports the install."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.1",
+        "connected": false,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": true,
+          "channel": "stable",
+          "automatic": false,
+          "available": "0.8.0",
+          "install": {
+            "version": "0.8.0",
+            "state": "installing",
+            "progress": 64
+          }
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "The new version does not start on trial, and the robot goes back to 0.6.1."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.1",
+        "connected": false,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": true,
+          "channel": "stable",
+          "automatic": false,
+          "available": "0.8.0",
+          "install": {
+            "version": "0.8.0",
+            "state": "failed",
+            "error": "rolled_back"
+          }
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "She asks on the robot again. This time 0.8.0 starts, and the cloud opens a session."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.8.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "stable",
+          "automatic": false
+        },
+        "etag": "W/\"2\""
+      }
+    }
+  ]
+}

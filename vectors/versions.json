@@ -1,0 +1,211 @@
+{
+  "description": "Versions in SemVer 2.0.0's order, as the cloud link and the app API compare them (protocols/cloud/README.md, Update required): ascending, each below the next; equal, of the same precedence; or unreadable, not SemVer, which the cloud takes as below every lowest.",
+  "seconds": 1,
+  "protocols": ["app", "cloud"],
+  "vectors": [
+    {
+      "id": "semver-precedence-chain",
+      "comment": "SemVer's own chain (§11): a pre-release below its normal version, identifiers one by one, a longer set above a shorter one.",
+      "versions": ["1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta", "1.0.0-beta.2", "1.0.0-beta.11", "1.0.0-rc.1", "1.0.0"],
+      "result": "ascending"
+    },
+    {
+      "id": "semver-numbers-numerically",
+      "comment": "Major, minor and patch compare as numbers, not as text (§2), where 1.10.0 would come before 1.9.0.",
+      "versions": ["1.9.0", "1.10.0", "1.11.0"],
+      "result": "ascending"
+    },
+    {
+      "id": "semver-major-minor-patch",
+      "comment": "Major first, then minor, then patch (§11).",
+      "versions": ["1.0.0", "2.0.0", "2.1.0", "2.1.1"],
+      "result": "ascending"
+    },
+    {
+      "id": "semver-zeros",
+      "comment": "Zeros alone are numbers, and 0 a numeric pre-release identifier.",
+      "versions": ["0.0.0-0", "0.0.0", "0.0.1"],
+      "result": "ascending"
+    },
+    {
+      "id": "semver-rc-numerically",
+      "comment": "Numeric pre-release identifiers compare as numbers, where text would put rc.10 before rc.2.",
+      "versions": ["0.8.0-rc.2", "0.8.0-rc.10"],
+      "result": "ascending"
+    },
+    {
+      "id": "semver-number-below-text",
+      "comment": "A numeric identifier is below any other (§11), whatever its value.",
+      "versions": ["1.0.0-99999", "1.0.0-a"],
+      "result": "ascending"
+    },
+    {
+      "id": "semver-digits-in-text-lexically",
+      "comment": "An identifier with a letter compares as text, in ASCII, even where it starts with digits: 10a before 9a.",
+      "versions": ["1.0.0-10a", "1.0.0-9a"],
+      "result": "ascending"
+    },
+    {
+      "id": "semver-ascii-order",
+      "comment": "Text compares in ASCII's order: a hyphen, then digits, then capitals, then small letters.",
+      "versions": ["1.0.0--", "1.0.0-0a", "1.0.0-A", "1.0.0-a"],
+      "result": "ascending"
+    },
+    {
+      "id": "semver-past-2-53",
+      "comment": "Numbers past 2^53, which a double cannot tell apart, compare as integers.",
+      "versions": ["9007199254740992.0.0", "9007199254740993.0.0"],
+      "result": "ascending"
+    },
+    {
+      "id": "semver-past-2-64",
+      "comment": "Numbers past 2^64 - 1, which a 64-bit integer cannot hold, compare as integers of any size.",
+      "versions": ["18446744073709551615.0.0", "18446744073709551616.0.0"],
+      "result": "ascending"
+    },
+    {
+      "id": "semver-pre-release-past-2-64",
+      "comment": "A numeric pre-release identifier past 2^64 - 1 compares as an integer too.",
+      "versions": ["1.0.0-rc.18446744073709551615", "1.0.0-rc.18446744073709551616"],
+      "result": "ascending"
+    },
+    {
+      "id": "semver-sixty-digits",
+      "comment": "The longest numbers that 64 characters allow, compared as integers.",
+      "versions": ["99999999999999999999999999999999999999999999999999999999999.0.0", "100000000000000000000000000000000000000000000000000000000000.0.0"],
+      "result": "ascending"
+    },
+    {
+      "id": "semver-build-ignored",
+      "comment": "Build metadata does not count in precedence (§10, §11).",
+      "versions": ["0.7.0", "0.7.0+x", "0.7.0+20261127.sha.5114f85"],
+      "result": "equal"
+    },
+    {
+      "id": "semver-build-on-pre-release",
+      "comment": "Build metadata on a pre-release does not count either.",
+      "versions": ["1.0.0-alpha", "1.0.0-alpha+001"],
+      "result": "equal"
+    },
+    {
+      "id": "semver-build-leading-zeros",
+      "comment": "Build identifiers may start with zeros, and still do not count.",
+      "versions": ["1.0.0+001", "1.0.0+1"],
+      "result": "equal"
+    },
+    {
+      "id": "semver-major-leading-zero",
+      "comment": "A major version with a leading zero (§2).",
+      "versions": ["01.0.0"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-minor-leading-zero",
+      "comment": "A minor version with a leading zero (§2).",
+      "versions": ["0.07.0"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-patch-leading-zero",
+      "comment": "A patch version with a leading zero (§2).",
+      "versions": ["1.0.01"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-pre-release-leading-zero",
+      "comment": "A numeric pre-release identifier, not the first, with a leading zero (§9).",
+      "versions": ["1.0.0-rc.01"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-first-pre-release-leading-zero",
+      "comment": "A first pre-release identifier of digits with a leading zero, which is not alphanumeric either (§9).",
+      "versions": ["1.0.0-01"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-v-prefix",
+      "comment": "A v before the version, which SemVer's FAQ says is not part of it.",
+      "versions": ["v0.7.0"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-pep-440",
+      "comment": "A pre-release as Python's packages write it.",
+      "versions": ["0.8.0rc1"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-not-installed",
+      "comment": "What the robot names its software when it runs from its source.",
+      "versions": ["(not installed)"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-two-numbers",
+      "comment": "A normal version of two numbers, where SemVer has three.",
+      "versions": ["1.0"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-four-numbers",
+      "comment": "A normal version of four numbers, where SemVer has three.",
+      "versions": ["1.0.0.0"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-empty-pre-release",
+      "comment": "A hyphen with no pre-release after it.",
+      "versions": ["1.0.0-"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-empty-identifier",
+      "comment": "An empty pre-release identifier (§9).",
+      "versions": ["1.0.0-alpha..1"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-empty-build",
+      "comment": "A plus with no build metadata after it.",
+      "versions": ["1.0.0+"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-empty-build-identifier",
+      "comment": "An empty build identifier between two dots (§10).",
+      "versions": ["1.0.0+a..b"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-build-underscore",
+      "comment": "Build metadata with a character outside ASCII's letters, digits and hyphen (§10).",
+      "versions": ["1.0.0+exp_sha"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-two-pluses",
+      "comment": "Build metadata with a second plus.",
+      "versions": ["1.0.0+a+b"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-not-ascii-letter",
+      "comment": "A pre-release identifier with a letter outside ASCII (§9).",
+      "versions": ["1.0.0-bêta"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-fullwidth-digit",
+      "comment": "A digit outside ASCII, which a Unicode digit class would take.",
+      "versions": ["１.0.0"],
+      "result": "unreadable"
+    },
+    {
+      "id": "semver-final-newline",
+      "comment": "A newline after the version, which a $ that matches before a final newline would take, where ECMA-262's does not.",
+      "versions": ["1.0.0\n"],
+      "result": "unreadable"
+    }
+  ]
+}

@@ -122,6 +122,9 @@
         "software": "0.4.0",
         "connected": true,
         "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
         "etag": "W/\"2\""
       }
     },
@@ -190,6 +193,9 @@
             "software": "0.4.0",
             "connected": true,
             "create_time": "2026-11-05T09:00:03Z",
+            "update": {
+              "required": false
+            },
             "etag": "W/\"2\""
           }
         ],
@@ -303,6 +309,9 @@
         "software": "0.4.0",
         "connected": false,
         "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
         "etag": "W/\"2\""
       }
     },
