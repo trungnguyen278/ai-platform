@@ -1,7 +1,7 @@
 {
-  "description": "Versions in SemVer 2.0.0's order, as the cloud link and the app API compare them (protocols/cloud/README.md, Update required): ascending, each below the next; equal, of the same precedence; or unreadable, not SemVer, which the cloud takes as below every lowest.",
+  "description": "Versions in SemVer 2.0.0's order, as the cloud link, the app API and the update channels compare them (protocols/cloud/README.md, Update required; protocols/updates/README.md, Choosing a release): ascending, each below the next; equal, of the same precedence; or unreadable, not SemVer, which the cloud takes as below every lowest.",
   "seconds": 1,
-  "protocols": ["app", "cloud"],
+  "protocols": ["app", "cloud", "updates"],
   "vectors": [
     {
       "id": "semver-precedence-chain",

@@ -6,11 +6,12 @@ The device's core AI runs in the cloud. The device listens, plays, shows and act
 - the session: what the device is and can do, the cloud's calls, and the device's events;
 - conversations: opened on the session, with their audio in a LiveKit room of their own.
 
-Version **3.8**:
+Version **3.9**:
 - It builds on:
   - [ADR-0006](../../docs/decisions/0006-two-channels.md): a control channel always on, and media only to talk;
   - [ADR-0015](../../docs/decisions/0015-factory-reset.md): a device that leaves its home before its factory reset;
   - [ADR-0016](../../docs/decisions/0016-device-updates.md): a device's updates, which it reports, and the versions that the cloud requires;
+  - [ADR-0017](../../docs/decisions/0017-update-channels.md): the update channels, the cloud's notices of their releases, and the owner's requests;
   - [ADR-0002](../../docs/decisions/0002-languages.md), [ADR-0003](../../docs/decisions/0003-compatibility.md) and [ADR-0004](../../docs/decisions/0004-conventions.md): languages, compatibility and conventions;
   - [ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md): JSON that every side can hold;
   - ai-robot's [ADR-0008](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0008-cloud-link-messages.md) (typed JSON messages, and MCP for capabilities), [ADR-0009](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0009-cloud-link-webrtc.md) (WebRTC through LiveKit, now for conversations only), [ADR-0010](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0010-device-identity.md) (the device's identity) and [ADR-0012](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0012-end-of-speech.md) (the cloud ends the user's speech).
@@ -18,6 +19,7 @@ Version **3.8**:
 - [`schema.json`](schema.json) defines every message, in JSON Schema 2020-12, and [`examples/`](examples/) holds whole exchanges.
 
 **Version notes:**
+- **3.9** lets the cloud tell a device of a release on its channel, with `update.notice`, so that the device reads its channel's file at once rather than at its next check ([Update notices](#update-notices)). It also relays its owner's requests from the app: install an update now, with `update.install`, cancel it while it waits, with `update.cancel`, and turn automatic updates on or off, or follow another channel, with `update.configure`. The device answers each with a `device.changed` that carries the request's `seq` in `reply_to`, or with an `error` ([Update requests](#update-requests), [ADR-0017](../../docs/decisions/0017-update-channels.md)). `update` gains `channels`, those that the device can follow, and an install that waits, its `waiting_for`. The cloud sends the new messages only in a session of 3.9 or later, so a device of 3.8 meets none, and a cloud of 3.8 ignores the new fields. 3.9 also says that a required update installs by itself, whether or not its owner allows automatic updates, and how long a refused device waits before each attempt to connect again: a random time between half of `reconnect_max` and `reconnect_max`, which 3.8 called the longest backoff ([Update required](#update-required)).
 - **3.8** lets a device report its updates in `update`: its channel, whether it installs updates by itself, the newest version that its channel offers, and an install under way or failed, with its state, its progress and its error ([Updates](#updates), [ADR-0016](../../docs/decisions/0016-device-updates.md)). The `hello` carries it, and `device.changed` when it changes, in a session of 3.8 or later. 3.8 also says how the cloud orders `software`, by SemVer 2.0.0's precedence, against a lowest for each kind and model of device, what a device told `update_required` does, and that the cloud keeps what a refused `hello` reports, so that the app sees it ([Update required](#update-required)). A cloud of 3.7 ignores `update` in a `hello`, and gets no `device.changed` that carries it. 3.8 also says that a device that resumes its session corrects, after what it sends again, what changed while its connection was lost ([Resuming a session](#resuming-a-session)); that the cloud keeps only the fields of `update` that it knows; that `available` and an install's `version` are SemVer's, which [`vectors/versions.json`](../../vectors/versions.json) orders as every side must; that the cloud ends the sessions that a raised lowest no longer allows; and that the lowest stops honest devices, not lying ones.
 - 3.7 says what ends the older connection when a device resumes its session on a newer one, as it does while the cloud still holds the older: the cloud closes it with 4000, "taken over", and no `bye`, which would end the session being resumed. The device ends that connection only, and does not connect again because of it. A `hello` that gets a new session still ends the older connection with `bye` `replaced` ([Resuming a session](#resuming-a-session)). 3.7 also says what a resuming `hello` sets: the session keeps the terms its first `hello`s set, and a resume that changes them gets a new session ([`hello`](#hello)). A device of 3.6 reads 4000 as a loss, and resumes. It reads the code only on a connection it has not closed, and the robot closes its connection before it connects again, so the robot reads it only when two copies of its software share its credentials.
 - 3.6 says how a session ends after a frame that breaks WebSocket's own rules, which its receiver fails with 1002, "protocol error" (RFC 6455, §7.4.1), before any `bye` can be sent: both sides end it, as after a 1007, a 1008 or a 1009, and the device connects again after the backoff, for a new session ([Validation](#messages)). Any other close, or a connection lost without one, leaves the session to resume, as before ([Resuming a session](#resuming-a-session)). A device of 3.5 that resumes instead gets a new session, and a cloud of 3.5 holds the ended session until `resume_window` passes, as after any loss, so nothing breaks.
@@ -30,7 +32,7 @@ Version **3.8**:
 - 2.2 had the cloud end the user's speech; 2.1 added the token endpoint; 2.0 carried everything in a LiveKit room; 1.0 carried everything over one WebSocket ([ai-robot ADR-0007](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0007-cloud-link-transport.md), superseded).
 - No cloud ever spoke 1.x or 2.x, and no device left the workshop with them. The cloud speaks 3.0 only, and ADR-0003's periods start with it.
 
-> **Implemented:** version 3.7 by the robot: 3.0 ([ai-robot#36](https://github.com/trungnguyen278/ai-robot/pull/36), [ai-robot#38](https://github.com/trungnguyen278/ai-robot/pull/38)), 3.1 ([ai-robot#50](https://github.com/trungnguyen278/ai-robot/pull/50)), `leave`, with its factory reset ([ai-robot#51](https://github.com/trungnguyen278/ai-robot/pull/51)), 3.3 ([ai-robot#53](https://github.com/trungnguyen278/ai-robot/pull/53)), 3.5 ([ai-robot#55](https://github.com/trungnguyen278/ai-robot/pull/55)), 3.6 ([ai-robot#56](https://github.com/trungnguyen278/ai-robot/pull/56)) and 3.7 ([ai-robot#57](https://github.com/trungnguyen278/ai-robot/pull/57)). Version 3.7 by the cloud, but for conversations and events: the token endpoint ([ai-cloud#26](https://github.com/trungnguyen278/ai-cloud/pull/26)), the session on the control channel ([ai-cloud#27](https://github.com/trungnguyen278/ai-cloud/pull/27)), 3.1 ([ai-cloud#29](https://github.com/trungnguyen278/ai-cloud/pull/29)), `leave` ([ai-cloud#30](https://github.com/trungnguyen278/ai-cloud/pull/30)), 3.3 ([ai-cloud#31](https://github.com/trungnguyen278/ai-cloud/pull/31)), 3.4 ([ai-cloud#32](https://github.com/trungnguyen278/ai-cloud/pull/32)), 3.5 ([ai-cloud#34](https://github.com/trungnguyen278/ai-cloud/pull/34)), 3.6 ([ai-cloud#35](https://github.com/trungnguyen278/ai-cloud/pull/35)) and 3.7, with resuming a session ([ai-cloud#37](https://github.com/trungnguyen278/ai-cloud/pull/37)). The robot keeps 3.4's frames in what it sends: each message in one frame, with aiohttp's `send_str`, and no Ping, since its `ws_connect` sets no `heartbeat`; aiohttp answers the cloud's Pings and ignores its Pongs. Both end the session after a 1002, a 1007, a 1008 or a 1009, whichever side closed (ai-robot baa4fba, `adapters/websocket/connection.py`; ai-cloud e138af0, `devices/service/links.py`). The cloud keeps a session to resume in one record a device in Redis, which only the connection that holds it writes (ai-cloud's ADR-0013, bbf3271). The robot reads a 4000 as a `bye` `replaced`, since it holds one connection at a time, and its resuming `hello` repeats the session's first terms (ai-robot c373091).
+> **Implemented:** version 3.8 by the robot: 3.0 ([ai-robot#36](https://github.com/trungnguyen278/ai-robot/pull/36), [ai-robot#38](https://github.com/trungnguyen278/ai-robot/pull/38)), 3.1 ([ai-robot#50](https://github.com/trungnguyen278/ai-robot/pull/50)), `leave`, with its factory reset ([ai-robot#51](https://github.com/trungnguyen278/ai-robot/pull/51)), 3.3 ([ai-robot#53](https://github.com/trungnguyen278/ai-robot/pull/53)), 3.5 ([ai-robot#55](https://github.com/trungnguyen278/ai-robot/pull/55)), 3.6 ([ai-robot#56](https://github.com/trungnguyen278/ai-robot/pull/56)), 3.7 ([ai-robot#57](https://github.com/trungnguyen278/ai-robot/pull/57)) and 3.8 ([ai-robot#58](https://github.com/trungnguyen278/ai-robot/pull/58)). Version 3.8 by the cloud, but for conversations and events: the token endpoint ([ai-cloud#26](https://github.com/trungnguyen278/ai-cloud/pull/26)), the session on the control channel ([ai-cloud#27](https://github.com/trungnguyen278/ai-cloud/pull/27)), 3.1 ([ai-cloud#29](https://github.com/trungnguyen278/ai-cloud/pull/29)), `leave` ([ai-cloud#30](https://github.com/trungnguyen278/ai-cloud/pull/30)), 3.3 ([ai-cloud#31](https://github.com/trungnguyen278/ai-cloud/pull/31)), 3.4 ([ai-cloud#32](https://github.com/trungnguyen278/ai-cloud/pull/32)), 3.5 ([ai-cloud#34](https://github.com/trungnguyen278/ai-cloud/pull/34)), 3.6 ([ai-cloud#35](https://github.com/trungnguyen278/ai-cloud/pull/35)) 3.7, with resuming a session ([ai-cloud#37](https://github.com/trungnguyen278/ai-cloud/pull/37)), and 3.8 ([ai-cloud#38](https://github.com/trungnguyen278/ai-cloud/pull/38)). The robot keeps 3.4's frames in what it sends: each message in one frame, with aiohttp's `send_str`, and no Ping, since its `ws_connect` sets no `heartbeat`; aiohttp answers the cloud's Pings and ignores its Pongs. Both end the session after a 1002, a 1007, a 1008 or a 1009, whichever side closed (ai-robot baa4fba, `adapters/websocket/connection.py`; ai-cloud e138af0, `devices/service/links.py`). The cloud keeps a session to resume in one record a device in Redis, which only the connection that holds it writes (ai-cloud's ADR-0013, bbf3271). The robot reads a 4000 as a `bye` `replaced`, since it holds one connection at a time, and its resuming `hello` repeats the session's first terms (ai-robot c373091).
 
 ## Two channels
 
@@ -108,7 +110,7 @@ The server answers with JSON ([`schema.json`](schema.json), `$defs/token_respons
   | 400 | `invalid_request` | The request or the assertion is malformed: a parameter missing or repeated, or no JWT |
   | 429 | `temporarily_unavailable` | The device asks too often. `Retry-After` says when to ask again ([RFC 6585](https://www.rfc-editor.org/rfc/rfc6585), §4). |
 
-  - **After `invalid_client`,** the device offers set-up ([the set-up protocol](../setup/README.md), PROV-3). A device that is resetting erases itself instead ([`leave`](#leave)).
+  - **After `invalid_client`,** the device forgets its owner's update choices and offers set-up ([the set-up protocol](../setup/README.md), PROV-3; [Update requests](#update-requests)). A device that is resetting erases itself instead ([`leave`](#leave)).
   - **After any other refusal,** the device tries again after the backoff ([Staying connected](#staying-connected)), and no sooner than `Retry-After` if the answer has one, in seconds or as a date ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110), §10.2.3).
   - **Not `invalid_client` for a failing assertion.** RFC 7523 gives `invalid_client` to any client JWT that fails (§3.2). Here that code alone makes a device offer set-up, so a clock far off would unbind it. A failing assertion gets `invalid_grant` instead: RFC 6749's code for a grant that is invalid or expired (§5.2), and what RFC 7523 answers for the same checks when the JWT is the grant (§3.1). With `client_credentials`, the client's credentials are the grant (RFC 6749, §1.3.4).
   - **`temporarily_unavailable`** is the code that RFC 6749 gives a server too busy to answer (§4.1.2.1). The device acts on the status.
@@ -154,7 +156,7 @@ Authorization: Bearer eyJhbGciOiJFUzI1NiIs...
   - Pings also keep proxies from closing a quiet connection: Cloudflare, for one, closes a WebSocket on which nothing moves for a while ([Cloudflare](https://developers.cloudflare.com/network/websockets/)).
   - They are messages of this protocol, not WebSocket's Ping frames. A proxy that ends the WebSocket answers those itself, and libraries hide them. A side may still send those, within the link's [frames](#messages). Links that stay open for hours ping on their own too: Alexa's device SDK sends `GET /ping`, and Discord's gateway and LiveKit's signalling send heartbeats at the pace their server sets ([ADR-0006](../../docs/decisions/0006-two-channels.md)).
 - **Going away.** Before it closes a connection on purpose, such as to restart, the cloud sends `reconnect`, much as Gemini Live sends `GoAway` ([Google](https://ai.google.dev/gemini-api/docs/live-session)). It sends nothing more on that connection. The device connects again at once, after a random wait of up to `reconnect_first` so that devices spread, and resumes its session.
-- **Reconnecting** (SES-4). After a lost connection or a refusal, the device connects again after a random wait, from 0 to `min(reconnect_max, reconnect_first × 2ⁿ)`, where n counts the failed attempts in a row: exponential backoff with full jitter. A completed `hello` exchange resets n.
+- **Reconnecting** (SES-4). After a lost connection or a refusal, the device connects again after a random wait, from 0 to `min(reconnect_max, reconnect_first × 2ⁿ)`, where n counts the failed attempts in a row: exponential backoff with full jitter. A completed `hello` exchange resets n. A device refused because it needs an update waits within a band instead, until its software changes ([Update required](#update-required)).
 - **Losses are ordinary.** Proxies restart: Cloudflare ends WebSockets when it releases new code to its network ([Cloudflare](https://developers.cloudflare.com/network/websockets/)). The session is built to survive them.
 
 ### Resuming a session
@@ -225,8 +227,12 @@ A session outlives a short loss of its connection (SES-5), as a session of Disco
 | `pong` | cloud | Answers a `ping`, and says what the cloud received |
 | `reconnect` | cloud | The cloud is about to close this connection: resume on a new one |
 | `bye` | both | Ends the session |
-| `device.changed` | device | The owner changed the device's languages, time zone or allowed classes, or its updates changed (since 3.8) |
+| `device.changed` | device | The owner changed the device's languages, time zone or allowed classes, or its updates changed (since 3.8); or it answers an update request (since 3.9) |
 | `leave` | device | The device leaves its home, before its factory reset. Since 3.2. |
+| `update.notice` | cloud | The device's channel offers it a release. Since 3.9. |
+| `update.install` | cloud | Its owner asks the device to install an update now. Since 3.9. |
+| `update.cancel` | cloud | Its owner cancels an install that waits. Since 3.9. |
+| `update.configure` | cloud | Its owner turns the device's automatic updates on or off, or moves it to another channel. Since 3.9. |
 | `mcp` | both | One MCP message: the cloud calls the device's capabilities |
 | `event` | device | Something happened that the cloud subscribed to |
 | `conversation.request` | device | Someone spoke to the device, which asks for a conversation |
@@ -308,7 +314,7 @@ When the owner changes the device's languages, time zone or allowed classes, or 
 
 A change to the allowed classes also changes the capabilities' catalogue, which MCP announces ([Capabilities](#capabilities-mcp)).
 
-`update` comes whole, and replaces the one before ([Updates](#updates)). The device sends it only in a session of 3.8 or later: the schema of 3.7 asks a `device.changed` for languages, a time zone or allowed classes.
+`update` comes whole, and replaces the one before ([Updates](#updates)). The device sends it only in a session of 3.8 or later: the schema of 3.7 asks a `device.changed` for languages, a time zone or allowed classes. A `device.changed` that answers the cloud's `update.install`, `update.cancel` or `update.configure` carries its `seq` in `reply_to`, and `update`, which `schema.json` requires of a `device.changed` with `reply_to` ([Update requests](#update-requests)). Since 3.9.
 
 ### `leave`
 
@@ -341,7 +347,7 @@ Before ending a session on purpose, a side sends `bye` (SES-7), then closes the 
 |---|---|---|
 | `stopping`, `restarting`, `updating` | device | The device stops, restarts or installs an update |
 | `replaced` | cloud | A newer connection of the device took over, with a new session. The device keeps to that one. A newer connection that resumes the session closes the older with 4000 instead ([Resuming a session](#resuming-a-session)). |
-| `revoked` | cloud | The device is no longer registered. It forgets its session and offers set-up (PROV-3). |
+| `revoked` | cloud | The device is no longer registered. It forgets its session and its owner's update choices, and offers set-up (PROV-3; [Update requests](#update-requests)). |
 | `left` | cloud | The device left its home, as its `leave` asked, and is no longer registered ([`leave`](#leave)). Since 3.2. |
 | `update_required` | cloud | The device needs an update ([Update required](#update-required)) |
 | `no_hello` | both | The other side's `hello` did not come in time, or another message came before it ([`hello`](#hello)). Since 3.3 for the second. |
@@ -546,6 +552,10 @@ The device ends a conversation on its own after `idle` or `longest`, whatever th
 | `limit_reached` | A budget or a quota is spent. `retry_after` may say when to try again. |
 | `unavailable` | The cloud cannot hold a conversation now. `retry_after` may say when to try again. |
 | `rate_limited` | The sender sent too many messages; some were dropped |
+| `update_unavailable` | The device's channel does not offer it the version asked, now. Since 3.9. |
+| `update_in_progress` | The device has started an install: of another version, for `update.install`; of that version, which can no longer be cancelled, for `update.cancel`. Since 3.9. |
+| `unknown_channel` | The device cannot follow the channel asked. Since 3.9. |
+| `not_supported` | The device does not take this request: an update request, for a device that does not update itself. Since 3.9. |
 | `internal` | The receiver failed to handle a valid message |
 
 An error answers a numbered message, whose `seq` it carries in `reply_to`. A frame that has no number to answer ends the session with `bye` `invalid_message` instead, a message too large with WebSocket's 1009, text that is not UTF-8 with its 1007, frames past the link's rules with its 1008, and a frame past WebSocket's own with its 1002 ([Validation, Sizes and Frames](#messages)). A code a side does not know, it takes as `internal`.
@@ -563,9 +573,10 @@ A device that updates itself reports its updates in `update`: in its `hello`, an
 | Field | Meaning |
 |---|---|
 | `channel` | The update channel that the device follows, such as `stable` or `beta` |
-| `automatic` | Whether it installs updates by itself, as its owner allows |
+| `channels` | The channels that it can follow, which its configuration names, `channel` among them. Since 3.9. |
+| `automatic` | Whether it installs updates by itself, as its owner allows. An update that the cloud requires, it installs by itself either way ([Update required](#update-required)). |
 | `available` | The newest version that its channel offers, when newer than its `software`. Absent when there is none, or before the device has looked. |
-| `install` | An install under way, or the last one, if it failed: its `version`, its `state`, its `progress` and its `error` |
+| `install` | An install under way, or the last one, if it failed: its `version`, its `state`, its `waiting_for`, its `progress` and its `error` |
 
 An install's `state`:
 
@@ -577,17 +588,73 @@ An install's `state`:
 | `restarting` | It restarts into the new version, on trial |
 | `failed` | The install failed, and `error` says why |
 
+- **`waiting_for`**, with `waiting` only, says why the device waits, so that the app can say it ([ADR-0016](../../docs/decisions/0016-device-updates.md), decision 9): `idle`, until it has finished what it does, such as a conversation or a movement; `charger`, until it is on its charger. The device gives the first that holds it. Since 3.9.
 - **`progress`** is how far the install is, in whole percent from 0 to 100, when the device knows it. The device sends it each time it changes, so at most 101 times an install.
 - **`error`**, with `failed` only:
   - `download_failed`: the update could not be downloaded;
-  - `invalid_update`: its signature or its digest does not match, or it is older than the device's software (SEC-11);
+  - `invalid_update`: its signature or its digest does not match, it is for another device, it is older than the device's software, or its version is not the release's (SEC-11; [Trusting an update](../updates/README.md#trusting-an-update));
   - `install_failed`: it could not be installed;
   - `rolled_back`: the new version did not start, and the device went back to the one before.
 - **`available` and an install's `version`** are SemVer 2.0.0's, as `schema.json`'s pattern reads them ([Update required](#update-required)). A device leaves out of `update` a version that SemVer cannot read, which it cannot order: a message that holds one fails `schema.json`.
 - **A success leaves no state:** `install` leaves `update`, and the device's next `hello` names the new version in `software`.
-- **A failure stays,** across the device's restarts, until it starts another install, so that the cloud sees the last error (OPS-1).
-- **A `state` that the cloud does not know** is one under way, and an `error` that it does not know is a failure (REL-5).
+- **A failure stays,** across the device's restarts, until another install takes its place in `install`, so that the cloud sees the last error (OPS-1).
+- **A `state` that the cloud does not know** is one under way, an `error` that it does not know is a failure, and a `waiting_for` that it does not know is a wait (REL-5).
 - **Codes, versions and numbers only:** `update` carries no content (PRIV-5).
+
+### Update notices
+
+The cloud tells a device of a release on its channel once it learns of it, so that the device need not wait for its next check (IO-13; [ADR-0017](../../docs/decisions/0017-update-channels.md)). It reads the channel files that devices read every `channel_check` ([the update channels](../updates/README.md)), from addresses in its configuration, and chooses for each device as the device does ([Choosing a release](../updates/README.md#choosing-a-release)): from the `kind`, `model` and `software` of its `hello`, and the `channel` of its `update`. It chooses what the device reports as `available`, whatever the release's phase ([Phased releases](../updates/README.md#phased-releases)).
+
+```json
+{"type": "update.notice", "seq": 21, "channel": "stable", "version": "0.8.0"}
+```
+
+| Field | Meaning |
+|---|---|
+| `channel` | The channel whose file offers the release |
+| `version` | The version that the file offers the device |
+
+- **When:** in a session of 3.9 or later, when the version chosen is above the device's `available`, or the device reports none: once the cloud learns of the version, and after each `hello`, the resuming ones included. The cloud sends each version at most once a session.
+- **The device reads its channel's file at once,** as when its owner asks ([Reading the file](../updates/README.md#reading-the-file)), and acts on what the file offers it, never on the notice, which it does not trust (SEC-11). It ignores a notice of another channel than the one it follows, or of a version that it already knows. It answers none: what the file offers, it reports as `available`, with `device.changed`.
+- **IO-13's update notice** is thus in three places: the version in the notice; the bundle's address, size and digest in the channel file; and its signature in the bundle, which the device verifies before it installs it ([Trusting an update](../updates/README.md#trusting-an-update)). A notice that carried them would need trusting as the file does not, and would race the file.
+- **Prior art:** Mender's server tells its client to check for an update at once (`check-update`, [Mender](https://github.com/mendersoftware/mender-server/blob/main/backend/docs/api/deviceconnect/management_v1.yaml), read 2026-12-02), and the client then asks for its deployment as it does at each check.
+
+### Update requests
+
+Its owner asks a device, from the app, to install an update now, to cancel it while it waits, to turn its automatic updates on or off, or to follow another channel ([the app API](../app/README.md#updating-a-device); [ADR-0016](../../docs/decisions/0016-device-updates.md), decision 9). The cloud relays each request in the device's session, in a session of 3.9 or later, to a device that updates itself: one whose latest `hello` carries `update`. It answers the app itself for any other ([the app API](../app/README.md#updating-a-device)). The device answers it at once, without waiting for the install: with a `device.changed` that carries the request's `seq` in `reply_to` and its whole `update` as the request leaves it, or with an `error`.
+
+```json
+{"type": "update.install", "seq": 22, "version": "0.8.0"}
+{"type": "device.changed", "seq": 15, "reply_to": 22,
+ "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true, "available": "0.8.0",
+            "install": {"version": "0.8.0", "state": "waiting", "waiting_for": "charger"}}}
+```
+
+- **`update.install`**, with `version`, the one that the device reports as `available`, which the app showed its owner. The device queues the install, in `waiting`, until it is in a state that it judges safe (SEC-8), and then installs it as it installs any update, never while it moves ([Updates](#updates)).
+  - **It answers `device.changed`** once the install waits or is under way. By its `install`:
+    - **none:** it queues the install;
+    - **of that version, waiting or under way:** no error, and the device answers with its `update` as it is, so that a request repeated after a lost answer finds what the first one did. An install that it chose by itself becomes one that its owner asked for;
+    - **of another version, waiting:** it drops that install, which has not started, and queues this one: the owner's latest request wins, as a new assignment in hawkBit cancels a device's open actions that "can be canceled" ([hawkBit](https://github.com/eclipse-hawkbit/hawkbit/blob/master/hawkbit-repository/hawkbit-repository-jpa/src/main/java/org/eclipse/hawkbit/repository/jpa/management/AbstractDsAssignmentStrategy.java), read 2026-12-03);
+    - **failed, of that version or another:** it queues the install, which takes the failure's place in `install`: for that version, a retry;
+    - **of another version, started,** in any state but `waiting` and `failed`: `error` `update_in_progress`.
+  - **An install that waits stays,** across the device's restarts, as a failure stays, until it starts, is cancelled or replaced, or is dropped: one that the device chose by itself when its switch is turned off, or when the file read before it starts no longer passes its release, its phase included; one that its owner asked for when that file no longer passes its release, whatever its phase, or when the device forgets its owner's choices (below). One that the cloud requires skips that read ([Reading the file](../updates/README.md#reading-the-file)).
+  - **`error` `update_unavailable`** when `version` is not its `available`, and no install of it waits or is under way, whose answer wins, so that a repeated request still finds what the first one did: its channel no longer offers it, or now offers a newer one, which its `update` then shows.
+  - **The phase does not hold it back:** the owner's install takes `available` whatever its phase ([Phased releases](../updates/README.md#phased-releases)).
+- **`update.cancel`**, with `version`, the install's. The device drops an install of that version that is `waiting`, and answers `device.changed`, its `update` without `install` ([ADR-0016](../../docs/decisions/0016-device-updates.md), decision 9; [ADR-0017](../../docs/decisions/0017-update-channels.md)).
+  - **Its own installs then take only a version above that one,** across its restarts too, until its owner asks for one, or the cloud requires one ([Update required](#update-required)), as Home Assistant hides a skipped update "until a newer version comes out" ([Home Assistant](https://www.home-assistant.io/common-tasks/general/updating/), read 2026-12-02): neither that version nor one below it. `available` still names it.
+  - **`error` `update_in_progress`** once the install of that version has started, in any state but `waiting` and `failed`: it can no longer be cancelled. The device decides, as hawkBit's devices accept a cancellation or reject it, "e.g. the canceled actions have been started already" ([hawkBit](https://github.com/eclipse-hawkbit/hawkbit/blob/master/docs/direct-device-integration-api.md), read 2026-12-02), and as Mender's devices that started a deployment "will finish" it after an abort ([Mender](https://docs.mender.io/api/abort-deployment/), read 2026-12-02).
+  - **No install of that version,** none at all, or one that has failed: no error, and the device answers with its `update` as it is, so that a request repeated after a lost answer finds what the first one did.
+  - **A required update cannot be cancelled:** the device that needs it has no session ([Update required](#update-required)), and does not cancel its install when its owner asks on it either.
+- **`update.configure`**, with `automatic`, `channel` or both, which the device keeps across its restarts and its updates:
+  - **`automatic`** turns its automatic updates on or off. Off, the device installs an update only when its owner asks, and one that the cloud requires by itself ([Update required](#update-required)). Turned off, it drops an install that it chose by itself and that waits; one that its owner asked for, or that has started, goes on.
+  - **`channel`**, one of its `channels`, which it follows from then on: it reads the channel's file at once, and chooses from it as from any, so that leaving a channel never downgrades it ([Changing channel](../updates/README.md#changing-channel)). An install that has started, or that the cloud requires, goes on; one that waits starts only if its release still passes in the new channel's file, its phase included if the device chose it by itself, whatever its phase if its owner asked for it ([Reading the file](../updates/README.md#reading-the-file)).
+  - **It answers `device.changed`,** or `error` `unknown_channel` for a channel that it cannot follow, and then changes nothing.
+- **What its owner changes on the device itself,** it reports in a `device.changed` without `reply_to`, as any change.
+- **Its owner's choices go with its registration:** its channel, its switch, a cancelled version, and an install that its owner asked for and that waits. A device that forgets its session, on `revoked` or on the token endpoint's `invalid_client`, forgets them too, and starts its next registration from its defaults, as removing a HomePod from its home resets it ([Apple](https://support.apple.com/en-us/108389), read 2026-12-03). Its next owner then follows no channel that they did not choose, as [ADR-0016](../../docs/decisions/0016-device-updates.md)'s decision 9 asks of the beta.
+- **A device that does not update itself** sends no `update`, and answers each of the three requests, should one reach it, with `error` `not_supported`, so that the cloud need not wait for it, as Google's smart home devices answer `functionNotSupported` ([Google](https://developers.home.google.com/cloud-to-cloud/intents/errors-exceptions), read 2026-12-03).
+- **An answer that comes late,** after the cloud has stopped waiting for it (the app API's `device_answer_timeout`), or after a resume that sent the request again, still sets the device's `update`, as every `device.changed` does. The cloud answers the app only once.
+- **The device decides,** as with the cloud's calls (SEC-7 to SEC-9): a request asks, and the device installs only what it verifies, in a state that it judges safe ([Trusting an update](../updates/README.md#trusting-an-update)).
+- **Prior art:** Home Assistant's update entities install a version asked, "or `None` for the latest", and say whether they support it (`INSTALL`, [Home Assistant](https://contributors.home-assistant.io/core/entities/update/), read 2026-12-02). Here the version is always given, so that the device installs what its owner saw: it checks that the bundle's own version is that one ([Trusting an update](../updates/README.md#trusting-an-update)).
 
 ## Update required
 
@@ -607,7 +674,10 @@ The cloud speaks each major version for at least 24 months after the next one sh
 - **A raised lowest:** the cloud ends with `bye` `update_required` every session that it would no longer open, once it applies the new lowest, as it ends a revoked device's with `revoked`. A device that the app reads as `required` does not work with the cloud. Since 3.8.
 - **What it stops:** an honest device on software older than the cloud allows. It is no control against a device that lies about its software, its kind or its model: the device's token proves which device connects, not what it runs, and nothing attests its software. A kind and model for which the cloud has no lowest are held to none. Since 3.8.
 
-The device then shows that it needs an update, and looks for one on its own update channel at once, rather than at its next check. It installs it as it installs any update: by itself, if its owner allows automatic updates, or when its owner asks. Its update channel does not depend on this link ([ai-robot ADR-0014](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0014-updates.md)). Until it has updated, it connects again only at the longest backoff, `reconnect_max`, and each of its `hello`s reports how its update goes ([Updates](#updates)).
+The device then shows that it needs an update, and looks for one on its own update channel at once, rather than at its next check ([Reading the file](../updates/README.md#reading-the-file)). It installs it by itself, in a state that it judges safe, whether or not its owner allows automatic updates, whatever the release's phase ([Phased releases](../updates/README.md#phased-releases)), and even a version whose install its owner cancelled ([Update requests](#update-requests)): the switch does not hold back an update that the cloud requires, as Google installs its critical updates regardless ([ADR-0016](../../docs/decisions/0016-device-updates.md), decision 9, which [ADR-0017](../../docs/decisions/0017-update-channels.md) carries to decision 6). Since 3.9: a device of 3.8 installs it by itself only if its owner allows automatic updates, or else when its owner asks. Its update channel does not depend on this link ([ai-robot ADR-0014](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0014-updates.md)).
+
+**Until its software has changed,** a device that the cloud refused, with `update_required` or with `410 Gone`, waits a random time between half of `reconnect_max` and `reconnect_max`, drawn anew each time, before each attempt to connect again, and so does not use the backoff. Each of its `hello`s reports how its update goes, and the cloud keeps it ([Updates](#updates)): the app learns of its progress at most `reconnect_max` late, and the cloud gets at most two attempts from it in each `reconnect_max`. Once its software has changed, it connects at once. Since 3.9, which says what 3.8's "at the longest backoff" meant.
+- **Why a band:** the backoff's full jitter would draw waits near zero, which only add load, since a refused device cannot succeed by trying sooner. A band keeps the waits spread, so that devices refused together do not return together. AWS's study calls it "equal jitter", which "prevents very short sleeps, always keeping some of the slow down", and finds that it takes longer to finish work than full jitter ([Exponential Backoff and Jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/), 2015, read 2026-12-02): work that a refused device does not have. gRPC also waits within a band around its backoff, of 20% on each side ([gRPC](https://github.com/grpc/grpc/blob/master/doc/connection-backoff.md), read 2026-12-02).
 
 The app reads that the device needs an update in the device's `update.required`, which the cloud sets from its latest `hello` ([the app API](../app/README.md#reading-a-homes-devices), from 1.10).
 
@@ -623,6 +693,7 @@ How this version meets the [requirements](requirements.md#9-security):
 - **SEC-14, SEC-15:** both sides validate every message, and bound sizes, depth and rates.
 - **SEC-16:** the device only opens connections, and listens on none.
 - **OPS-1, IO-8:** a device that updates itself reports its update's state, its progress and its last error in `update`, with codes, versions and numbers only (PRIV-5), and the cloud keeps the latest ([Updates](#updates)).
+- **IO-13, SEC-11:** the cloud's notice names a version, and the device installs only what its channel's file offers and its own checks verify: the bundle's signature, its compatibility and its version ([Update notices](#update-notices), [Trusting an update](../updates/README.md#trusting-an-update)). The owner's requests reach the device through the app's roles, and the device installs only in a state that it judges safe ([Update requests](#update-requests)).
 - **PRIV-1:** audio leaves the device only in a conversation: one its user opens, or one the cloud opens with its owner's leave. The device ends conversations on its own (`idle`, `longest`, `muted`), and only agents may hear its microphone.
 - **PRIV-5:** `ping` and `pong` carry numbers only.
 - **PRIV-6, PROV-4:** a device that its owner resets leaves its home first, when it reaches the cloud, so that its binding goes with its data ([`leave`](#leave)). It erases itself even when it cannot.
@@ -644,6 +715,8 @@ The names in `code` in this document are settings, of the device or of the cloud
 | `longest` | device | 900 s | The longest conversation |
 | `ping_interval` | cloud | 20 s | How often devices ping; sent in the cloud's `hello` |
 | `resume_window` | cloud | 120 s | How long a session can be resumed after its connection was lost |
+
+The update channels' own settings, among them `channel_check`, how often the cloud reads the channel files, are in [their README](../updates/README.md#settings).
 
 ## Changing the protocol
 
@@ -674,3 +747,7 @@ The names in `code` in this document are settings, of the device or of the cloud
   - Home Assistant: the [update entity](https://developers.home-assistant.io/docs/core/entity/update/) (`installed_version`, `latest_version`, `auto_update`, `update_percentage`);
   - Mender: [`devices_api.yml`](https://github.com/mendersoftware/deployments/blob/master/docs/devices_api.yml) (a deployment's statuses on the device);
   - RAUC: its [D-Bus reference](https://rauc.readthedocs.io/en/latest/reference.html) (`Progress`, in percent).
+- Retrieved 2026-12-02, for update notices, requests and the wait ([ADR-0017](../../docs/decisions/0017-update-channels.md) compares more):
+  - Mender: [deviceconnect's management API](https://github.com/mendersoftware/mender-server/blob/main/backend/docs/api/deviceconnect/management_v1.yaml) (`check-update`);
+  - Home Assistant: the [update entity](https://contributors.home-assistant.io/core/entities/update/), now at this address (`install` with a `version`, and `INSTALL`);
+  - Marc Brooker, [Exponential Backoff and Jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) (AWS, 2015), and gRPC's [connection backoff](https://github.com/grpc/grpc/blob/master/doc/connection-backoff.md).

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "The app API, ai-app and ai-cloud, version 1.10",
+  "title": "The app API, ai-app and ai-cloud, version 1.11",
   "description": "Every request and response body of protocols/app/README.md. Validate the app's against #/$defs/from_app, the cloud's against #/$defs/from_cloud. The OAuth endpoints' form fields are written as a JSON object. Unknown fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {
@@ -146,7 +146,7 @@
       "description": "A version in SemVer 2.0.0's grammar, which a side can order: an update's (README, Updates). From 1.10, as the cloud link 3.8 has it."
     },
     "update_state": {
-      "description": "A device's updates (README, Reading a home's devices), from 1.10. required is the cloud's; the others are the device's, from the cloud link 3.8, as its latest report gave them.",
+      "description": "A device's updates (README, Reading a home's devices), from 1.10. required, actions and notes are the cloud's; the others are the device's, from the cloud link 3.8, as its latest report gave them.",
       "type": "object",
       "required": [
         "required"
@@ -159,6 +159,15 @@
         "channel": {
           "$ref": "#/$defs/code"
         },
+        "channels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/code"
+          },
+          "maxItems": 16,
+          "uniqueItems": true,
+          "description": "The channels that the device can follow, from the cloud link 3.9. Since 1.11."
+        },
         "automatic": {
           "type": "boolean",
           "description": "The device installs updates by itself"
@@ -166,8 +175,23 @@
         "available": {
           "$ref": "#/$defs/semver"
         },
+        "notes": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^https://[!-~]+$",
+          "description": "The address of the release notes of available, from its channel's file (protocols/updates/README.md). Since 1.11."
+        },
         "install": {
           "$ref": "#/$defs/install"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/code"
+          },
+          "maxItems": 16,
+          "uniqueItems": true,
+          "description": "The update requests that the device takes: install, cancel, configure (README, Updating a device). Since 1.11."
         }
       }
     },
@@ -185,6 +209,10 @@
         "state": {
           "$ref": "#/$defs/code",
           "description": "waiting, downloading, installing, restarting, failed: the app shows one it does not know as under way"
+        },
+        "waiting_for": {
+          "$ref": "#/$defs/code",
+          "description": "With waiting: idle, charger. The app shows one it does not know as a wait. Since 1.11."
         },
         "progress": {
           "type": "integer",
@@ -463,6 +491,42 @@
           "$ref": "#/$defs/etag"
         }
       }
+    },
+    "update_version_request": {
+      "description": "POST /app/v1/homes/{home_id}/devices/{device_id}:installUpdate, the version that the device reports as available, and :cancelUpdate, the version of an install that waits (README, Updating a device). Since 1.11.",
+      "type": "object",
+      "required": [
+        "version"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/semver"
+        }
+      }
+    },
+    "update_configure_request": {
+      "description": "POST /app/v1/homes/{home_id}/devices/{device_id}:configureUpdates: automatic updates on or off, a channel, or both (README, Updating a device). Since 1.11.",
+      "type": "object",
+      "properties": {
+        "automatic": {
+          "type": "boolean"
+        },
+        "channel": {
+          "$ref": "#/$defs/code"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "automatic"
+          ]
+        },
+        {
+          "required": [
+            "channel"
+          ]
+        }
+      ]
     },
     "development_id_token_request": {
       "description": "POST /app/v1/development/id-tokens, in the development environment only (README, Development)",
@@ -1118,6 +1182,35 @@
         },
         {
           "if": {
+            "required": [
+              "version"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/update_version_request"
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "automatic"
+                ]
+              },
+              {
+                "required": [
+                  "channel"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/update_configure_request"
+          }
+        },
+        {
+          "if": {
             "not": {
               "anyOf": [
                 {
@@ -1163,6 +1256,21 @@
                 {
                   "required": [
                     "registration"
+                  ]
+                },
+                {
+                  "required": [
+                    "version"
+                  ]
+                },
+                {
+                  "required": [
+                    "automatic"
+                  ]
+                },
+                {
+                  "required": [
+                    "channel"
                   ]
                 }
               ]

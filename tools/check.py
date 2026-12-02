@@ -6,8 +6,9 @@ read as ECMA-262 reads them, and holds only JSON that every side can hold (ADR-0
 protocol's README names the version of its schema's title, as the root README's table does,
 and each message of its tables has a definition of its own in its sender's; and a new minor
 version still accepts the examples of the version before it. Check the test vectors, against
-the check's own reading of ADR-0014 and against the schemas; and the catalogs: their schema,
-their examples, and the copy of MF2's test suite.
+the check's own reading of ADR-0014, SemVer, the choice of a release and a phase's bucket,
+and against the schemas; and the catalogs: their schema, their examples, and the copy of MF2's
+test suite.
 
     python tools/check.py
 
@@ -17,6 +18,7 @@ repository's tags (in CI: fetch-depth 0).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -279,8 +281,9 @@ def check_holding() -> list[str]:
 
 # The test vectors (vectors/README.md): each file holds the vectors of one definition of
 # vectors/schema.json, its name.
-VECTOR_FILES = ("reading", "validating", "versions")
-# The longest vector: the largest message of any protocol, the cloud link's (its README, Sizes).
+VECTOR_FILES = ("reading", "validating", "versions", "choosing", "phasing")
+# The longest vector: the cloud link's largest message, the largest of the protocols' messages (its
+# README, Sizes). A channel file may reach 4 MiB, but a quadratic reader already takes hours at 1 MiB.
 MAX_VECTOR = 1 << 20
 # Strings, and the brackets outside them, as the sides' readers find them. A string that never
 # closes runs to the end of the text, so that each character is read once.
@@ -418,6 +421,69 @@ def version_problems(vector: dict[str, Any], readers: dict[str, Draft202012Valid
     return problems
 
 
+def bucket(device_id: str, version: str) -> tuple[str, int]:
+    """A device's bucket for a release (protocols/updates/README.md, Phased releases): the first 4
+    bytes of the SHA-256 of `<identifier in lower case>:<version as written>` in UTF-8, read as an
+    unsigned big-endian integer, modulo 100; with those 4 bytes in hexadecimal."""
+    prefix = hashlib.sha256(f"{device_id.lower()}:{version}".encode()).digest()[:4]
+    return prefix.hex(), int.from_bytes(prefix, "big") % 100
+
+
+def offered(file: dict[str, Any], device: dict[str, str], phased: bool = False) -> str | None:
+    """The version that a channel file offers a device (protocols/updates/README.md, Choosing a
+    release): of its releases for the device's kind and model, above its software by SemVer's
+    precedence, and whose `from` its software meets, the highest, the first listed of the same
+    precedence; None for none, or for a file of another channel. A software that SemVer cannot
+    read is below every version. The file has passed its schema, whose versions SemVer reads.
+    Phased, the version that the device installs by itself: of the releases whose phase it is in."""
+    if file["channel"] != device["channel"]:
+        return None
+    running = semver(device["software"])
+    best: tuple[tuple[list[int], list[Identifier]], str] | None = None
+    for release in file["releases"]:
+        version = semver(release["version"])
+        lowest = semver(release.get("from", "0.0.0"))
+        assert version is not None and lowest is not None, "the schema's semver is SemVer's"
+        if (release["kind"] != device["kind"] or release["model"] != device["model"]
+                or (running is not None and semver_order(version, running) <= 0)
+                or ("from" in release and (running is None or semver_order(running, lowest) < 0))):
+            continue
+        phase = release.get("rollout_percent", 100)
+        if phased and bucket(device["id"], release["version"])[1] >= phase:
+            continue
+        if best is None or semver_order(version, best[0]) > 0:
+            best = (version, release["version"])
+    return None if best is None else best[1]
+
+
+def choosing_problems(vector: dict[str, Any], publisher: Draft202012Validator) -> list[str]:
+    """Problems with a vector of choosing.json: its file, against the channel file's schema; and
+    the version that it offers, and the one that the device installs by itself, against the
+    check's own choice."""
+    problems = [f"its file: {error.message} (at {list(error.absolute_path)})"
+                for error in publisher.iter_errors(vector["file"])]
+    if problems:
+        return problems
+    for field, phased in (("offers", False), ("installs", True)):
+        choice = offered(vector["file"], vector["device"], phased)
+        if choice != vector[field]:
+            problems.append(f"{field} {choice} by the check's choice, not {vector[field]}")
+    return problems
+
+
+def phasing_problems(vector: dict[str, Any]) -> list[str]:
+    """Problems with a vector of phasing.json: its prefix and bucket, against the check's own."""
+    prefix, value = bucket(vector["device_id"], vector["version"])
+    return [] if (prefix, value) == (vector["prefix"], vector["bucket"]) else [
+        f"prefix {prefix} and bucket {value} by the check's hash, not {vector['prefix']} and "
+        f"{vector['bucket']}"]
+
+
+def unnamed_vector_files(names: list[str]) -> list[str]:
+    """The files of vectors/ that VECTOR_FILES does not name, which nothing would check."""
+    return [name for name in names if name.removesuffix(".json") not in (*VECTOR_FILES, "schema")]
+
+
 def vector_bytes(vector: dict[str, Any]) -> bytes:
     """A vector's text: its `text` or its `parts` in UTF-8, or its `hex`."""
     if "hex" in vector:
@@ -452,6 +518,43 @@ PLANTED_KEYWORDS: tuple[tuple[dict[str, Any], Any, str, bool], ...] = (
      [1, 1], "uniqueItems", True),
     ({"anyOf": [{"maxItems": 1}, {"uniqueItems": True}]}, [1, 1], "uniqueItems", False),
 )
+# Vectors of choosing.json that the check must refuse: one whose file the schema refuses, though
+# its choices are right; one whose file offers another version than it says; and one whose device
+# installs another by itself. And vectors of phasing.json whose bucket, or whose prefix, is
+# another: the planted device's are e18b4340 and 20 for 1.0.1.
+PLANTED_DEVICE = {"id": "00000000-0000-4000-8000-000000000000", "channel": "stable",
+                  "kind": "robot", "model": "m", "software": "1.0.0"}
+PLANTED_RELEASE = {"kind": "robot", "model": "m", "version": "1.0.1",
+                   "url": "https://example.com/b", "size": 1, "sha256": "0" * 64}
+PLANTED_CHOICES: tuple[dict[str, Any], ...] = (
+    {"device": PLANTED_DEVICE, "offers": "1.0.1", "installs": "1.0.1",
+     "file": {"channel": "stable", "releases": [{**PLANTED_RELEASE, "sha256": "0"}]}},
+    {"device": PLANTED_DEVICE, "offers": None, "installs": "1.0.1",
+     "file": {"channel": "stable", "releases": [PLANTED_RELEASE]}},
+    {"device": PLANTED_DEVICE, "offers": "1.0.1", "installs": "1.0.1",
+     "file": {"channel": "stable", "releases": [{**PLANTED_RELEASE, "rollout_percent": 0}]}},
+)
+PLANTED_BUCKETS: tuple[dict[str, Any], ...] = (
+    {"device_id": PLANTED_DEVICE["id"], "version": "1.0.1", "prefix": "e18b4340", "bucket": 21},
+    {"device_id": PLANTED_DEVICE["id"], "version": "1.0.1", "prefix": "00000000", "bucket": 20},
+)
+# A vector of versions.json that a `semver` which takes all, the planted reader, must fail.
+PLANTED_VERSIONS: tuple[dict[str, Any], ...] = ({"versions": ["v1.0.0"], "result": "unreadable"},)
+PLANTED_READERS = {"planted": Draft202012Validator({"type": "string"})}
+
+
+def computed_problems(name: str, vector: dict[str, Any], readers: dict[str, Draft202012Validator],
+                      publisher: Draft202012Validator) -> list[str] | None:
+    """Problems with a vector whose result the check computes itself, by its file's name: SemVer's
+    order, the choice of a release, or a bucket. None for a vector of another file. The planted
+    cases go through it as the files' vectors do, so that a file that it skips fails them."""
+    if name == "versions":
+        return version_problems(vector, readers)
+    if name == "choosing":
+        return choosing_problems(vector, publisher)
+    if name == "phasing":
+        return phasing_problems(vector)
+    return None
 
 
 def check_vectors(schemas: dict[str, Any]) -> list[str]:
@@ -467,12 +570,21 @@ def check_vectors(schemas: dict[str, Any]) -> list[str]:
         for schema, value, keyword, alone in PLANTED_KEYWORDS
         if (keyword_problem(Draft202012Validator(schema), value, keyword) is None) != alone
     ]
-    if not version_problems({"versions": ["v1.0.0"], "result": "unreadable"},
-                            {"planted": Draft202012Validator({"type": "string"})}):
-        problems.append("tools/check.py: accepts a semver that takes what SemVer cannot read")
     ids: set[str] = set()
     validating: dict[tuple[str, str], Draft202012Validator] = {}
     readers: dict[str, Draft202012Validator] = {}
+    publisher = Draft202012Validator(with_ecma_ends({
+        **schemas.get("protocols/updates/schema.json", {}), "$ref": "#/$defs/from_publisher"}))
+    problems += [f"tools/check.py: accepts a planted {name} vector that it must refuse"
+                 for name, planted in (("versions", PLANTED_VERSIONS), ("choosing", PLANTED_CHOICES),
+                                       ("phasing", PLANTED_BUCKETS))
+                 for vector in planted
+                 if not computed_problems(name, vector, PLANTED_READERS, publisher)]
+    if unnamed_vector_files(["planted.json", "schema.json"]) != ["planted.json"]:
+        problems.append("tools/check.py: misses a file of vectors that VECTOR_FILES does not name")
+    names = sorted(path.name for path in VECTORS.glob("*.json"))
+    problems += [f"vectors/{name}: VECTOR_FILES does not name it, so nothing checks it"
+                 for name in unnamed_vector_files(names)]
     for name in VECTOR_FILES:
         where = f"vectors/{name}.json"
         text = (VECTORS / f"{name}.json").read_text(encoding="utf-8")
@@ -495,8 +607,9 @@ def check_vectors(schemas: dict[str, Any]) -> list[str]:
             if vector["id"] in ids:
                 problems.append(f"{label}: its id is another vector's")
             ids.add(vector["id"])
-            if name == "versions":
-                problems += [f"{label}: {problem}" for problem in version_problems(vector, readers)]
+            computed = computed_problems(name, vector, readers, publisher)
+            if computed is not None:
+                problems += [f"{label}: {problem}" for problem in computed]
                 continue
             data = vector_bytes(vector)
             if len(data) > MAX_VECTOR:

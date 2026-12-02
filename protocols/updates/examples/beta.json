@@ -1,0 +1,36 @@
+{
+  "description": "The beta channel's file, version 1.0, which an owner's robot follows once she opts in (the README's Changing channel): a pre-release, which SemVer orders below 0.9.0 and above 0.8.0, phased to half of the robots, and the same stepping stone as the stable channel's.",
+  "messages": [
+    {"note": "Linh moves her robot, on 0.8.0, to the beta channel. It reads this file at once and is offered 0.9.0-beta.2."},
+    {
+      "from": "publisher",
+      "message": {
+        "channel": "beta",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.9.0-beta.2",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.9.0-beta.2/robot-concept-v0-0.9.0-beta.2.raucb",
+            "size": 741343232,
+            "sha256": "58d034f90e43b93188396928358cfbc4cb902e5c5f0517308b4c9e419ad321ed",
+            "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.9.0-beta.2",
+            "rollout_percent": 50
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 712507392,
+            "sha256": "0d0d11f9567826afc8d94b9fd409b530ce3a14e30f29e7b63d6069e0c2b29b1e",
+            "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.6.3"
+          }
+        ]
+      }
+    },
+    {"note": "0.9.0-beta.2 reaches half of the robots first: its phase is 50. Her robot's bucket for it is 72, the first 4 bytes of the SHA-256 of 4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:0.9.0-beta.2, cf2a6688, modulo 100, so it does not install it by itself. It still reports it as available, and installs it when she asks (Phased releases)."},
+    {"note": "She installs it, and later moves the robot back to stable. The stable file offers 0.8.0, below 0.9.0-beta.2, so the robot is offered nothing and stays on 0.9.0-beta.2: leaving a channel never downgrades (SEC-11). Its next update is stable's first release above 0.9.0-beta.2, such as 0.9.0."}
+  ]
+}

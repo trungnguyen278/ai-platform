@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Update channels, version 1.0",
+  "description": "A channel file of protocols/updates/README.md, as its publisher serves it: validate it against #/$defs/from_publisher. Unknown fields are allowed, so that newer minor versions can add them.",
+  "$defs": {
+    "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$"},
+    "model": {"type": "string", "pattern": "^[A-Za-z0-9_.-]{1,128}$", "description": "A device's model, as its maker names it, and as the cloud link's hello gives it"},
+    "semver": {"type": "string", "maxLength": 64, "pattern": "^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)([.](0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?([+][0-9A-Za-z-]+([.][0-9A-Za-z-]+)*)?$", "description": "A version in SemVer 2.0.0's grammar, which a side can order (README, Choosing a release)"},
+    "address": {"type": "string", "maxLength": 2048, "pattern": "^https://[!-~]+$", "description": "An https URL, in printable ASCII"},
+    "release": {
+      "type": "object",
+      "description": "One version of a device's software, for one kind and model (README, The channel file)",
+      "required": ["kind", "model", "version", "url", "size", "sha256"],
+      "properties": {
+        "kind": {"$ref": "#/$defs/code"},
+        "model": {"$ref": "#/$defs/model"},
+        "version": {"$ref": "#/$defs/semver"},
+        "from": {"$ref": "#/$defs/semver", "description": "The lowest software that this release installs over"},
+        "url": {"$ref": "#/$defs/address"},
+        "size": {"type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "The bundle's size, in bytes"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "The bundle's SHA-256, in lower-case hexadecimal"},
+        "notes": {"$ref": "#/$defs/address", "description": "The release notes, for people"},
+        "rollout_percent": {"type": "integer", "minimum": 0, "maximum": 100, "description": "The phase: the share of devices, in percent, that install it by themselves; absent, 100 (README, Phased releases)"}
+      }
+    },
+    "channel_file": {
+      "type": "object",
+      "required": ["channel", "releases"],
+      "properties": {
+        "channel": {"$ref": "#/$defs/code"},
+        "releases": {"type": "array", "maxItems": 128, "items": {"$ref": "#/$defs/release"}}
+      }
+    },
+    "from_publisher": {"$ref": "#/$defs/channel_file"}
+  }
+}

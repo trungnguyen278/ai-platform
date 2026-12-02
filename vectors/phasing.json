@@ -1,0 +1,54 @@
+{
+  "description": "A device's bucket for a release, as protocols/updates/README.md, Phased releases, defines it: the first 4 bytes of the SHA-256 of the UTF-8 text <identifier in lower case>:<version as written>, in hexadecimal as prefix, read as an unsigned big-endian integer, modulo 100.",
+  "seconds": 1,
+  "vectors": [
+    {
+      "id": "phasing-first-bit-set",
+      "comment": "Its first byte is above 0x7f: read as a signed 32-bit integer, its remainder would be negative, or another.",
+      "device_id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+      "version": "0.8.0",
+      "prefix": "e39e07ee",
+      "bucket": 50
+    },
+    {
+      "id": "phasing-first-bit-clear",
+      "comment": "The same device, for the next version: another bucket.",
+      "device_id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+      "version": "0.8.1",
+      "prefix": "39769790",
+      "bucket": 60
+    },
+    {
+      "id": "phasing-bucket-0",
+      "comment": "The lowest bucket, which a phase of 1 takes.",
+      "device_id": "1f0c9a52-6e3b-4c1d-8a47-000000000082",
+      "version": "0.8.0",
+      "prefix": "bfc600d8",
+      "bucket": 0
+    },
+    {
+      "id": "phasing-bucket-99",
+      "comment": "The highest bucket, which only a phase of 100 takes.",
+      "device_id": "1f0c9a52-6e3b-4c1d-8a47-000000000088",
+      "version": "0.8.0",
+      "prefix": "43d6c1d7",
+      "bucket": 99
+    },
+    {
+      "id": "phasing-identifier-in-upper-case",
+      "comment": "A UUID in upper case, read in lower case first.",
+      "device_id": "4A4CE4BD-2853-43D8-98DC-3DC06DAEC6E5",
+      "version": "0.8.0",
+      "prefix": "e39e07ee",
+      "bucket": 50
+    },
+    {
+      "id": "phasing-version-as-written",
+      "comment": "A pre-release with build metadata, hashed as written.",
+      "device_id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+      "version": "0.9.0-beta.2+build.7",
+      "prefix": "249c3c53",
+      "bucket": 35
+    }
+  ]
+}

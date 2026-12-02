@@ -177,6 +177,216 @@
       "keyword": "anyOf"
     },
     {
+      "id": "cloud-update-notice",
+      "comment": "The cloud's notice of a release, which 3.9 adds.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"update.notice\", \"seq\": 1, \"channel\": \"stable\", \"version\": \"0.8.0\"}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-update-notice-version-not-semver",
+      "comment": "A notice of a version that SemVer cannot read.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"update.notice\", \"seq\": 1, \"channel\": \"stable\", \"version\": \"v0.8.0\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "cloud-update-install-without-version",
+      "comment": "An install asked without the version that the owner saw.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"update.install\", \"seq\": 2}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "cloud-update-cancel",
+      "comment": "Its owner cancels an install that waits.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"update.cancel\", \"seq\": 3, \"version\": \"0.8.0\"}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-update-cancel-without-version",
+      "comment": "A cancel without the version of the install that waits.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"update.cancel\", \"seq\": 3}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "cloud-update-configure-automatic",
+      "comment": "Automatic updates turned off, alone.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"update.configure\", \"seq\": 3, \"automatic\": false}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-update-configure-nothing",
+      "comment": "A configure that changes nothing.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"update.configure\", \"seq\": 3}",
+      "result": "invalid",
+      "keyword": "anyOf"
+    },
+    {
+      "id": "cloud-device-changed-answer",
+      "comment": "The device's answer to a request, with its channels and why its install waits, which 3.9 adds.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 2, \"reply_to\": 2, \"update\": {\"channel\": \"stable\", \"channels\": [\"stable\", \"beta\"], \"automatic\": false, \"available\": \"0.8.0\", \"install\": {\"version\": \"0.8.0\", \"state\": \"waiting\", \"waiting_for\": \"idle\"}}}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-device-changed-answer-without-update",
+      "comment": "An answer to an update request without the device's update, which every answer carries.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 2, \"reply_to\": 2, \"time_zone\": \"Asia/Ho_Chi_Minh\"}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "cloud-device-changed-channels-repeated",
+      "comment": "A channel named twice in channels.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 2, \"update\": {\"channel\": \"stable\", \"channels\": [\"stable\", \"stable\"], \"automatic\": false, \"available\": \"0.8.0\"}}",
+      "result": "invalid",
+      "keyword": "uniqueItems"
+    },
+    {
+      "id": "updates-channel-file",
+      "comment": "A channel file with one release, which 1.0 defines.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/robot-concept-v0-0.8.0.raucb\", \"size\": 700000000, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\", \"from\": \"0.6.0\", \"notes\": \"https://example.com/v0.8.0\"}]}",
+      "result": "valid"
+    },
+    {
+      "id": "updates-sha256-upper-case",
+      "comment": "A digest in upper case, which the file writes in lower case.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/robot-concept-v0-0.8.0.raucb\", \"size\": 700000000, \"sha256\": \"000000000000000000000000000000000000000000000000000000000000000A\"}]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "updates-url-http",
+      "comment": "A bundle's address over plain HTTP, which SEC-11 forbids.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"http://example.com/robot-concept-v0-0.8.0.raucb\", \"size\": 700000000, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "updates-release-without-sha256",
+      "comment": "A release without its digest.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/robot-concept-v0-0.8.0.raucb\", \"size\": 700000000}]}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "updates-size-zero",
+      "comment": "An empty bundle.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/robot-concept-v0-0.8.0.raucb\", \"size\": 0, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}]}",
+      "result": "invalid",
+      "keyword": "minimum"
+    },
+    {
+      "id": "updates-releases-129",
+      "comment": "129 releases, one more than a file holds.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}, {\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}]}",
+      "result": "invalid",
+      "keyword": "maxItems"
+    },
+    {
+      "id": "updates-url-2049",
+      "comment": "A bundle's address of 2,049 characters, one more than the file holds.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}]}",
+      "result": "invalid",
+      "keyword": "maxLength"
+    },
+    {
+      "id": "updates-rollout-percent-0",
+      "comment": "A release halted: its phase takes no device in.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\", \"rollout_percent\": 0}]}",
+      "result": "valid"
+    },
+    {
+      "id": "updates-rollout-percent-101",
+      "comment": "A phase above 100.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\", \"rollout_percent\": 101}]}",
+      "result": "invalid",
+      "keyword": "maximum"
+    },
+    {
+      "id": "updates-rollout-percent-fraction",
+      "comment": "A phase that is not a whole percent.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\", \"rollout_percent\": 12.5}]}",
+      "result": "invalid",
+      "keyword": "type"
+    },
+    {
+      "id": "updates-rollout-percent-negative",
+      "comment": "A phase below 0.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\", \"rollout_percent\": -1}]}",
+      "result": "invalid",
+      "keyword": "minimum"
+    },
+    {
+      "id": "updates-notes-javascript",
+      "comment": "Release notes at an address that is not https, which the app would open.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\", \"notes\": \"javascript:alert(1)\"}]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "updates-from-not-semver",
+      "comment": "A lowest software that SemVer cannot read, which no device could compare.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"channel\": \"stable\", \"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\", \"from\": \"0.6\"}]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "updates-without-channel",
+      "comment": "A file that does not name its channel, which a device checks against the one it follows.",
+      "protocol": "updates",
+      "definition": "from_publisher",
+      "text": "{\"releases\": [{\"kind\": \"robot\", \"model\": \"concept-v0\", \"version\": \"0.8.0\", \"url\": \"https://example.com/b\", \"size\": 1, \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000001\"}]}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
       "id": "setup-configure",
       "comment": "Set-up's configure, as the examples have it.",
       "protocol": "setup",
@@ -256,6 +466,49 @@
       "text": "{\"id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"name\": \"Bi\", \"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\", \"connected\": true, \"create_time\": \"2026-11-05T09:00:03Z\", \"update\": {\"channel\": \"stable\", \"automatic\": true}, \"etag\": \"W/\\\"2\\\"\"}",
       "result": "invalid",
       "keyword": "required"
+    },
+    {
+      "id": "app-install-update",
+      "comment": "An install that the owner asks for, which 1.11 adds.",
+      "protocol": "app",
+      "definition": "from_app",
+      "text": "{\"version\": \"0.8.0\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-install-update-not-semver",
+      "comment": "An install of a version that SemVer cannot read.",
+      "protocol": "app",
+      "definition": "from_app",
+      "text": "{\"version\": \"0.8\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-configure-updates",
+      "comment": "Automatic updates and a channel together, which 1.11 adds.",
+      "protocol": "app",
+      "definition": "from_app",
+      "text": "{\"automatic\": true, \"channel\": \"beta\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-configure-updates-channel-not-code",
+      "comment": "A channel that is not a code.",
+      "protocol": "app",
+      "definition": "from_app",
+      "text": "{\"channel\": \"Beta\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-device-update-notes-http",
+      "comment": "Release notes over plain HTTP, which the app would open in the browser.",
+      "protocol": "app",
+      "definition": "device",
+      "text": "{\"id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"name\": \"Bi\", \"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\", \"connected\": true, \"create_time\": \"2026-11-05T09:00:03Z\", \"update\": {\"required\": false, \"channel\": \"stable\", \"automatic\": true, \"available\": \"0.8.0\", \"notes\": \"http://example.com/v0.8.0\"}, \"etag\": \"W/\\\"2\\\"\"}",
+      "result": "invalid",
+      "keyword": "pattern"
     },
     {
       "id": "app-device-update-failed-without-error",

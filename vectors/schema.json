@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Test vectors: texts and messages with the answer that every side must give (ADR-0014)",
-  "description": "reading is the format of reading.json, validating that of validating.json, and versions that of versions.json (README.md)",
+  "description": "reading is the format of reading.json, validating that of validating.json, and versions that of versions.json, and choosing that of choosing.json (README.md)",
   "$defs": {
     "reading": {
       "type": "object",
@@ -37,6 +37,26 @@
           "items": {"type": "string", "pattern": "^[a-z]+$"}
         },
         "vectors": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/version_vector"}}
+      }
+    },
+    "choosing": {
+      "type": "object",
+      "required": ["description", "seconds", "vectors"],
+      "additionalProperties": false,
+      "properties": {
+        "description": {"type": "string", "minLength": 1},
+        "seconds": {"$ref": "#/$defs/seconds"},
+        "vectors": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/choosing_vector"}}
+      }
+    },
+    "phasing": {
+      "type": "object",
+      "required": ["description", "seconds", "vectors"],
+      "additionalProperties": false,
+      "properties": {
+        "description": {"type": "string", "minLength": 1},
+        "seconds": {"$ref": "#/$defs/seconds"},
+        "vectors": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/phasing_vector"}}
       }
     },
     "seconds": {
@@ -117,6 +137,50 @@
       "if": {"properties": {"result": {"const": "unreadable"}}},
       "then": {"properties": {"versions": {"type": "array", "maxItems": 1}}},
       "else": {"properties": {"versions": {"type": "array", "minItems": 2}}}
+    },
+    "choosing_vector": {
+      "description": "A channel file, which must be valid against $defs/from_publisher of protocols/updates/schema.json, a device, the version that the file offers it, and the one that it installs by itself: null for none",
+      "type": "object",
+      "required": ["id", "comment", "device", "offers", "installs", "file"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "comment": {"$ref": "#/$defs/comment"},
+        "device": {
+          "type": "object",
+          "required": ["id", "channel", "kind", "model", "software"],
+          "additionalProperties": false,
+          "properties": {
+            "id": {"$ref": "#/$defs/uuid"},
+            "channel": {"type": "string", "minLength": 1},
+            "kind": {"type": "string", "minLength": 1},
+            "model": {"type": "string", "minLength": 1},
+            "software": {"type": "string", "minLength": 1, "maxLength": 64}
+          }
+        },
+        "offers": {"type": ["string", "null"], "minLength": 1},
+        "installs": {"type": ["string", "null"], "minLength": 1},
+        "file": {"type": "object"}
+      }
+    },
+    "phasing_vector": {
+      "description": "A device's identifier, a release's version, and the device's bucket for it, with the 4 bytes that it comes from",
+      "type": "object",
+      "required": ["id", "comment", "device_id", "version", "prefix", "bucket"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "comment": {"$ref": "#/$defs/comment"},
+        "device_id": {"$ref": "#/$defs/uuid"},
+        "version": {"type": "string", "minLength": 1, "maxLength": 64},
+        "prefix": {"type": "string", "pattern": "^[0-9a-f]{8}$"},
+        "bucket": {"type": "integer", "minimum": 0, "maximum": 99}
+      }
+    },
+    "uuid": {
+      "description": "A UUID, in either case (RFC 9562, section 4)",
+      "type": "string",
+      "pattern": "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$"
     },
     "id": {
       "description": "Unique among the vectors of all files",

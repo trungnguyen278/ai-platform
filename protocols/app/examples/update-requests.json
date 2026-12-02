@@ -1,0 +1,409 @@
+{
+  "description": "An owner asks her robot for its update, changes its channel and its automatic updates, and cancels an install that waits, from version 1.11 (the README's Updating a device, ADR-0017), as the cloud link's update-requests.json has it. The device's etag does not change.",
+  "messages": [
+    {
+      "note": "Linh owns the home, and has signed in, as in sign-in.json. Her robot speaks the cloud link 3.9, so its actions name the three requests. The cloud noticed 0.8.0 to it, as the cloud link's update-requests.json has it, and the robot reports it, with its release notes from stable.json."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "stable",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": false,
+          "available": "0.8.0",
+          "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.8.0",
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "She opens the notes, and asks for the update. Someone is talking to the robot, so it queues the install, and the app says that it waits until the robot is idle."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:installUpdate",
+      "message": {
+        "version": "0.8.0"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "stable",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": false,
+          "available": "0.8.0",
+          "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.8.0",
+          "install": {
+            "version": "0.8.0",
+            "state": "waiting",
+            "waiting_for": "idle"
+          },
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "While the app shows the robot, it reads it again, and follows the install."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "stable",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": false,
+          "available": "0.8.0",
+          "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.8.0",
+          "install": {
+            "version": "0.8.0",
+            "state": "installing",
+            "progress": 37
+          },
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "The robot restarts into 0.8.0 and connects again. No install is left: it succeeded."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.8.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "stable",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": false,
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "She joins the beta, past the app's warning, and turns automatic updates on, in one request. The robot answers before it has read beta.json, which then offers 0.9.0-beta.2."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:configureUpdates",
+      "message": {
+        "automatic": true,
+        "channel": "beta"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.8.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "beta",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": true,
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "An app that still shows an older beta asks for it. The robot refuses, and the app reads the robot again."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:installUpdate",
+      "message": {
+        "version": "0.9.0-beta.1"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 409,
+      "message": {
+        "type": "/app/v1/problems/update_unavailable",
+        "title": "Update unavailable",
+        "status": 409,
+        "detail": "The device's channel does not offer it that version now."
+      }
+    },
+    {
+      "note": "The robot has read beta.json, which offers 0.9.0-beta.2 to half of its robots, at a rollout_percent of 50. This robot's bucket for it is 72, so it does not install it by itself, and reports it available (the update channels' Phased releases). She asks for it, which the phase does not hold back. The robot waits until it is on its charger."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:installUpdate",
+      "message": {
+        "version": "0.9.0-beta.2"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.8.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "beta",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": true,
+          "available": "0.9.0-beta.2",
+          "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.9.0-beta.2",
+          "install": {
+            "version": "0.9.0-beta.2",
+            "state": "waiting",
+            "waiting_for": "charger"
+          },
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "She changes her mind, and cancels while it waits. The robot drops the install, and does not install 0.9.0-beta.2 by itself again until beta offers a newer version, or someone asks for it."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:cancelUpdate",
+      "message": {
+        "version": "0.9.0-beta.2"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.8.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "beta",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": true,
+          "available": "0.9.0-beta.2",
+          "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.9.0-beta.2",
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "She asks again, and the robot, idle on its charger now, starts at once. The app shows the install under way, with no Cancel: an app that still offered it would get update_in_progress."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:installUpdate",
+      "message": {
+        "version": "0.9.0-beta.2"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.8.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "beta",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": true,
+          "available": "0.9.0-beta.2",
+          "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.9.0-beta.2",
+          "install": {
+            "version": "0.9.0-beta.2",
+            "state": "downloading",
+            "progress": 0
+          },
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:cancelUpdate",
+      "message": {
+        "version": "0.9.0-beta.2"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 409,
+      "message": {
+        "type": "/app/v1/problems/update_in_progress",
+        "title": "Update in progress",
+        "status": 409,
+        "detail": "The device has started that install, which can no longer be cancelled."
+      }
+    },
+    {
+      "note": "Later, the robot is switched off. A request cannot reach it."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:configureUpdates",
+      "message": {
+        "channel": "stable"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 409,
+      "message": {
+        "type": "/app/v1/problems/device_not_connected",
+        "title": "Device not connected",
+        "status": 409,
+        "detail": "The device is not connected."
+      }
+    },
+    {
+      "note": "On a poor connection, the robot does not answer within device_answer_timeout. The request may have reached it, so the app reads it again."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:configureUpdates",
+      "message": {
+        "channel": "stable"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 504,
+      "message": {
+        "type": "about:blank",
+        "title": "Gateway Timeout",
+        "status": 504
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Cloud link, version 3.8",
+  "title": "Cloud link, version 3.9",
   "description": "Every message of protocols/cloud/README.md. On the control channel, each is one WebSocket text message: validate a device's against #/$defs/from_device, the cloud's against #/$defs/from_cloud. In a conversation's room, each is one text stream: validate the agent's against #/$defs/from_agent, the device's against #/$defs/from_device_in_room. Unknown message types and fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {"type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
@@ -51,6 +51,7 @@
       "description": "A device's updates, as it reports them (README, Updates). Since 3.8.",
       "properties": {
         "channel": {"$ref": "#/$defs/code"},
+        "channels": {"type": "array", "items": {"$ref": "#/$defs/code"}, "maxItems": 16, "uniqueItems": true, "description": "The channels that the device can follow. Since 3.9."},
         "automatic": {"type": "boolean"},
         "available": {"$ref": "#/$defs/semver"},
         "install": {"$ref": "#/$defs/install"}
@@ -63,6 +64,7 @@
       "properties": {
         "version": {"$ref": "#/$defs/semver"},
         "state": {"$ref": "#/$defs/code", "description": "waiting, downloading, installing, restarting, failed"},
+        "waiting_for": {"$ref": "#/$defs/code", "description": "With waiting: idle, charger. Since 3.9."},
         "progress": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Whole percent"},
         "error": {"$ref": "#/$defs/code", "description": "With failed: download_failed, invalid_update, install_failed, rolled_back"}
       },
@@ -138,9 +140,45 @@
         "allowed_classes": {"$ref": "#/$defs/allowed_classes"},
         "update": {"$ref": "#/$defs/update", "description": "Whole, in a session of 3.8 or later"}
       },
-      "anyOf": [{"required": ["languages"]}, {"required": ["time_zone"]}, {"required": ["allowed_classes"]}, {"required": ["update"]}]
+      "anyOf": [{"required": ["languages"]}, {"required": ["time_zone"]}, {"required": ["allowed_classes"]}, {"required": ["update"]}],
+      "if": {"required": ["reply_to"]},
+      "then": {"required": ["update"], "description": "An answer to an update request carries the whole update (README, Update requests). Since 3.9."}
     },
     "leave": {"type": "object", "description": "The device leaves its home, before its factory reset: no field but its type and its number. Since 3.2."},
+    "update_notice": {
+      "type": "object",
+      "description": "The device's channel offers it a release (README, Update notices). Since 3.9.",
+      "required": ["channel", "version"],
+      "properties": {
+        "channel": {"$ref": "#/$defs/code"},
+        "version": {"$ref": "#/$defs/semver"}
+      }
+    },
+    "update_install": {
+      "type": "object",
+      "description": "Its owner asks the device to install the version that it reports as available (README, Update requests). Since 3.9.",
+      "required": ["version"],
+      "properties": {
+        "version": {"$ref": "#/$defs/semver"}
+      }
+    },
+    "update_cancel": {
+      "type": "object",
+      "description": "Its owner cancels the install of this version, while it waits (README, Update requests). Since 3.9.",
+      "required": ["version"],
+      "properties": {
+        "version": {"$ref": "#/$defs/semver"}
+      }
+    },
+    "update_configure": {
+      "type": "object",
+      "description": "Its owner turns the device's automatic updates on or off, or moves it to another channel (README, Update requests). Since 3.9.",
+      "properties": {
+        "automatic": {"type": "boolean"},
+        "channel": {"$ref": "#/$defs/code"}
+      },
+      "anyOf": [{"required": ["automatic"]}, {"required": ["channel"]}]
+    },
     "mcp": {
       "type": "object",
       "required": ["payload"],
@@ -278,6 +316,10 @@
         {"if": {"$ref": "#/$defs/is_reconnect"}, "then": {"$ref": "#/$defs/reconnect"}},
         {"if": {"$ref": "#/$defs/is_bye"}, "then": {"$ref": "#/$defs/bye"}},
         {"if": {"$ref": "#/$defs/is_mcp"}, "then": {"$ref": "#/$defs/mcp"}},
+        {"if": {"$ref": "#/$defs/is_update_notice"}, "then": {"$ref": "#/$defs/update_notice"}},
+        {"if": {"$ref": "#/$defs/is_update_install"}, "then": {"$ref": "#/$defs/update_install"}},
+        {"if": {"$ref": "#/$defs/is_update_cancel"}, "then": {"$ref": "#/$defs/update_cancel"}},
+        {"if": {"$ref": "#/$defs/is_update_configure"}, "then": {"$ref": "#/$defs/update_configure"}},
         {"if": {"$ref": "#/$defs/is_conversation_start"}, "then": {"$ref": "#/$defs/conversation_start"}},
         {"if": {"$ref": "#/$defs/is_conversation_end"}, "then": {"$ref": "#/$defs/conversation_end"}},
         {"if": {"$ref": "#/$defs/is_error"}, "then": {"$ref": "#/$defs/error"}}
@@ -309,6 +351,10 @@
     "is_bye": {"type": "object", "required": ["type"], "properties": {"type": {"const": "bye"}}},
     "is_device_changed": {"type": "object", "required": ["type"], "properties": {"type": {"const": "device.changed"}}},
     "is_leave": {"type": "object", "required": ["type"], "properties": {"type": {"const": "leave"}}},
+    "is_update_notice": {"type": "object", "required": ["type"], "properties": {"type": {"const": "update.notice"}}},
+    "is_update_install": {"type": "object", "required": ["type"], "properties": {"type": {"const": "update.install"}}},
+    "is_update_cancel": {"type": "object", "required": ["type"], "properties": {"type": {"const": "update.cancel"}}},
+    "is_update_configure": {"type": "object", "required": ["type"], "properties": {"type": {"const": "update.configure"}}},
     "is_mcp": {"type": "object", "required": ["type"], "properties": {"type": {"const": "mcp"}}},
     "is_event": {"type": "object", "required": ["type"], "properties": {"type": {"const": "event"}}},
     "is_conversation_request": {"type": "object", "required": ["type"], "properties": {"type": {"const": "conversation.request"}}},

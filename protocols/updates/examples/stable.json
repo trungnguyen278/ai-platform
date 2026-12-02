@@ -1,0 +1,35 @@
+{
+  "description": "The stable channel's file, version 1.0, as its publisher serves it at https://trungnguyen278.github.io/ai-robot/updates/v1/stable.json (the README's The channel file): a concept-v0 robot's newest release, which installs over 0.6.0 or later, and the stepping stone that a robot below 0.6.0 installs first.",
+  "messages": [
+    {"note": "A concept-v0 robot on the stable channel reads this file once a day, at once when the cloud's update.notice names a version newer than it knows, and when its owner asks (the README's Reading the file)."},
+    {
+      "from": "publisher",
+      "message": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 734003200,
+            "sha256": "1868eeb4e742ae5e4fbabeb21c9e9cfb7b5e603a9665fbc129c62a1ac61372c7",
+            "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.8.0"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 712507392,
+            "sha256": "0d0d11f9567826afc8d94b9fd409b530ce3a14e30f29e7b63d6069e0c2b29b1e",
+            "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.6.3"
+          }
+        ]
+      }
+    },
+    {"note": "On 0.4.1, the robot is offered 0.6.3: 0.8.0 installs only over 0.6.0 or later. Once on 0.6.3, it is offered 0.8.0; on 0.8.0, nothing (Choosing a release; vectors/choosing.json has these cases)."},
+    {"note": "It trusts the bundle, not this file: RAUC checks the bundle's signature against the robot's keyring and its compatible, and the robot refuses a version that is not newer than the one it runs, read from the bundle's signed manifest (Trusting an update)."}
+  ]
+}
