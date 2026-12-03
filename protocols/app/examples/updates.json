@@ -1,5 +1,6 @@
 {
-  "description": "An owner follows her robot's update in the app, from version 1.10 (the README's Reading a home's devices, ADR-0016), as the cloud link's update-required.json has it: the cloud requires an update, the robot installs one by itself, fails once, and works with the cloud again once she has it try again. The device's etag does not change.",
+  "description": "An owner follows her robot's update in the app, from version 1.10, and with the `channels`, `notes` and `actions` of 1.11, of a robot on the cloud link 3.9 (the README's Reading a home's devices, ADR-0016 and ADR-0017), as the cloud link's update-required.json has it: the cloud requires an update, the robot installs one by itself, fails once, and works with the cloud again once she has it try again. The device's etag does not change.",
+  "cloud_link": {"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5": "3.9"},
   "messages": [
     {
       "note": "Linh owns the home, and has signed in, as in sign-in.json. The cloud now allows nothing below 0.7.0 for a concept-v0 robot, and refused her robot's hello, which reported 0.6.1."
@@ -22,7 +23,16 @@
         "update": {
           "required": true,
           "channel": "stable",
-          "automatic": false
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": false,
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
         },
         "etag": "W/\"2\""
       }
@@ -48,13 +58,23 @@
         "update": {
           "required": true,
           "channel": "stable",
+          "channels": [
+            "stable",
+            "beta"
+          ],
           "automatic": false,
           "available": "0.8.0",
+          "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.8.0",
           "install": {
             "version": "0.8.0",
             "state": "installing",
             "progress": 64
-          }
+          },
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
         },
         "etag": "W/\"2\""
       }
@@ -80,13 +100,23 @@
         "update": {
           "required": true,
           "channel": "stable",
+          "channels": [
+            "stable",
+            "beta"
+          ],
           "automatic": false,
           "available": "0.8.0",
+          "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.8.0",
           "install": {
             "version": "0.8.0",
             "state": "failed",
             "error": "rolled_back"
-          }
+          },
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
         },
         "etag": "W/\"2\""
       }
@@ -112,7 +142,16 @@
         "update": {
           "required": false,
           "channel": "stable",
-          "automatic": false
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": false,
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
         },
         "etag": "W/\"2\""
       }
