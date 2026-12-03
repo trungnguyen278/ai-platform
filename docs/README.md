@@ -2,6 +2,8 @@
 
 | Document | Contents |
 |---|---|
+| [architecture.md](architecture.md) | The system as a whole: the repositories, how they connect, where each decision lives, and its security in brief |
+| [running-locally.md](running-locally.md) | Running the cloud, a simulated robot and the app together on one machine |
 | [decisions/](decisions/README.md) | Decisions that span the repositories (ADRs) |
 | [devlog/](devlog/README.md) | Development log |
 
