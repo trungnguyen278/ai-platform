@@ -1,0 +1,776 @@
+{
+  "description": "Which release a channel file offers a device, as protocols/updates/README.md, Choosing a release, has it: the device reports it as available, and the cloud announces it; and which the device installs by itself, of the releases whose phase it is in (Phased releases).",
+  "seconds": 1,
+  "vectors": [
+    {
+      "id": "choosing-newest",
+      "comment": "The newest release, whose from the device's software meets.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": "0.8.0",
+      "installs": "0.8.0",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 700000000,
+            "sha256": "d7be2e07522270d56dc9533ae15f8d7107986633b07420e0386a90f03415b12a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-stepping-stone",
+      "comment": "Below the newest's from, the device is offered the stepping stone, which has none.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.4.1"
+      },
+      "offers": "0.6.3",
+      "installs": "0.6.3",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 700000000,
+            "sha256": "d7be2e07522270d56dc9533ae15f8d7107986633b07420e0386a90f03415b12a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-at-from",
+      "comment": "from is the lowest software that a release installs over: a software equal to it meets it.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.0"
+      },
+      "offers": "0.8.0",
+      "installs": "0.8.0",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 700000000,
+            "sha256": "d7be2e07522270d56dc9533ae15f8d7107986633b07420e0386a90f03415b12a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-pre-release-below-from",
+      "comment": "A pre-release of from is below it, by SemVer's precedence.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.0-rc.1"
+      },
+      "offers": "0.6.3",
+      "installs": "0.6.3",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 700000000,
+            "sha256": "d7be2e07522270d56dc9533ae15f8d7107986633b07420e0386a90f03415b12a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-below-every-from",
+      "comment": "No release whose from the software meets, and none without one: nothing.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.5.0"
+      },
+      "offers": null,
+      "installs": null,
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-up-to-date",
+      "comment": "The device runs the newest release: nothing.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.8.0"
+      },
+      "offers": null,
+      "installs": null,
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 700000000,
+            "sha256": "d7be2e07522270d56dc9533ae15f8d7107986633b07420e0386a90f03415b12a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-build-metadata",
+      "comment": "Build metadata does not count: 0.8.0+5 is not below 0.8.0.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.8.0+5"
+      },
+      "offers": null,
+      "installs": null,
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 700000000,
+            "sha256": "d7be2e07522270d56dc9533ae15f8d7107986633b07420e0386a90f03415b12a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-no-downgrade",
+      "comment": "A device back on stable from a beta above every stable release: nothing, never an older version.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.9.0-beta.2"
+      },
+      "offers": null,
+      "installs": null,
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 700000000,
+            "sha256": "d7be2e07522270d56dc9533ae15f8d7107986633b07420e0386a90f03415b12a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-numbers-not-text",
+      "comment": "Versions compare by their numbers: 0.10.0 is above 0.9.0, which a comparison of text would put first.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.8.0"
+      },
+      "offers": "0.10.0",
+      "installs": "0.10.0",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.9.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.9.0/robot-concept-v0-0.9.0.raucb",
+            "size": 700000000,
+            "sha256": "cdb716661739357978fc913bbc0b7a8626e29322dd9d3e6d10486bbc12d8dd08"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.10.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.10.0/robot-concept-v0-0.10.0.raucb",
+            "size": 700000000,
+            "sha256": "1241d84d9625218c28b0d515e9563c979e3bc3e5e2039b3b57d6e0f80ce091f8"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-numeric-pre-release",
+      "comment": "Numeric pre-release identifiers compare as numbers: beta.11 is above beta.2.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "beta",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.9.0"
+      },
+      "offers": "1.0.0-beta.11",
+      "installs": "1.0.0-beta.11",
+      "file": {
+        "channel": "beta",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "1.0.0-beta.11",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v1.0.0-beta.11/robot-concept-v0-1.0.0-beta.11.raucb",
+            "size": 700000000,
+            "sha256": "62455358fe369245e63fd756840c9b5d9e398f02d5973229fdb2a6f3f64cfe89"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "1.0.0-beta.2",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v1.0.0-beta.2/robot-concept-v0-1.0.0-beta.2.raucb",
+            "size": 700000000,
+            "sha256": "934ad986ad5fce680904a73e9576bdbfcb60910d848f2814ea72c3b5d62f4678"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-first-of-equal",
+      "comment": "Of releases of the same precedence, the first listed.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.9.0"
+      },
+      "offers": "1.0.0+b",
+      "installs": "1.0.0+b",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "1.0.0+b",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v1.0.0+b/robot-concept-v0-1.0.0+b.raucb",
+            "size": 700000000,
+            "sha256": "04537169c30dbc2488a9681c91fe45ffb1a29bfe39e14e732ebc099a74d271f6"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "1.0.0+a",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v1.0.0+a/robot-concept-v0-1.0.0+a.raucb",
+            "size": 700000000,
+            "sha256": "5198f083a874a22777e990f104450ef1a7053550203885533b021677103728f5"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-own-model",
+      "comment": "Only the releases of the device's own model: concept-v1's newer one is not offered to a concept-v0.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": "0.8.0",
+      "installs": "0.8.0",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v1",
+            "version": "0.9.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.9.0/robot-concept-v1-0.9.0.raucb",
+            "size": 700000000,
+            "sha256": "de5861d12a722310c97518a15d498b76ef79761ee6407c49a8f7c0b918b5dccb"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-model-as-written",
+      "comment": "Models compare as written: Concept-v0 is another model.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "Concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": null,
+      "installs": null,
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 700000000,
+            "sha256": "d7be2e07522270d56dc9533ae15f8d7107986633b07420e0386a90f03415b12a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-own-kind",
+      "comment": "Only the releases of the device's own kind.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "speaker",
+        "model": "concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": null,
+      "installs": null,
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 700000000,
+            "sha256": "d7be2e07522270d56dc9533ae15f8d7107986633b07420e0386a90f03415b12a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-other-channel",
+      "comment": "A file of another channel than the device asked for offers nothing.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "beta",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": null,
+      "installs": null,
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 700000000,
+            "sha256": "d7be2e07522270d56dc9533ae15f8d7107986633b07420e0386a90f03415b12a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-unreadable-software",
+      "comment": "A software that SemVer cannot read is below every version: only a release without from installs over it.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "(not installed)"
+      },
+      "offers": "0.6.3",
+      "installs": "0.6.3",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "from": "0.6.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "2a474dd3e593130162eccb0d8303151d331fca8d58c24397f5932e37e76eccd9"
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.6.3",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.6.3/robot-concept-v0-0.6.3.raucb",
+            "size": 700000000,
+            "sha256": "d7be2e07522270d56dc9533ae15f8d7107986633b07420e0386a90f03415b12a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-no-releases",
+      "comment": "A file with no release offers nothing.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": null,
+      "installs": null,
+      "file": {
+        "channel": "stable",
+        "releases": []
+      }
+    },
+    {
+      "id": "choosing-phase-outside",
+      "comment": "A phase of 50, which the device's bucket for 0.8.0, 50, does not pass: offered, so that its owner can install it, but not installed by itself.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": "0.8.0",
+      "installs": null,
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "dd95472b8c0a81c48adabbe42d451bc1343dade7d15ad83263df0f77a66b20ff",
+            "rollout_percent": 50
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-phase-inside",
+      "comment": "A phase of 51, which the device's bucket for 0.8.0, 50, passes.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": "0.8.0",
+      "installs": "0.8.0",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "dd95472b8c0a81c48adabbe42d451bc1343dade7d15ad83263df0f77a66b20ff",
+            "rollout_percent": 51
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-phase-halted",
+      "comment": "A release halted at 0: the device installs by itself the one below it, fully out, meanwhile.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": "0.8.0",
+      "installs": "0.7.0",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "dd95472b8c0a81c48adabbe42d451bc1343dade7d15ad83263df0f77a66b20ff",
+            "rollout_percent": 0
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.7.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.7.0/robot-concept-v0-0.7.0.raucb",
+            "size": 700000000,
+            "sha256": "b0cb276cde517779ca43a5f8fe94adcd6b1ca3b4e7da5e97f2ccd9c3b4381df8"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-phase-whole",
+      "comment": "100, as when absent, takes every device, the bucket 99 included.",
+      "device": {
+        "id": "1f0c9a52-6e3b-4c1d-8a47-000000000088",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": "0.8.0",
+      "installs": "0.8.0",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "dd95472b8c0a81c48adabbe42d451bc1343dade7d15ad83263df0f77a66b20ff",
+            "rollout_percent": 100
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-phase-absent",
+      "comment": "No rollout_percent is 100: it takes every device, the bucket 99 included.",
+      "device": {
+        "id": "1f0c9a52-6e3b-4c1d-8a47-000000000088",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": "0.8.0",
+      "installs": "0.8.0",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "dd95472b8c0a81c48adabbe42d451bc1343dade7d15ad83263df0f77a66b20ff"
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-phase-each-version",
+      "comment": "The version seeds the bucket: at the same phase of 55, the device, 50 for 0.8.0 and 60 for 0.8.1, is in the first only.",
+      "device": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": "0.8.1",
+      "installs": "0.8.0",
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "dd95472b8c0a81c48adabbe42d451bc1343dade7d15ad83263df0f77a66b20ff",
+            "rollout_percent": 55
+          },
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.1",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.1/robot-concept-v0-0.8.1.raucb",
+            "size": 700000000,
+            "sha256": "b9b55dc4cb16987b1b7a73adb603f2fbd776e2e7a892a51256cd5aeb4e40b6f8",
+            "rollout_percent": 55
+          }
+        ]
+      }
+    },
+    {
+      "id": "choosing-phase-identifier-in-upper-case",
+      "comment": "An identifier in upper case is read in lower case: its bucket for 0.8.0 is 50, outside a phase of 45, where the upper case would give 43.",
+      "device": {
+        "id": "4A4CE4BD-2853-43D8-98DC-3DC06DAEC6E5",
+        "channel": "stable",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.6.3"
+      },
+      "offers": "0.8.0",
+      "installs": null,
+      "file": {
+        "channel": "stable",
+        "releases": [
+          {
+            "kind": "robot",
+            "model": "concept-v0",
+            "version": "0.8.0",
+            "url": "https://github.com/trungnguyen278/ai-robot/releases/download/v0.8.0/robot-concept-v0-0.8.0.raucb",
+            "size": 700000000,
+            "sha256": "dd95472b8c0a81c48adabbe42d451bc1343dade7d15ad83263df0f77a66b20ff",
+            "rollout_percent": 45
+          }
+        ]
+      }
+    }
+  ]
+}

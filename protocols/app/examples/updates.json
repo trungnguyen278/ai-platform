@@ -1,5 +1,5 @@
 {
-  "description": "An owner follows her robot's update in the app, from version 1.10 (the README's Reading a home's devices, ADR-0016), as the cloud link's update-required.json has it: the cloud requires an update, the robot installs one when she asks on its screen, fails once, and then works with the cloud again. The device's etag does not change.",
+  "description": "An owner follows her robot's update in the app, from version 1.10 (the README's Reading a home's devices, ADR-0016), as the cloud link's update-required.json has it: the cloud requires an update, the robot installs one by itself, fails once, and works with the cloud again once she has it try again. The device's etag does not change.",
   "messages": [
     {
       "note": "Linh owns the home, and has signed in, as in sign-in.json. The cloud now allows nothing below 0.7.0 for a concept-v0 robot, and refused her robot's hello, which reported 0.6.1."
@@ -28,7 +28,7 @@
       }
     },
     {
-      "note": "The app says that Bi needs an update before it works again, and that she installs it on the robot, as it does not install updates by itself. She asks on its screen. Its next hello reports the install."
+      "note": "The app says that Bi needs an update before it works again. Its automatic updates are off, but the switch does not hold back an update that the cloud requires, so the robot installs it by itself (the cloud link 3.9). Its next hello reports the install."
     },
     {
       "from": "app",
@@ -92,7 +92,7 @@
       }
     },
     {
-      "note": "She asks on the robot again. This time 0.8.0 starts, and the cloud opens a session."
+      "note": "She asks on the robot to try again. This time 0.8.0 starts, and the cloud opens a session."
     },
     {
       "from": "app",

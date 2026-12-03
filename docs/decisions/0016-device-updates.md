@@ -1,6 +1,6 @@
 # 0016 — A device's updates: what it reports, and what the app sees
 
-- **Status:** Accepted, 2026-12-01: a technical decision, delegated to the assistant (2026-11-27). The owner had what the app may do about updates settled from large products' prior art (decision 9).
+- **Status:** Accepted, 2026-12-01: a technical decision, delegated to the assistant (2026-11-27). The owner had what the app may do about updates settled from large products' prior art (decision 9). Decision 6 is amended by [ADR-0017](0017-update-channels.md): a required update installs by itself, whatever the automatic switch, and a refused device waits a random time between half of `reconnect_max` and `reconnect_max` before each attempt. Decision 9's "verified update" is amended by ADR-0017 too: the app offers what the device's channel offers, and the device verifies the bundle, its version included, before it installs it.
 - **Date:** 2026-12-01
 
 ## Context
