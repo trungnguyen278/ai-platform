@@ -1,6 +1,6 @@
 # ai-platform
 
-What the project's AI products share: the protocols between them, and the decisions that span them ([ADR-0001](docs/decisions/0001-repositories.md)). Every repository of the project pins this one, so that each of them reads the same definitions.
+What the project's AI products share: the protocols between them, the decisions that span them ([ADR-0001](docs/decisions/0001-repositories.md)), and the tooling that runs them together ([ADR-0018](docs/decisions/0018-development-tooling.md)). Every repository of the project pins this one, so that each of them reads the same definitions.
 
 | Repository | What it is |
 |---|---|
@@ -57,6 +57,8 @@ Each repository pins this one as a git submodule at `platform/`. A pin moves in 
 
 ## Documentation
 
+- [docs/architecture.md](docs/architecture.md) — the system as a whole, for a review of its architecture
+- [docs/running-locally.md](docs/running-locally.md) — running the cloud, a simulated robot and the app on one machine
 - [docs/](docs/README.md) — the decisions that span the repositories, and the dev log
 - [CONTRIBUTING.md](CONTRIBUTING.md) — rules for protocols, branches, commits, licensing
 

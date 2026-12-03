@@ -90,6 +90,13 @@ What CI runs: every schema is valid JSON Schema, and every example validates aga
 
 - Alternatives considered, each with why not; sources, dated; `Proposed` unless explicitly agreed; the index updated.
 
+### A guide or an overview
+
+- **Each fact read from its source, not recalled:** another repository's `main`, at a commit that the document names, or a platform's own documentation, on a date that it gives. A page that lacks the fact is no source: Android's adb page has no `reverse`, which `adb --help` documents. Each link resolves, its heading's anchor included.
+- **It runs from a fresh clone, in each shell that it addresses:** it clones with the submodules, copies each `.env` that a tool reads, and writes each command so that PowerShell runs it as a POSIX shell does: no `\` continuation, and `python` on Windows. A server that it starts for this machine binds to it.
+- **It says what is built:** an overview marks each part of the design that no side builds yet, so that a review of the design is not taken for one of what runs.
+- **It links, and does not repeat:** a specification, an ADR or a repository's README stays the reference for what it says.
+
 ### Repository rules
 
 - English; `<type>(<scope>): <summary>`; one commit per pull request; the dev log at the end of a session.

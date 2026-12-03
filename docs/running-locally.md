@@ -1,0 +1,87 @@
+# Running the whole system on one machine
+
+This guide runs the cloud, a simulated robot and the app together on one computer, for a demo or to try a change from end to end. Each step links to the repository that owns it, whose README stays the reference. Checked on 2026-12-04 against ai-cloud 0bb03dc, ai-robot 0e7d749 and ai-app 5b7f81b.
+
+| What | Where it listens | From |
+|---|---|---|
+| The cloud's `api` | `http://127.0.0.1:8000` | ai-cloud |
+| Its PostgreSQL and Redis | This machine only, in Docker | ai-cloud's `deploy/compose.development.yaml` |
+| The robot's screen | `http://127.0.0.1:8770/` | ai-robot's `software/` |
+| The robot's studio, optional | `http://localhost:8771/ui/` | ai-robot's `ui/` |
+| The app | An Android emulator, or a phone over USB | ai-app |
+
+**You need:**
+- ai-cloud, ai-robot and ai-app, each cloned with its submodule, `git clone --recurse-submodules`, or `git submodule update --init` after a plain clone, as each README says. The cloud and the robot read the protocols from `platform/`: without it, `ai-robot provision` stops at once, unable to read the app API's schema;
+- Docker, running, and [uv](https://docs.astral.sh/uv/), for the cloud;
+- Python 3.11 or later, for the robot. Its commands below are `python3`, as on Linux and macOS; on Windows, they are `python` or `py`, which [Python's Windows documentation](https://docs.python.org/3/using/windows.html) recommends, read 2026-12-04, as `python3` there can be the Microsoft Store's alias;
+- Node.js, and Android Studio for its SDK, with JDK 17, for the app ([ai-app's README](https://github.com/trungnguyen278/ai-app#readme)). For an emulator, add a virtual device in Android Studio's [Device Manager](https://developer.android.com/studio/run/managing-avds), read 2026-12-04.
+
+## 1. The cloud
+
+In ai-cloud, as [its README](https://github.com/trungnguyen278/ai-cloud#development) says:
+
+```sh
+uv sync
+docker compose -f deploy/compose.development.yaml up -d    # PostgreSQL and Redis
+cp .env.example .env
+uv run ai-cloud signing-key                                # a new set of signing keys, for .env
+uv run --env-file .env ai-cloud migrate
+uv run --env-file .env ai-cloud api                        # http://127.0.0.1:8000/health
+uv run --env-file .env ai-cloud worker                     # in a terminal of its own
+```
+
+Before `migrate`, set `AI_CLOUD_SIGNING_KEYS` in `.env` to the JWK set that `signing-key` prints, on one line and in single quotes, as `.env.example` says. In its development environment, test people sign in without Google.
+
+**The update channels.** The cloud tells devices of new releases, and gives the app their notes, only from the channel files that `[updates.channels]` names. `config/base.toml` names none, so add them to `config/local.toml`, which git ignores:
+
+```toml
+[updates.channels]
+stable = "https://<publisher>/v1/stable.json"
+```
+
+The cloud takes only `https://` addresses, and reads each file every `[updates] channel_check` seconds. A file must follow [the update channels](../protocols/updates/README.md#the-channel-file). Without one, the rest of the demo works, but no release reaches a device through the cloud.
+
+## 2. The robot, simulated
+
+In ai-robot's `software/`, as [its README](https://github.com/trungnguyen278/ai-robot/blob/main/software/README.md#on-your-own-cloud) says:
+
+1. **Install it:** `python3 -m venv .venv`, activate it (`.venv\Scripts\activate` on Windows), then `pip install -e ".[dev]"`.
+2. **Point it at the cloud:** copy the cloud block of `config/local.example.toml` into `config/local.toml`, with `server = "http://127.0.0.1:8000"`. This selects the real link, and keeps the robot's identity and binding in files.
+3. **Join it to a home,** once, with `ai-robot provision` ([ADR-0024](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0024-provisioning-for-development.md)). It plays the owner's app, without Bluetooth:
+
+   ```sh
+   ai-robot provision --cloud http://127.0.0.1:8000 --email test@example.com --home Home --time-zone Asia/Ho_Chi_Minh --language vi --language en
+   ```
+
+4. **Start it:** `ai-robot --profile desktop`, then open its screen at <http://127.0.0.1:8770/>.
+
+To have it offer an update, set `offers` under `[ports.updater.sim]` in `config/local.toml` to a version above its own, such as `"0.2.0"`.
+
+**The studio,** optional: run `python3 -m http.server 8771 --bind 127.0.0.1` at ai-robot's root, then open <http://127.0.0.1:8771/ui/> ([ui/README.md](https://github.com/trungnguyen278/ai-robot/blob/main/ui/README.md)). It shows every expression and scene, apart from the cloud. `--bind` keeps the checkout to this machine: by default, the server "binds itself to all interfaces" ([`http.server`](https://docs.python.org/3/library/http.server.html), read 2026-12-04).
+
+## 3. The app
+
+In ai-app, run `npm ci`, and copy `.env.example` to `.env`, whose `AI_APP_ENVIRONMENT=development` chooses the environment with the development sign-in: without it, Expo's configuration stops. Then name the cloud for the build, in `config/local.toml` under `[cloud]` as `address`, or in `AI_APP_CLOUD_ADDRESS` ([its README](https://github.com/trungnguyen278/ai-app#readme)). The address depends on where the app runs:
+
+- **On an emulator,** `http://10.0.2.2:8000`. Inside the emulator, 10.0.2.2 is the "special alias to your host loopback interface (127.0.0.1 on your development machine)" ([Android's emulator networking](https://developer.android.com/studio/run/emulator-networking-address), read 2026-12-04).
+- **On a phone over USB,** `http://127.0.0.1:8000`, after `adb reverse tcp:8000 tcp:8000`, which gives the phone a "reverse socket connection" to this computer's port (`adb --help`, Android Debug Bridge 1.0.41).
+
+Then build and start it with `npx expo run:android`. This makes a debug build, which reaches any host over plain `http://`, as React Native's template has it for its development server; a release build allows plain `http://` only to the address that it was built with ([`app.config.ts`](https://github.com/trungnguyen278/ai-app/blob/main/app.config.ts)). To change the address, stop the app and run `npx expo run:android` again.
+
+Sign in with the development sign-in and the email that `provision` used. The home appears, with the robot in it, connected, with its software and its updates.
+
+## 4. An update that the cloud requires
+
+In ai-cloud, set the lowest software for the robot's kind and model above the robot's:
+
+```sh
+uv run --env-file .env ai-cloud lowest set-software robot concept-v0 0.2.0
+```
+
+Within `[devices.link] check_interval`, the cloud ends the robot's session, and the app says that the robot needs an update. `ai-cloud lowest clear-software robot concept-v0` lets it back.
+
+**What the robot can do depends on its cloud link.** The robot speaks the cloud link 3.8 (ai-robot b43dd0c), so the app shows its update but offers no Install, Cancel or channel: those need a robot of the cloud link 3.9, which also gets the cloud's notices of new releases ([Updating a device](../protocols/app/README.md#updating-a-device)). Each protocol's "Implemented" line says what each side speaks.
+
+## Stopping
+
+Ctrl+C stops the cloud's `api` and `worker`, and the robot. `ai-robot provision` refuses a robot that is already bound, which passes to another owner only through its factory reset, as set-up does ([its README](https://github.com/trungnguyen278/ai-robot/blob/main/software/README.md#on-your-own-cloud)).

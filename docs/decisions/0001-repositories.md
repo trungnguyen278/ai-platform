@@ -1,6 +1,6 @@
 # 0001 — Repositories: a family of AI products, sharing one platform
 
-- **Status:** Accepted
+- **Status:** Accepted. Decision 2 is amended by [ADR-0018](0018-development-tooling.md): ai-platform also holds the tooling that runs the repositories together.
 - **Date:** 2026-10-28
 - **Supersedes:** [ai-robot ADR-0003](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0003-neutral-repo-naming.md)'s names; its rule against product names in identifiers stays.
 

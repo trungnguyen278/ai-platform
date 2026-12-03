@@ -2,7 +2,7 @@
 
 Guidance for AI coding assistants working in this repository. Read [README.md](README.md) for what it holds and [CONTRIBUTING.md](CONTRIBUTING.md) for the rules — they apply to assistants exactly as they do to people.
 
-This repository holds what the project's repositories share: the protocols between them and the decisions that span them. Every change here reaches at least two of them: [ai-robot](https://github.com/trungnguyen278/ai-robot), [ai-cloud](https://github.com/trungnguyen278/ai-cloud) and, later, the app.
+This repository holds what the project's repositories share: the protocols between them, the decisions that span them, and the tooling that runs them together ([ADR-0018](docs/decisions/0018-development-tooling.md)). Every change to a protocol or a decision reaches at least two of them: [ai-robot](https://github.com/trungnguyen278/ai-robot), [ai-cloud](https://github.com/trungnguyen278/ai-cloud) and [ai-app](https://github.com/trungnguyen278/ai-app).
 
 ## How to work here
 

@@ -8,7 +8,7 @@ Each significant decision is a short file: context, decision, alternatives consi
 
 | # | Decision | Status | Date |
 |---|---|---|---|
-| [0001](0001-repositories.md) | Repositories: a family of AI products, sharing one platform | Accepted | 2026-10-28 |
+| [0001](0001-repositories.md) | Repositories: a family of AI products, sharing one platform | Accepted; amended by 0018 | 2026-10-28 |
 | [0002](0002-languages.md) | Languages: Vietnamese first, any language added as data | Accepted | 2026-10-28 |
 | [0003](0003-compatibility.md) | Compatibility: every device in the field keeps working | Accepted | 2026-10-28 |
 | [0004](0004-conventions.md) | Conventions: one way to write identifiers, time, errors and APIs | Accepted; its ETags in a change's body since the app API 1.7 | 2026-10-28 |
@@ -25,6 +25,7 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0015](0015-factory-reset.md) | A device's factory reset: it leaves its home, then erases itself | Accepted | 2026-11-18 |
 | [0016](0016-device-updates.md) | A device's updates: what it reports, and what the app sees | Accepted; decisions 6 and 9 amended by 0017 | 2026-12-01 |
 | [0017](0017-update-channels.md) | Update channels: their files, the cloud's notices, and the owner's requests | Accepted | 2026-12-02 |
+| [0018](0018-development-tooling.md) | Where the whole system's development tooling lives: ai-platform | Accepted | 2026-12-04 |
 
 ## Earlier decisions, in ai-robot
 
