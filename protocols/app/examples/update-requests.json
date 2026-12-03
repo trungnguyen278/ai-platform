@@ -1,5 +1,6 @@
 {
   "description": "An owner asks her robot for its update, changes its channel and its automatic updates, and cancels an install that waits, from version 1.11 (the README's Updating a device, ADR-0017), as the cloud link's update-requests.json has it. The device's etag does not change.",
+  "cloud_link": {"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5": "3.9"},
   "messages": [
     {
       "note": "Linh owns the home, and has signed in, as in sign-in.json. Her robot speaks the cloud link 3.9, so its actions name the three requests. The cloud noticed 0.8.0 to it, as the cloud link's update-requests.json has it, and the robot reports it, with its release notes from stable.json."

@@ -14,7 +14,7 @@ Version **1.0**:
 **Version notes:**
 - **1.0** is the first: one file for each channel, its releases for each kind and model of device, the lowest version that each installs over, and the share of devices that each reaches first.
 
-> **Implemented:** by no side yet.
+> **Implemented:** version 1.0 by the cloud, which reads the files to tell each device of its release ([ai-cloud#39](https://github.com/trungnguyen278/ai-cloud/pull/39)). Not yet by the robot, which speaks the cloud link 3.8.
 
 ## How it goes
 

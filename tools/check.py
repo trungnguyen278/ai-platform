@@ -137,6 +137,87 @@ def check_reading() -> list[str]:
     return problems
 
 
+# The cloud's fields of a device's `update` in the app API; the others are the device's, as it
+# reports them on the cloud link. From the cloud link 3.9, the cloud gives `actions` to a device
+# whose latest hello carries `update`, and a device reports `channels` and an install's
+# `waiting_for`; before, none of them (protocols/app/README.md, Reading a home's devices).
+CLOUD_UPDATE_FIELDS = {"required", "actions", "notes"}
+LINK_FIELDS = ("actions", "channels", "waiting_for")
+ACTIONS_FROM_LINK = (3, 9)
+
+
+def device_records(value: Any) -> Iterator[dict[str, Any]]:
+    """The devices, with their `update`, anywhere in a message of the app API."""
+    if isinstance(value, dict):
+        if "id" in value and isinstance(value.get("update"), dict):
+            yield value
+        value = list(value.values())
+    for item in value if isinstance(value, list) else []:
+        yield from device_records(item)
+
+
+def link_problems(where: str, examples: dict[str, Any]) -> list[str]:
+    """Problems with the devices' `update` in an app example's messages, against the
+    cloud link that its `cloud_link` says each device speaks, by its `id`, which it must name for
+    each device that reports its updates."""
+    links = examples.get("cloud_link")
+    links = links if isinstance(links, dict) else {}
+    problems = []
+    for record in [record for step in examples.get("messages", [])
+                   for record in device_records(step.get("message"))]:
+        update, device, link = record["update"], record["id"], links.get(record["id"])
+        install = update.get("install") if isinstance(update.get("install"), dict) else {}
+        if not set(update) - CLOUD_UPDATE_FIELDS:
+            problems += [f"{where}: {device} has `actions`, but reports no updates of its own"
+                         for field in ["actions"] if field in update]
+        elif not isinstance(link, str) or not re.fullmatch(r"[0-9]+\.[0-9]+", link):
+            problems.append(f"{where}: {device} reports its updates, but `cloud_link` names no "
+                            f"version for it")
+        elif tuple(int(part) for part in link.split(".")) >= ACTIONS_FROM_LINK:
+            problems += [f"{where}: {device} reports its updates on the cloud link {link}, but has "
+                         f"no `actions`" for field in ["actions"] if field not in update]
+        else:
+            problems += [f"{where}: {device} has `{field}`, which the cloud link {link} does not "
+                         f"carry" for field in LINK_FIELDS if field in update or field in install]
+    return problems
+
+
+# App examples that the check of their devices' cloud link must refuse, on each side of 3.9: one
+# of 3.9 without `actions`, as updates.json was; one of 3.8 with `actions`, one with `channels`,
+# whose install is null, which the schema refuses, and one with an install's `waiting_for`; one
+# that names no cloud link, one that names it as one version for all, as it was, one for
+# another device, and one in another form; and one that gives `actions` to a device that
+# reports no updates of its own.
+PLANTED_DEVICE_UPDATE = {"required": False, "channel": "stable", "automatic": False}
+PLANTED_ACTIONS = {**PLANTED_DEVICE_UPDATE, "actions": ["install"]}
+PLANTED_LINKS: tuple[dict[str, Any], ...] = (
+    {"cloud_link": {"d": "3.9"}, "messages": [{"from": "cloud", "message": {
+        "devices": [{"id": "d", "update": PLANTED_DEVICE_UPDATE}]}}]},
+    {"cloud_link": {"d": "3.8"}, "messages": [{"from": "cloud", "message": {
+        "id": "d", "update": PLANTED_ACTIONS}}]},
+    {"cloud_link": {"d": "3.8"}, "messages": [{"from": "cloud", "message": {
+        "id": "d", "update": {**PLANTED_DEVICE_UPDATE, "channels": ["stable"], "install": None}}}]},
+    {"cloud_link": {"d": "3.8"}, "messages": [{"from": "cloud", "message": {"id": "d", "update": {
+        **PLANTED_DEVICE_UPDATE, "install": {"state": "waiting", "waiting_for": "idle"}}}}]},
+    {"messages": [{"from": "cloud", "message": {"id": "d", "update": PLANTED_ACTIONS}}]},
+    {"cloud_link": "3.9", "messages": [{"from": "cloud", "message": {
+        "id": "d", "update": PLANTED_ACTIONS}}]},
+    {"cloud_link": {"e": "3.9"}, "messages": [{"from": "cloud", "message": {
+        "id": "d", "update": PLANTED_ACTIONS}}]},
+    {"cloud_link": {"d": "3.9.0"}, "messages": [{"from": "cloud", "message": {
+        "id": "d", "update": PLANTED_ACTIONS}}]},
+    {"cloud_link": {"d": "3.9"}, "messages": [{"from": "cloud", "message": {
+        "id": "d", "update": {"required": True, "actions": ["install"]}}}]},
+)
+
+
+def check_linking() -> list[str]:
+    """Problems with how the check reads the cloud link of an app example's devices: it must
+    refuse the planted examples."""
+    return [f"tools/check.py: accepts the planted example {example}"
+            for example in PLANTED_LINKS if not link_problems("planted", example)]
+
+
 # What every side can hold (ADR-0014): I-JSON (RFC 7493, §2), without U+0000, at most 64 deep.
 MAX_DEPTH = 64
 # The integers that a double holds exactly, which are all that an I-JSON receiver must take as
@@ -541,20 +622,24 @@ PLANTED_BUCKETS: tuple[dict[str, Any], ...] = (
 # A vector of versions.json that a `semver` which takes all, the planted reader, must fail.
 PLANTED_VERSIONS: tuple[dict[str, Any], ...] = ({"versions": ["v1.0.0"], "result": "unreadable"},)
 PLANTED_READERS = {"planted": Draft202012Validator({"type": "string"})}
+# The planted vectors of each file whose results the check computes itself. Each runs through the
+# loop of its file's vectors, under an id of its own, so that a loop that stops comparing, or that
+# drops what it finds, fails it; what it finds is then taken out of the problems.
+PLANTED_VECTORS: dict[str, tuple[dict[str, Any], ...]] = {
+    "versions": PLANTED_VERSIONS, "choosing": PLANTED_CHOICES, "phasing": PLANTED_BUCKETS}
 
 
 def computed_problems(name: str, vector: dict[str, Any], readers: dict[str, Draft202012Validator],
-                      publisher: Draft202012Validator) -> list[str] | None:
-    """Problems with a vector whose result the check computes itself, by its file's name: SemVer's
-    order, the choice of a release, or a bucket. None for a vector of another file. The planted
-    cases go through it as the files' vectors do, so that a file that it skips fails them."""
+                      publisher: Draft202012Validator) -> list[str]:
+    """Problems with a vector of a file whose results the check computes itself, by the file's
+    name, one of PLANTED_VECTORS: SemVer's order, the choice of a release, or a bucket."""
     if name == "versions":
         return version_problems(vector, readers)
     if name == "choosing":
         return choosing_problems(vector, publisher)
     if name == "phasing":
         return phasing_problems(vector)
-    return None
+    raise ValueError(f"no computed results for vectors/{name}.json")
 
 
 def check_vectors(schemas: dict[str, Any]) -> list[str]:
@@ -575,11 +660,6 @@ def check_vectors(schemas: dict[str, Any]) -> list[str]:
     readers: dict[str, Draft202012Validator] = {}
     publisher = Draft202012Validator(with_ecma_ends({
         **schemas.get("protocols/updates/schema.json", {}), "$ref": "#/$defs/from_publisher"}))
-    problems += [f"tools/check.py: accepts a planted {name} vector that it must refuse"
-                 for name, planted in (("versions", PLANTED_VERSIONS), ("choosing", PLANTED_CHOICES),
-                                       ("phasing", PLANTED_BUCKETS))
-                 for vector in planted
-                 if not computed_problems(name, vector, PLANTED_READERS, publisher)]
     if unnamed_vector_files(["planted.json", "schema.json"]) != ["planted.json"]:
         problems.append("tools/check.py: misses a file of vectors that VECTOR_FILES does not name")
     names = sorted(path.name for path in VECTORS.glob("*.json"))
@@ -602,14 +682,16 @@ def check_vectors(schemas: dict[str, Any]) -> list[str]:
                          for protocol in named if protocol not in readers]
             problems += [f"{where}: `protocols` leaves out {protocol}, which has a $defs/semver"
                          for protocol in readers if protocol not in named]
-        for vector in [] if found else json.loads(text)["vectors"]:
+        planted = [] if found else [{**vector, "id": f"planted-{name}-{index}"}
+                                    for index, vector in enumerate(PLANTED_VECTORS.get(name, ()))]
+        for vector in [] if found else [*json.loads(text)["vectors"], *planted]:
             label = f"{where}: {vector['id']}"
             if vector["id"] in ids:
                 problems.append(f"{label}: its id is another vector's")
             ids.add(vector["id"])
-            computed = computed_problems(name, vector, readers, publisher)
-            if computed is not None:
-                problems += [f"{label}: {problem}" for problem in computed]
+            if name in PLANTED_VECTORS:
+                problems += [f"{label}: {problem}" for problem in computed_problems(
+                    name, vector, PLANTED_READERS if vector in planted else readers, publisher)]
                 continue
             data = vector_bytes(vector)
             if len(data) > MAX_VECTOR:
@@ -641,6 +723,10 @@ def check_vectors(schemas: dict[str, Any]) -> list[str]:
                 problem = keyword_problem(validating[key], value, vector["keyword"])
                 if problem:
                     problems.append(f"{label}: {problem}")
+        labels = [f"{where}: {vector['id']}: " for vector in planted]
+        problems = [problem for problem in problems if not problem.startswith(tuple(labels))] + [
+            f"tools/check.py: accepts {label[:-2]}, a planted vector that it must refuse"
+            for label in labels if not any(problem.startswith(label) for problem in problems)]
     return problems
 
 
@@ -1274,6 +1360,7 @@ def check_bounds(schemas: dict[str, Any]) -> list[str]:
 def main() -> int:
     problems: list[str] = check_catalogs()
     problems += check_reading()
+    problems += check_linking()
     problems += check_holding()
     problems += check_naming()
     problems += check_listing()
@@ -1314,6 +1401,7 @@ def main() -> int:
             ]
             data = json.loads(text)
             problems += check_examples(f"{name}/examples/{path.name}", data, schema)
+            problems += link_problems(f"{name}/examples/{path.name}", data) if name == "app" else []
         previous = previous_examples(name, major, minor)
         if previous:
             tag, old = previous
