@@ -1,6 +1,6 @@
 # Running the whole system on one machine
 
-This guide runs the cloud, a simulated robot and the app together on one computer, for a demo or to try a change from end to end. Each step links to the repository that owns it, whose README stays the reference. Checked on 2026-12-04 against ai-cloud 0bb03dc, ai-robot 0e7d749 and ai-app 5b7f81b.
+This guide runs the cloud, a simulated robot and the app together on one computer, for a demo or to try a change from end to end. Each step links to the repository that owns it, whose README stays the reference. Checked on 2026-12-05 against ai-cloud 0bb03dc, ai-robot dfccc0c and ai-app d762e23.
 
 | What | Where it listens | From |
 |---|---|---|
@@ -39,7 +39,7 @@ Before `migrate`, set `AI_CLOUD_SIGNING_KEYS` in `.env` to the JWK set that `sig
 stable = "https://<publisher>/v1/stable.json"
 ```
 
-The cloud takes only `https://` addresses, and reads each file every `[updates] channel_check` seconds. A file must follow [the update channels](../protocols/updates/README.md#the-channel-file). Without one, the rest of the demo works, but no release reaches a device through the cloud.
+The cloud takes only `https://` addresses, and reads each file every `[updates] channel_check` seconds. A file must follow [the update channels](../protocols/updates/README.md#the-channel-file). Without one, the rest of the demo works, but the cloud sends the robot no notice of a release, and the app shows no notes.
 
 ## 2. The robot, simulated
 
@@ -55,7 +55,16 @@ In ai-robot's `software/`, as [its README](https://github.com/trungnguyen278/ai-
 
 4. **Start it:** `ai-robot --profile desktop`, then open its screen at <http://127.0.0.1:8770/>.
 
-To have it offer an update, set `offers` under `[ports.updater.sim]` in `config/local.toml` to a version above its own, such as `"0.2.0"`.
+To have it offer an update, give its simulated channel a release above its own version, 0.1.0, in `config/local.toml`, before you start it. A release has the fields that a channel file requires of one ([The channel file](../protocols/updates/README.md#the-channel-file)); these are made up:
+
+```toml
+[ports.update_channels.sim.releases]
+stable = [{kind = "robot", model = "concept-v0", version = "0.2.0", url = "https://example.com/robot-0.2.0.raucb", size = 1000000, sha256 = "0000000000000000000000000000000000000000000000000000000000000000"}]
+```
+
+With automatic updates on, as shipped (`[modules.updates] automatic`), the robot queues that release by itself at start, and its install waits for its charger, which the simulated battery is not on (`[ports.power.sim] charging`).
+
+Its updater is simulated too: an install takes `[ports.updater.sim] seconds`, shows its progress, and installs nothing ([its `config/base.toml`](https://github.com/trungnguyen278/ai-robot/blob/main/software/config/base.toml)). The robot then reports the install `restarting` until you stop it, as its simulated restart only logs ([`adapters/sim/updates.py`](https://github.com/trungnguyen278/ai-robot/blob/main/software/src/ai_robot/adapters/sim/updates.py)). Started again, it runs 0.1.0, and has forgotten the install and its owner's choices: the desktop profile keeps them in memory, with `config/base.toml`'s `[ports.update_record] adapter = "sim"`.
 
 **The studio,** optional: run `python3 -m http.server 8771 --bind 127.0.0.1` at ai-robot's root, then open <http://127.0.0.1:8771/ui/> ([ui/README.md](https://github.com/trungnguyen278/ai-robot/blob/main/ui/README.md)). It shows every expression and scene, apart from the cloud. `--bind` keeps the checkout to this machine: by default, the server "binds itself to all interfaces" ([`http.server`](https://docs.python.org/3/library/http.server.html), read 2026-12-04).
 
@@ -70,6 +79,8 @@ Then build and start it with `npx expo run:android`. This makes a debug build, w
 
 Sign in with the development sign-in and the email that `provision` used. The home appears, with the robot in it, connected, with its software and its updates.
 
+**The owner's requests.** The robot speaks the cloud link 3.9 (ai-robot dfccc0c), so the app takes its owner's requests ([Updating a device](../protocols/app/README.md#updating-a-device)). It shows the install that the robot queued by itself, waiting for its charger, with Cancel, beside automatic updates and the channel. Cancel it, or turn automatic updates off, and the app offers Install, which the robot starts once it is idle, with its simulated updater. Each protocol's "Implemented" line says what each side speaks.
+
 ## 4. An update that the cloud requires
 
 In ai-cloud, set the lowest software for the robot's kind and model above the robot's:
@@ -79,8 +90,6 @@ uv run --env-file .env ai-cloud lowest set-software robot concept-v0 0.2.0
 ```
 
 Within `[devices.link] check_interval`, the cloud ends the robot's session, and the app says that the robot needs an update. `ai-cloud lowest clear-software robot concept-v0` lets it back.
-
-**What the robot can do depends on its cloud link.** The robot speaks the cloud link 3.8 (ai-robot b43dd0c), so the app shows its update but offers no Install, Cancel or channel: those need a robot of the cloud link 3.9, which also gets the cloud's notices of new releases ([Updating a device](../protocols/app/README.md#updating-a-device)). Each protocol's "Implemented" line says what each side speaks.
 
 ## Stopping
 
