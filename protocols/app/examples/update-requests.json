@@ -221,7 +221,79 @@
       }
     },
     {
-      "note": "The robot has read beta.json, which offers 0.9.0-beta.2 to half of its robots, at a rollout_percent of 50. This robot's bucket for it is 72, so it does not install it by itself, and reports it available (the update channels' Phased releases). She asks for it, which the phase does not hold back. The robot waits until it is on its charger."
+      "note": "The app reads the robot again after the refusal, and for a while after the change. Its first read still shows beta, with nothing available: the robot has not read beta.json yet."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.8.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "beta",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": true,
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "A later read finds that it has read beta.json, which offers 0.9.0-beta.2 to half of its robots, at a rollout_percent of 50. This robot's bucket for it is 72, so it does not install it by itself, and reports it available (the update channels' Phased releases). The app shows its notes, from the file."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.8.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "beta",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": true,
+          "available": "0.9.0-beta.2",
+          "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.9.0-beta.2",
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "She asks for it, which the phase does not hold back. The robot waits until it is on its charger."
     },
     {
       "from": "app",
@@ -388,7 +460,7 @@
       }
     },
     {
-      "note": "On a poor connection, the robot does not answer within device_answer_timeout. The request may have reached it, so the app reads it again."
+      "note": "On a poor connection, the robot does not answer within device_answer_timeout. The request may have reached it, or may still, so the app reads it again for a while."
     },
     {
       "from": "app",
@@ -404,6 +476,73 @@
         "type": "about:blank",
         "title": "Gateway Timeout",
         "status": 504
+      }
+    },
+    {
+      "note": "The app reads the robot again for a while. Its first read still shows beta. Then the robot's late answer sets stable, which offers nothing newer than the 0.9.0-beta.2 that it installed, so it keeps that version (the update channels' Changing channel)."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.9.0-beta.2",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "beta",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": true,
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.9.0-beta.2",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "stable",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": true,
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
       }
     }
   ]

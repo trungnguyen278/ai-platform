@@ -14,7 +14,7 @@ Version **1.0**:
 **Version notes:**
 - **1.0** is the first: one file for each channel, its releases for each kind and model of device, the lowest version that each installs over, and the share of devices that each reaches first.
 
-> **Implemented:** version 1.0 by the cloud, which reads the files to tell each device of its release ([ai-cloud#39](https://github.com/trungnguyen278/ai-cloud/pull/39)). Not yet by the robot, which speaks the cloud link 3.8.
+> **Implemented:** version 1.0 by the cloud, which reads the files to tell each device of its release ([ai-cloud#39](https://github.com/trungnguyen278/ai-cloud/pull/39)). By the robot, which reads its channel's file and chooses a release from it as every side does ([ai-robot#60](https://github.com/trungnguyen278/ai-robot/pull/60)), from files and with installs that it still simulates: it reads no file over HTTPS, and installs nothing.
 
 ## How it goes
 

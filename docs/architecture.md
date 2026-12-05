@@ -39,10 +39,10 @@ Each protocol's version, and the decisions behind it, are in the [README](../REA
 
 ## What is built
 
-The protocols and this page describe the design; the code repositories build it in steps. Each protocol's "Implemented" line says which version each side speaks, and three parts of the design are not built yet, on 2026-12-04:
+The protocols and this page describe the design; the code repositories build it in steps. Each protocol's "Implemented" line says which version each side speaks, and three parts of the design are not built yet, on 2026-12-05:
 - **Conversations.** The cloud holds none: its conversation pipeline is still to decide ([ai-cloud's README](https://github.com/trungnguyen278/ai-cloud#readme)), and its session offers no conversation. A robot connects, but does not talk through the cloud.
 - **Signing in with Apple.** People sign in with Google, and test people in development; Apple comes next ([ai-cloud's README](https://github.com/trungnguyen278/ai-cloud#readme)).
-- **Installing an update.** The robot's only updater is simulated: it reports and offers a release, and installs nothing ([ai-robot's `config/base.toml`](https://github.com/trungnguyen278/ai-robot/blob/main/software/config/base.toml), `[ports.updater]`). The robot speaks the cloud link 3.8, so the owner's install, cancel and channel, of 3.9, wait for it too.
+- **Installing an update.** The robot speaks the cloud link 3.9: it takes its owner's install, cancel and channel, and chooses a release from its channel's file as every side does. But it simulates the files and the install: it reads no file over HTTPS, and installs nothing ([ai-robot's `config/base.toml`](https://github.com/trungnguyen278/ai-robot/blob/main/software/config/base.toml), `[ports.update_channels]` and `[ports.updater]`).
 
 Below, a part that is not built yet is marked *(not built yet)*.
 
@@ -52,7 +52,7 @@ Below, a part that is not built yet is marked *(not built yet)*.
 2. **Its session.** The device proves who it is with that key for a short-lived token, then opens its session. Its `hello` reports its software and its updates ([the cloud link](../protocols/cloud/README.md)).
 3. **Talking** *(not built yet)*. A conversation opens on the session, and its audio goes through a LiveKit room of its own.
 4. **The owner's app** shows the home's devices, whether they are connected, and their updates, and lets the owner and admins rename, remove and update them ([ADR-0009](decisions/0009-people-in-a-home.md), [ADR-0016](decisions/0016-device-updates.md)).
-5. **Updates** *(the robot's install is simulated)*. The device follows a channel, and installs a release that its owner allows, or that the cloud requires. It verifies the bundle's signature itself, before it installs it ([ADR-0017](decisions/0017-update-channels.md)).
+5. **Updates** *(the robot's files and install are simulated)*. The device follows a channel, and installs a release that its owner allows, or that the cloud requires. It verifies the bundle's signature itself, before it installs it ([ADR-0017](decisions/0017-update-channels.md)).
 6. **Leaving.** A factory reset first leaves its home, then erases the device ([ADR-0015](decisions/0015-factory-reset.md)).
 
 ## Where each decision lives
