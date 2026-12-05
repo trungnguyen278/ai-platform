@@ -1,5 +1,5 @@
 {
-  "description": "An owner asks her robot for its update, changes its channel and its automatic updates, and cancels an install that waits, from version 1.11 (the README's Updating a device, ADR-0017), as the cloud link's update-requests.json has it. The device's etag does not change.",
+  "description": "An owner asks her robot for its update, changes its channel and its automatic updates, and cancels an install that waits, from version 1.11, and with the reads of 1.12 after a request whose outcome comes later (the README's Updating a device, ADR-0017), as the cloud link's update-requests.json has it. The device's etag does not change.",
   "cloud_link": {"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5": "3.9"},
   "messages": [
     {
@@ -201,27 +201,7 @@
       }
     },
     {
-      "note": "An app that still shows an older beta asks for it. The robot refuses, and the app reads the robot again."
-    },
-    {
-      "from": "app",
-      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:installUpdate",
-      "message": {
-        "version": "0.9.0-beta.1"
-      }
-    },
-    {
-      "from": "cloud",
-      "status": 409,
-      "message": {
-        "type": "/app/v1/problems/update_unavailable",
-        "title": "Update unavailable",
-        "status": 409,
-        "detail": "The device's channel does not offer it that version now."
-      }
-    },
-    {
-      "note": "The app reads the robot again after the refusal, and for a while after the change. Its first read still shows beta, with nothing available: the robot has not read beta.json yet."
+      "note": "The app reads the robot again for a while after the change. Its first read still shows beta, with nothing available: the robot has not read beta.json yet."
     },
     {
       "from": "app",
@@ -256,7 +236,27 @@
       }
     },
     {
-      "note": "A later read finds that it has read beta.json, which offers 0.9.0-beta.2 to half of its robots, at a rollout_percent of 50. This robot's bucket for it is 72, so it does not install it by itself, and reports it available (the update channels' Phased releases). The app shows its notes, from the file."
+      "note": "An app that still shows 0.9.0-beta.1, which beta offered before, asks for it. The robot has read beta.json by now, and refuses: its update already shows the newer version. The app reads it again."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:installUpdate",
+      "message": {
+        "version": "0.9.0-beta.1"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 409,
+      "message": {
+        "type": "/app/v1/problems/update_unavailable",
+        "title": "Update unavailable",
+        "status": 409,
+        "detail": "The device's channel does not offer it that version now."
+      }
+    },
+    {
+      "note": "That read shows the newer version: beta.json offers 0.9.0-beta.2 to half of its robots, at a rollout_percent of 50. This robot's bucket for it is 72, so it does not install it by itself, and reports it available (the update channels' Phased releases). The app shows its notes, from the file."
     },
     {
       "from": "app",

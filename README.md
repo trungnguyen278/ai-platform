@@ -21,7 +21,7 @@ What the project's AI products share: the protocols between them, the decisions 
 Each protocol folder holds:
 - `README.md`, the specification: messages, sequences, errors, limits, security;
 - `schema.json`, every message as JSON Schema (draft 2020-12);
-- `examples/`, whole exchanges, which every side tests against;
+- `examples/`, whole exchanges, which every side tests against. Each holds a `description` and its `messages`, each entry of which is a `note`, a `message` `from` a sender of the schema, `audio` on a track of the cloud link, or, in the app API, a `request` from the app, with any `headers` and content in `message`, and right after it the cloud's answer: its `status`, and any content in `message`. `tools/check.py` holds every example to this;
 - `requirements.md`, where the protocol has requirements of its own.
 
 The cloud link and set-up came from ai-robot's `protocol/`, with their history, on 2026-10-28. The protocols inside one product stay with it, such as the robot's screen and body protocols. Both speak of devices, the cloud link from its version 3.0 and set-up from its version 2.0 ([ADR-0001](docs/decisions/0001-repositories.md), decision 5).

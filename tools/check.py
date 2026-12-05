@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
 """Check the protocols: every schema is valid JSON Schema, its patterns keep to ADR-0010,
 each keyword of one type has its type declared as Ajv's strictTypes asks, and each
-uniqueItems has its bounds beside it; every example follows its schema, whose patterns are
-read as ECMA-262 reads them, and holds only JSON that every side can hold (ADR-0014); each
+uniqueItems has its bounds beside it; every example has its protocol's shape (each entry a
+note, a message, audio, or an HTTP request and its answer), follows its schema, whose patterns
+are read as ECMA-262 reads them, and holds only JSON that every side can hold (ADR-0014); each
 protocol's README names the version of its schema's title, as the root README's table does,
 and each message of its tables has a definition of its own in its sender's; and a new minor
 version still accepts the examples of the version before it. Check the test vectors, against
@@ -76,14 +77,19 @@ def with_ecma_ends(node: Any) -> Any:
     return copy
 
 
+def senders_of(schema: dict[str, Any]) -> list[str]:
+    """The senders of the schema's messages, by its `from_<sender>` definitions."""
+    return [name.removeprefix("from_") for name in schema.get("$defs", {})
+            if name.startswith("from_")]
+
+
 def validators(schema: dict[str, Any]) -> dict[str, Draft202012Validator]:
     """One validator per sender, for the `from_<sender>` definitions of the schema, each
     reading its patterns as ECMA-262 does."""
     ecma = with_ecma_ends(schema)
     return {
-        name.removeprefix("from_"): Draft202012Validator({**ecma, "$ref": f"#/$defs/{name}"})
-        for name in schema.get("$defs", {})
-        if name.startswith("from_")
+        sender: Draft202012Validator({**ecma, "$ref": f"#/$defs/from_{sender}"})
+        for sender in senders_of(schema)
     }
 
 
@@ -93,7 +99,7 @@ def check_examples(where: str, examples: dict[str, Any], schema: dict[str, Any])
     problems = []
     for step in examples.get("messages", []):
         if "message" not in step:
-            continue  # an audio step: what plays on a track, not a message
+            continue  # a note, audio, or a request or an answer without content
         sender = step.get("from")
         if sender not in by_sender:
             problems.append(f"{where}: no `from_{sender}` in the schema")
@@ -216,6 +222,208 @@ def check_linking() -> list[str]:
     refuse the planted examples."""
     return [f"tools/check.py: accepts the planted example {example}"
             for example in PLANTED_LINKS if not link_problems("planted", example)]
+
+
+# The entries of an example's `messages`, each a form of fields that it must hold and may hold:
+# a note; a message from a sender of the schema; on the cloud link, what plays on a track; and
+# in the app API, a request, which its answer follows at once (shape_problems).
+ENTRY_FORMS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
+    "note": (frozenset({"note"}), frozenset()),
+    "message": (frozenset({"from", "message"}), frozenset()),
+    "audio": (frozenset({"from", "audio"}), frozenset()),
+    "request": (frozenset({"from", "request"}), frozenset({"message", "headers"})),
+    "answer": (frozenset({"from", "status"}), frozenset({"message"})),
+}
+# Each protocol's examples: the fields that they hold beside `description` and `messages`, and
+# the forms of their entries. A protocol that is not here fails the check.
+EXAMPLE_FORMS: dict[str, tuple[frozenset[str], tuple[str, ...]]] = {
+    "app": (frozenset({"cloud_link"}), ("note", "request", "answer")),
+    "cloud": (frozenset(), ("note", "message", "audio")),
+    "setup": (frozenset({"exchange"}), ("note", "message")),
+    "updates": (frozenset(), ("note", "message")),
+}
+# An HTTP request and its answer, read 2026-12-05: RFC 9110's methods (section 9.1) and PATCH
+# (RFC 5789), then a target in origin-form (RFC 9112, section 3.2.1); its fields' names are
+# tokens (RFC 9110, sections 5.1 and 5.6.2); a GET, HEAD or DELETE has no content (sections
+# 9.3.1, 9.3.2 and 9.3.5). An answer is final, 200 to 599 (section 15: 1xx are interim,
+# section 15.2), and a 204 or 304 has no content (sections 15.3.5 and 15.4.5). A problem's
+# `status` is the answer's (RFC 9457, section 3.1.2).
+REQUEST_LINE = re.compile(r"(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE|PATCH) /[!-~]*")
+FIELD_NAME = re.compile(r"[!#$%&'*+\-.^_`|~0-9A-Za-z]+")
+NO_REQUEST_CONTENT = frozenset({"GET", "HEAD", "DELETE"})
+NO_ANSWER_CONTENT = frozenset({204, 304})
+
+
+def entry_form(entry: Any, forms: tuple[str, ...]) -> str | None:
+    """The form among `forms` whose fields `entry` holds, or None."""
+    if isinstance(entry, dict):
+        for form in forms:
+            must, may = ENTRY_FORMS[form]
+            if must <= entry.keys() <= must | may:
+                return form
+    return None
+
+
+def entry_problem(form: str, entry: dict[str, Any], senders: list[str]) -> str | None:
+    """What is wrong with the values of an entry of `form`, or None."""
+    if form in ("note", "audio") and (not isinstance(entry[form], str) or not entry[form]):
+        return f"its `{form}` is not a text"
+    if form in ("message", "audio") and entry["from"] not in senders:
+        return f"its {form} is from no sender of the schema"
+    if form == "request":
+        line, headers = entry["request"], entry.get("headers", {})
+        if entry["from"] != "app":
+            return "a request that is not from the app"
+        if not isinstance(line, str) or not REQUEST_LINE.fullmatch(line):
+            return "its `request` is not an HTTP method and a path"
+        if line.split(" ")[0] in NO_REQUEST_CONTENT and "message" in entry:
+            return f"a {line.split(' ')[0]} with content"
+        if not isinstance(headers, dict) or not all(
+                FIELD_NAME.fullmatch(name) and isinstance(value, str)
+                for name, value in headers.items()):
+            return "its `headers` are not HTTP fields"
+    if form == "answer":
+        status, body = entry["status"], entry.get("message")
+        if entry["from"] != "cloud":
+            return "an answer that is not from the cloud"
+        if not isinstance(status, int) or not 200 <= status <= 599:
+            return "its `status` is not a final HTTP status code"
+        if status in NO_ANSWER_CONTENT and "message" in entry:
+            return f"a {status} with content"
+        if isinstance(body, dict) and "type" in body and body.get("status", status) != status:
+            return "its problem's `status` is not the answer's"
+    return None
+
+
+def shape_problems(where: str, protocol: str, examples: Any, senders: list[str]) -> list[str]:
+    """Problems with the shape of an example of `protocol`: its fields, and the form of each
+    entry of its `messages` (EXAMPLE_FORMS), whose messages check_examples then reads."""
+    if protocol not in EXAMPLE_FORMS:
+        return [f"{where}: the check knows no forms for the examples of {protocol}"]
+    fields, forms = EXAMPLE_FORMS[protocol]
+    if not isinstance(examples, dict):
+        return [f"{where}: not a JSON object"]
+    problems = [f"{where}: `{field}`, which the {protocol} examples do not hold"
+                for field in sorted(examples.keys() - {"description", "messages"} - fields)]
+    if not isinstance(examples.get("description"), str) or not examples["description"]:
+        problems.append(f"{where}: no `description`")
+    messages = examples.get("messages")
+    if not isinstance(messages, list) or not messages:
+        return [*problems, f"{where}: no `messages`"]
+    asking = False  # the entry before is a request, whose answer comes next
+    for index, entry in enumerate(messages):
+        form = entry_form(entry, forms)
+        if form is None:
+            keys = sorted(entry) if isinstance(entry, dict) else type(entry).__name__
+            problems.append(f"{where}: messages[{index}] holds {keys}, which is no entry of "
+                            f"the {protocol} examples ({', '.join(forms)})")
+        elif asking != (form == "answer"):
+            problems.append(f"{where}: messages[{index}] " + (
+                "follows a request, whose answer comes first" if asking else
+                "is an answer to no request"))
+        elif problem := entry_problem(form, entry, senders):
+            problems.append(f"{where}: messages[{index}]: {problem}")
+        asking = form == "request"
+    if asking:
+        problems.append(f"{where}: messages[{len(messages) - 1}] is a request with no answer")
+    return problems
+
+
+# Examples whose shape the check must accept, and refuse: one of each protocol's forms, then
+# each with one thing wrong, such as an answer whose `status` is a text.
+PLANTED_SENDERS = ["app", "cloud", "device"]
+PLANTED_GET = {"from": "app", "request": "GET /app/v1/homes"}
+PLANTED_OK = {"from": "cloud", "status": 200, "message": {}}
+PLANTED_PROBLEM = {"type": "about:blank", "title": "Conflict", "status": 409}
+
+
+def planted(*messages: Any, **fields: Any) -> dict[str, Any]:
+    return {"description": "planted", "messages": list(messages), **fields}
+
+
+PLANTED_SHAPES: tuple[tuple[str, Any, bool], ...] = (
+    ("app", planted(
+        {"note": "n"}, PLANTED_GET, PLANTED_OK,
+        {"from": "app", "request": "POST /a:b?c=d", "message": {},
+         "headers": {"Idempotency-Key": "k"}},
+        {"from": "cloud", "status": 204},
+        {"from": "app", "request": "DELETE /a"},
+        {"from": "cloud", "status": 409, "message": PLANTED_PROBLEM},
+        {"from": "app", "request": "PATCH /a", "message": {}},
+        {"from": "cloud", "status": 599, "message": {}},
+        {"from": "app", "request": "POST /a"}, {"from": "cloud", "status": 200},
+        {"from": "app", "request": "POST /a", "message": {}},
+        {"from": "cloud", "status": 400, "message": {"type": "about:blank", "title": "t"}},
+        {"from": "app", "request": "POST /a", "message": {}},
+        {"from": "cloud", "status": 200, "message": {"status": "active"}},
+        cloud_link={}), True),
+    ("cloud", planted({"note": "n"}, {"from": "device", "message": {}},
+                      {"from": "device", "audio": "a"}), True),
+    ("setup", planted({"from": "app", "message": {}}, exchange={}), True),
+    ("updates", planted({"note": "n"}, {"from": "device", "message": None}), True),
+    # The file.
+    ("planted", planted({"note": "n"}), False),
+    ("cloud", [{"note": "n"}], False),
+    ("cloud", planted({"note": "n"}, exchange={}), False),
+    ("app", planted({"note": "n"}, exchange={}), False),
+    ("cloud", {"messages": [{"note": "n"}]}, False),
+    ("cloud", {**planted({"note": "n"}), "description": ""}, False),
+    ("cloud", {**planted({"note": "n"}), "description": ["planted"]}, False),
+    ("cloud", planted(), False),
+    ("cloud", {"description": "planted", "messages": 1}, False),
+    # Notes, messages and audio.
+    ("cloud", planted({"note": ""}), False),
+    ("cloud", planted({"note": ["n"]}), False),
+    ("cloud", planted({"note": "n", "from": "device"}), False),
+    ("cloud", planted("n"), False),
+    ("cloud", planted({"from": "device", "message": {}, "status": 200}), False),
+    ("cloud", planted({"from": "device"}), False),
+    ("cloud", planted({"from": "planted", "message": {}}), False),
+    ("cloud", planted({"from": "planted", "audio": "a"}), False),
+    ("cloud", planted({"from": "device", "audio": ""}), False),
+    ("setup", planted({"from": "device", "audio": "a"}), False),
+    ("cloud", planted(PLANTED_GET, PLANTED_OK), False),
+    ("app", planted({"from": "cloud", "message": {}}), False),
+    # Requests.
+    ("app", planted({"from": "cloud", "request": "GET /a"}, PLANTED_OK), False),
+    ("app", planted({"from": "app", "request": "FETCH /a"}, PLANTED_OK), False),
+    ("app", planted({"from": "app", "request": "get /a"}, PLANTED_OK), False),
+    ("app", planted({"from": "app", "request": "GET a"}, PLANTED_OK), False),
+    ("app", planted({"from": "app", "request": "GET /a b"}, PLANTED_OK), False),
+    ("app", planted({"from": "app", "request": " GET /a"}, PLANTED_OK), False),
+    ("app", planted({"from": "app", "request": ["GET", "/a"]}, PLANTED_OK), False),
+    ("app", planted({**PLANTED_GET, "message": {}}, PLANTED_OK), False),
+    ("app", planted({"from": "app", "request": "HEAD /a", "message": {}}, PLANTED_OK), False),
+    ("app", planted({"from": "app", "request": "DELETE /a", "message": {}}, PLANTED_OK), False),
+    ("app", planted({**PLANTED_GET, "headers": [["Idempotency-Key", "k"]]}, PLANTED_OK), False),
+    ("app", planted({**PLANTED_GET, "headers": {"Idempotency Key": "k"}}, PLANTED_OK), False),
+    ("app", planted({**PLANTED_GET, "headers": {"Idempotency-Key": 1}}, PLANTED_OK), False),
+    # Answers.
+    ("app", planted(PLANTED_GET, {"from": "cloud", "message": {}}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_OK, "from": "app"}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_OK, "status": "200"}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_OK, "status": True}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_OK, "status": 200.0}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_OK, "status": 199}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_OK, "status": 600}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_OK, "status": 204}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_OK, "status": 304}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_OK, "status": 404, "message": PLANTED_PROBLEM}), False),
+    # Their order.
+    ("app", planted(PLANTED_OK, PLANTED_GET, PLANTED_OK), False),
+    ("app", planted(PLANTED_GET, {"note": "n"}, PLANTED_OK), False),
+    ("app", planted(PLANTED_GET, PLANTED_GET, PLANTED_OK), False),
+    ("app", planted(PLANTED_GET, PLANTED_OK, PLANTED_OK), False),
+    ("app", planted(PLANTED_GET, PLANTED_OK, PLANTED_GET), False),
+)
+
+
+def check_shapes() -> list[str]:
+    """Problems with how the check reads an example's shape: it must accept and refuse the
+    planted examples."""
+    return [f"tools/check.py: {'refuses' if valid else 'accepts'} the planted {protocol} "
+            f"example {example}" for protocol, example, valid in PLANTED_SHAPES
+            if bool(shape_problems("planted", protocol, example, PLANTED_SENDERS)) == valid]
 
 
 # What every side can hold (ADR-0014): I-JSON (RFC 7493, §2), without U+0000, at most 64 deep.
@@ -1361,6 +1569,7 @@ def main() -> int:
     problems: list[str] = check_catalogs()
     problems += check_reading()
     problems += check_linking()
+    problems += check_shapes()
     problems += check_holding()
     problems += check_naming()
     problems += check_listing()
@@ -1399,9 +1608,11 @@ def main() -> int:
             problems += [
                 f"{name}/examples/{path.name}: {problem} (ADR-0014)" for problem in held(text)
             ]
-            data = json.loads(text)
-            problems += check_examples(f"{name}/examples/{path.name}", data, schema)
-            problems += link_problems(f"{name}/examples/{path.name}", data) if name == "app" else []
+            where, data = f"{name}/examples/{path.name}", json.loads(text)
+            shapes = shape_problems(where, name, data, senders_of(schema))
+            problems += shapes  # its messages are read in a file of the right shape only
+            problems += [] if shapes else check_examples(where, data, schema)
+            problems += link_problems(where, data) if name == "app" and not shapes else []
         previous = previous_examples(name, major, minor)
         if previous:
             tag, old = previous
