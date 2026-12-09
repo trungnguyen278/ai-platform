@@ -1,5 +1,5 @@
 {
-  "description": "An owner asks her robot for its update, changes its channel and its automatic updates, and cancels an install that waits, from version 1.11, and with the reads of 1.12 after a request whose outcome comes later (the README's Updating a device, ADR-0017), as the cloud link's update-requests.json has it. The device's etag does not change.",
+  "description": "An owner asks her robot for its update, changes its channel and its automatic updates, and cancels an install that waits, from version 1.11, with the reads of 1.12 after a request whose outcome comes later, and those of 1.13 after one whose answer is lost (the README's Updating a device, ADR-0017), as the cloud link's update-requests.json has it. The device's etag does not change.",
   "cloud_link": {"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5": "3.9"},
   "messages": [
     {
@@ -536,6 +536,79 @@
             "beta"
           ],
           "automatic": true,
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "On a train, she turns automatic updates off. The robot, whose connection is good again, turns them off and answers, and the cloud answers the app."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:configureUpdates",
+      "message": {
+        "automatic": false
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.9.0-beta.2",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "stable",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": false,
+          "actions": [
+            "install",
+            "cancel",
+            "configure"
+          ]
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "Her phone's connection drops before that answer reaches it, so no answer comes to the app. The request may have reached the robot, as after a 504, so the app reads it again for a while from when it stopped waiting: since 1.13, where 1.12 read again only after a 504. Once her connection is back, its read shows automatic updates off."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.9.0-beta.2",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false,
+          "channel": "stable",
+          "channels": [
+            "stable",
+            "beta"
+          ],
+          "automatic": false,
           "actions": [
             "install",
             "cancel",

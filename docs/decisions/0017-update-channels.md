@@ -1,6 +1,6 @@
 # 0017 — Update channels: their files, the cloud's notices, and the owner's requests
 
-- **Status:** Accepted, 2026-12-03, after the review of #50: a technical decision, delegated to the assistant (2026-12-01). It carries out [ADR-0016](0016-device-updates.md)'s decision 9, which the owner settled, and amends its decisions 6 and 9.
+- **Status:** Accepted, 2026-12-03, after the review of #50: a technical decision, delegated to the assistant (2026-12-01). It carries out [ADR-0016](0016-device-updates.md)'s decision 9, which the owner settled, and amends its decisions 6 and 9. Decision 5's `device_answer_timeout` is a limit of the protocol, 10 s at most, and a `5xx` of any kind, or no answer, leaves a request's outcome unknown, since [the app API 1.13](../../protocols/app/README.md#updating-a-device).
 - **Date:** 2026-12-02
 
 ## Context
