@@ -29,7 +29,7 @@
         "isError": false
       }}
     }},
-    {"note": "The device's Wi-Fi drops with its message 1 on the way. No pong comes by its next ping, so the device closes the connection on its side, gets a new token and connects again. The cloud has not seen the loss: it has had nothing from the older connection for less than two intervals."},
+    {"note": "The device's Wi-Fi drops with its message 1 on the way. No pong comes by its next ping, so the device closes the connection on its side, gets a new token and connects again. The cloud has not seen the loss: it has had nothing from the older connection for less than three intervals."},
     {"from": "device", "message": {
       "type": "hello", "protocol": "3.7",
       "device": {"kind": "robot", "model": "concept-v0", "software": "0.4.0"},

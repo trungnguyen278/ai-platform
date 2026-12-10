@@ -1,8 +1,8 @@
 {
-  "description": "A session of 3.9 that loses its connection in a conversation, and resumes on a new one, with each timer as it runs: the times are the starting points of the README's Settings. The connection stops carrying anything without a close, as when a proxy on its way stops, while the room goes on. The device sees the loss when a ping falls due while the one before has had no pong, connects again after the backoff, and resumes while the cloud still holds the session on the older connection, which the cloud closes with 4000. Each side sends again what the other has not received, the call that waited included, and the conversation ends on the resumed session. The agent's messages, and the device's in the room, travel in the room; the others on the control channel. A note tells what happens to a connection or a timer, and an audio step what happens in the room at that point; neither is a message.",
+  "description": "A session of 3.10 that loses its connection in a conversation, and resumes on a new one, with each timer as it runs: the times are the starting points of the README's Settings. The connection stops carrying anything without a close, as when a proxy on its way stops, while the room goes on. The device sees the loss when a ping falls due while the one before has had no pong, gives the connection up without waiting for anything on it, connects again after the backoff, and resumes while the cloud, which waits three intervals, still holds the session on the older connection, which it closes with 4000. Each side sends again what the other has not received, the call that waited included, and the conversation ends on the resumed session. The agent's messages, and the device's in the room, travel in the room; the others on the control channel. A note tells what happens to a connection or a timer, and an audio step what happens in the room at that point; neither is a message.",
   "messages": [
     {"from": "device", "message": {
-      "type": "hello", "protocol": "3.9",
+      "type": "hello", "protocol": "3.10",
       "device": {"kind": "robot", "model": "concept-v0", "software": "0.8.0"},
       "time": "2026-12-11T03:20:00.250Z", "time_zone": "Asia/Ho_Chi_Minh",
       "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
@@ -10,7 +10,7 @@
       "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true}
     }},
     {"from": "cloud", "message": {
-      "type": "hello", "protocol": "3.9", "session": "01a2631d-642c-7b51-9e3a-6c2d8f4a1b07",
+      "type": "hello", "protocol": "3.10", "session": "01a2631d-642c-7b51-9e3a-6c2d8f4a1b07",
       "resumed": false, "time": "2026-12-11T03:20:00.310Z", "ping_interval": 20,
       "conversations": true, "events": []
     }},
@@ -101,9 +101,9 @@
     {"from": "agent", "message": {"type": "response.text", "response": "01a2631d-f130-7a94-b2e1-7f4c8d3a5e62", "delta": "You are welcome."}},
     {"from": "agent", "audio": "The answer's voice, until 03:20:41.000. No silence has lasted idle, 10 s, since the conversation began."},
     {"from": "agent", "message": {"type": "response.end", "response": "01a2631d-f130-7a94-b2e1-7f4c8d3a5e62"}},
-    {"note": "03:20:47.400: the next ping is due, and no pong has come for the one before. The device closes the connection, which takes no time here: the text leaves open whether the device waits for WebSocket's closing handshake, which a connection that carries nothing never completes. It connects again to resume its session; it stays in the conversation, and in its room. It first waits a random time from 0 to min(reconnect_max, reconnect_first), 1 s, since no attempt has failed since its last hello exchange: 0.310 s here. Then it gets a new access token from the token endpoint, and opens a new connection. The cloud has received nothing since the device's message 2: it would close the older connection only at 03:20:50.300, two intervals after, and holds the session on it still."},
+    {"note": "03:20:47.400: the next ping is due, and no pong has come for the one before. The device gives the connection up, and waits for nothing on it, WebSocket's closing handshake included, which a connection that carries nothing never completes. It connects again to resume its session; it stays in the conversation, and in its room. It first waits a random time from 0 to min(reconnect_max, reconnect_first), 1 s, since no attempt has failed since its last hello exchange: 0.310 s here. Then it gets a new access token from the token endpoint, and opens a new connection. The cloud has received nothing since the device's message 2, at 03:20:10.300: it would close the older connection only three intervals after, at 03:21:10.300, and holds the session on it still. The device saw the loss 37.1 s after that message, within the two intervals that bound it."},
     {"from": "device", "message": {
-      "type": "hello", "protocol": "3.9",
+      "type": "hello", "protocol": "3.10",
       "device": {"kind": "robot", "model": "concept-v0", "software": "0.8.0"},
       "time": "2026-12-11T03:20:48.100Z", "time_zone": "Asia/Ho_Chi_Minh",
       "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
@@ -112,9 +112,9 @@
       "resume": {"session": "01a2631d-642c-7b51-9e3a-6c2d8f4a1b07", "received": 3},
       "conversation": "01a2631d-75c0-7d2e-a1f4-3b8c5e9d2a60"
     }},
-    {"note": "The cloud closes the older connection with 4000, \"taken over\", and no bye, which would end the session; nothing reaches the device on it, which closed it already. The cloud handles nothing more from it, then answers, within hello_timeout, 5 s, with the session's version, conversations and events. Had the cloud seen the loss first, it would hold the session for resume_window, 120 s, after the loss, and answer the same, without the 4000."},
+    {"note": "The cloud closes the older connection with 4000, \"taken over\", and no bye, which would end the session, and waits for nothing on it: nothing reaches the device there, which gave it up already. The cloud handles nothing more from it, then answers, within hello_timeout, 5 s, with the session's version, conversations and events. The resuming hello came 0.7 s after the device saw the loss, well within the interval that the cloud's three leave it: the cloud sees a loss first only when the device takes longer to connect again, and then holds the session for resume_window, 120 s, after it closed the connection, and answers the same, without the 4000."},
     {"from": "cloud", "message": {
-      "type": "hello", "protocol": "3.9", "session": "01a2631d-642c-7b51-9e3a-6c2d8f4a1b07",
+      "type": "hello", "protocol": "3.10", "session": "01a2631d-642c-7b51-9e3a-6c2d8f4a1b07",
       "resumed": true, "received": 2, "time": "2026-12-11T03:20:48.180Z", "ping_interval": 20,
       "conversations": true, "events": []
     }},
