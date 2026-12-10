@@ -12,6 +12,10 @@ jobs:
   protocols:
     name: Schemas, examples and compatibility
     runs-on: ubuntu-latest
+    # A hung step fails here, not at GitHub's 6-hour default. The slowest of the 40 passing jobs
+    # of the 40 latest runs (2026-11-23 to 2026-12-09) took 21 s; 10 min is twice that,
+    # rounded up to ten. A change that makes the job slower measures it again.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
         with:
