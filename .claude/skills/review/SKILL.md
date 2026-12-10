@@ -105,6 +105,7 @@ What CI runs: every schema is valid JSON Schema, and every example validates aga
 ### Repository rules
 
 - English; `<type>(<scope>): <summary>`; one commit per pull request; the dev log at the end of a session.
+- Each CI job sets `timeout-minutes`, with how it was chosen: twice its slowest passing job of the latest runs (`gh api repos/<owner>/<repo>/actions/runs/<id>/jobs`), rounded up to ten minutes. Without one, a check that hangs holds the job for GitHub's default of 6 hours. A change that makes a job slower measures it again.
 
 ## 4. Report
 
