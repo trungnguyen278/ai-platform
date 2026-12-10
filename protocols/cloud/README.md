@@ -182,6 +182,8 @@ A session outlives a short loss of its connection (SES-5), as a session of Disco
 - **A `bye` ends a session for good:** nothing resumes it.
 - **So does a close with 1002, 1007, 1008 or 1009,** on both sides, since what made it would come again on a resumed session ([Validation, Sizes and Frames](#messages)). Any other close, or a connection lost without one, leaves the session to resume, but for 4000, after which it goes on on the connection that took it over.
 
+Three examples follow a session through a loss: [`resume.json`](examples/resume.json), a lost connection, then a `reconnect`; [`takeover.json`](examples/takeover.json), a resume while the cloud still holds the older connection; and [`resume-in-conversation.json`](examples/resume-in-conversation.json), a loss in a conversation, step by step, with each timer as it runs.
+
 ## Messages
 
 - **Shape.** A JSON object with:
