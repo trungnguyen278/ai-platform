@@ -1,0 +1,76 @@
+{
+  "description": "A session of 3.10 whose conversation ends while the device knows that its connection is down, and that resumes after the cloud saw the loss too, with each timer as it runs: the times are the starting points of the README's Settings. The connection stops carrying anything without a close, as when a proxy on its way hangs, while the room goes on. The device sees the loss when a ping falls due while the one before has had no pong, gives the connection up without waiting for anything on it, and is refused once, with a Retry-After that keeps it away past the cloud's three intervals. Meanwhile idle passes, and the device ends the conversation on its own, without a conversation.end. Its resuming hello names no conversation, and the cloud ends the one that it holds, without a message. The agent's messages travel in the room; the others on the control channel. A note tells what happens to a connection or a timer, and an audio step what happens in the room at that point; neither is a message.",
+  "messages": [
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.10",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.8.0"},
+      "time": "2026-12-11T04:10:00.250Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true}
+    }},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.10", "session": "01a2634b-2aec-7f43-899c-d46d6f6a4fb4",
+      "resumed": false, "time": "2026-12-11T04:10:00.310Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }},
+    {"note": "04:10:02.600: the device's first ping, 2.29 s after the hellos, a random fraction of ping_interval, 20 s. The next ones are due every 20 s: at 04:10:22.600, then at 04:10:42.600."},
+    {"from": "device", "message": {"type": "ping", "received": 0}},
+    {"from": "cloud", "message": {"type": "pong", "received": 0}},
+    {"note": "04:10:03.200: the wake word. The device shows that it listens, keeps what it hears, and asks for a conversation. Its message 1 reaches the cloud at 04:10:03.250: the last that does on this connection."},
+    {"from": "device", "message": {
+      "type": "conversation.request", "seq": 1, "conversation": "01a2634b-3640-798b-b91b-8954659ffbdc",
+      "trigger": "wake_word", "context": {"battery": 71.0, "charging": false}
+    }},
+    {"from": "cloud", "message": {
+      "type": "conversation.start", "seq": 1, "reply_to": 1, "conversation": "01a2634b-3640-798b-b91b-8954659ffbdc",
+      "listen": true, "media": {"livekit": {"url": "wss://media.cloud.example", "token": "eyJhbGciOiJIUzI1NiIs..."}}
+    }},
+    {"from": "device", "audio": "The device joins the room and publishes its microphone; the agent joins within agent_timeout, 10 s, and subscribes to it"},
+    {"from": "device", "audio": "What the device heard since the wake word, as pre-connect audio; then its microphone, live"},
+    {"from": "agent", "message": {"type": "turn.start", "turn": "01a2634b-3af0-76ca-a29f-77fa829b607e"}},
+    {"from": "agent", "message": {"type": "turn.speech_end", "turn": "01a2634b-3af0-76ca-a29f-77fa829b607e"}},
+    {"from": "agent", "message": {
+      "type": "response.start", "response": "01a2634b-4194-7cad-86e4-d252898e7871",
+      "turn": "01a2634b-3af0-76ca-a29f-77fa829b607e", "language": "en"
+    }},
+    {"from": "agent", "message": {"type": "response.text", "response": "01a2634b-4194-7cad-86e4-d252898e7871", "delta": "Good morning! Shall I tell you a story?"}},
+    {"from": "agent", "audio": "The answer's voice, on the agent's track, until 04:10:09.000"},
+    {"from": "agent", "message": {"type": "response.end", "response": "01a2634b-4194-7cad-86e4-d252898e7871"}},
+    {"note": "04:10:12.000: the proxy in front of the cloud's control channel hangs, with the connection open. Nothing passes any more, either way, and neither side sees a close. The room does not go through that proxy: the conversation goes on in it."},
+    {"from": "agent", "message": {"type": "turn.start", "turn": "01a2634b-5c88-77dc-a66a-07872be8bdb9"}},
+    {"from": "agent", "message": {"type": "turn.speech_end", "turn": "01a2634b-5c88-77dc-a66a-07872be8bdb9"}},
+    {"from": "agent", "message": {
+      "type": "response.start", "response": "01a2634b-696c-721c-a9c2-4cbf36716310",
+      "turn": "01a2634b-5c88-77dc-a66a-07872be8bdb9", "language": "en"
+    }},
+    {"from": "agent", "message": {"type": "response.text", "response": "01a2634b-696c-721c-a9c2-4cbf36716310", "delta": "Once upon a time, a little robot learned to listen."}},
+    {"note": "04:10:22.600: the device's next ping, on a connection that carries nothing. The pong of the one before came, so the device sends it. No pong comes."},
+    {"from": "device", "message": {"type": "ping", "received": 1}},
+    {"from": "agent", "audio": "The answer's voice, until 04:10:38.000"},
+    {"from": "agent", "message": {"type": "response.end", "response": "01a2634b-696c-721c-a9c2-4cbf36716310"}},
+    {"note": "04:10:42.600: the next ping is due, and no pong has come for the one before: the device gives the connection up, and waits for nothing on it. It saw the loss 39.35 s after its message 1 reached the cloud, within the two intervals that bound it. It knows that its connection is down: until it sends its next hello, it sends no conversation.end. It stays in the conversation, and in its room, and connects again to resume its session. It first waits a random time from 0 to min(reconnect_max, reconnect_first), 1 s, since no attempt has failed since its last hello exchange: 0.520 s here. Then it gets a new access token from the token endpoint, and opens a new connection, which the cloud refuses at 04:10:43.400: 503, busy, with Retry-After: 30. One attempt has failed, so the device waits a random time from 0 to min(reconnect_max, reconnect_first × 2), 2 s, 1.640 s here, and no sooner than Retry-After: until 04:11:13.400."},
+    {"note": "04:10:48.000: nobody has spoken for idle, 10 s, since the answer's voice ended at 04:10:38.000. The device ends the conversation on its own, while it knows that its connection is down, so it sends no conversation.end (since 3.10): it leaves the room, and stops streaming at once. Its next hello will name no conversation."},
+    {"from": "device", "audio": "The device leaves the room; its microphone's track ends"},
+    {"note": "04:11:03.250: nothing has come from the older connection for three intervals, since the device's message 1 reached the cloud at 04:10:03.250. The cloud closes it, and waits for nothing on it. It holds the session for resume_window, 120 s, until 04:13:03.250, and with it the conversation, whose agent is still in the room."},
+    {"note": "04:11:13.400: Retry-After has passed, and the device's own wait before it. The device gets a new access token, and opens a new connection. Its resuming hello names no conversation."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.10",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.8.0"},
+      "time": "2026-12-11T04:11:13.700Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true},
+      "resume": {"session": "01a2634b-2aec-7f43-899c-d46d6f6a4fb4", "received": 1}
+    }},
+    {"note": "The cloud holds the session, on no connection, and resumes it. The hello names no conversation, while the cloud holds one whose conversation.start, its message 1, the device has received, as its received, 1, says: the device ended it. The cloud ends it too, and sends nothing for it; the agent leaves the room. Each side has received all that the other sent, so neither sends anything again."},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.10", "session": "01a2634b-2aec-7f43-899c-d46d6f6a4fb4",
+      "resumed": true, "received": 1, "time": "2026-12-11T04:11:13.780Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }},
+    {"note": "04:11:21.000: the hello exchange has reset the backoff. The device's first ping on the new connection, a random fraction of ping_interval after the hellos."},
+    {"from": "device", "message": {"type": "ping", "received": 1}},
+    {"from": "cloud", "message": {"type": "pong", "received": 1}}
+  ]
+}
