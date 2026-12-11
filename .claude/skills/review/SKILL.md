@@ -110,6 +110,7 @@ What CI runs: every schema is valid JSON Schema, and every example validates aga
 ### Repository rules
 
 - English; `<type>(<scope>): <summary>`; one commit per pull request; the dev log at the end of a session.
+- **A CI job that runs on every pull request is a required check of `main`** ([ADR-0019](../../../docs/decisions/0019-repository-settings.md)): a change that renames, adds or removes one, or filters one by path, names the new list of required checks for the owner to set as it merges. A required check that never reports blocks every pull request, the one that renamed it included.
 - Each CI job sets `timeout-minutes`, with how it was chosen: twice its slowest passing job of the latest runs (`gh api repos/<owner>/<repo>/actions/runs/<id>/jobs`), rounded up to ten minutes. Without one, a check that hangs holds the job for GitHub's default of 6 hours. A change that makes a job slower measures it again.
 
 ## 4. Report

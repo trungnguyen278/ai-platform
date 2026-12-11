@@ -26,6 +26,7 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0016](0016-device-updates.md) | A device's updates: what it reports, and what the app sees | Accepted; decisions 6 and 9 amended by 0017 | 2026-12-01 |
 | [0017](0017-update-channels.md) | Update channels: their files, the cloud's notices, and the owner's requests | Accepted; its `device_answer_timeout` a limit, and any `5xx` an unknown outcome, since the app API 1.13 | 2026-12-02 |
 | [0018](0018-development-tooling.md) | Where the whole system's development tooling lives: ai-platform | Accepted | 2026-12-04 |
+| [0019](0019-repository-settings.md) | The repositories' settings on GitHub: one merge method, and a protected `main` | Proposed | 2026-12-11 |
 
 ## Earlier decisions, in ai-robot
 
