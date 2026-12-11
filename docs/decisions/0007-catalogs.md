@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-30
+- **Amended by:** [ADR-0020](0020-python-messageformat.md), in decisions 3 and 4 and the trade-off on Python's library: Python reads MF2 with `messageformat2` as published, which passes the working group's suite, and a gap a side needs is ours to fix first; each side sets bidi isolation by its output, and CI compares the sides' bytes.
 
 ## Context
 
