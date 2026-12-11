@@ -32,6 +32,15 @@ younger {{Chào em!}}
 * {{Chào bạn!}}
 ```
 
+## Formatting
+
+As [ADR-0020](../docs/decisions/0020-python-messageformat.md) proposes:
+
+- **Each component formats through a catalog module of its own** (ADR-0007), which holds the library: `messageformat` in JavaScript, `messageformat2` as published in Python.
+- **Values are isolated by the output, on every side alike:** on for text shown on a screen; off for text that becomes data, logs, e-mail and speech. No module leaves it to its library's default: Python's is off, JavaScript's on.
+- **Tags stay BCP 47's** in files and code. A module gives its library the form that the library reads.
+- **Messages are formatted to strings,** not to parts.
+
 ## Fallbacks
 
 - **A message is looked up along the owner's languages, in order, then in English** (ADR-0002).
@@ -42,16 +51,17 @@ younger {{Chào em!}}
 1. Every file follows [`schema.json`](schema.json), and every message parses as MF2.
 2. A translation uses only the variables its English source names.
 3. An ID missing from English is an error, and one missing from another language a warning.
-4. The component's MF2 library passes [the working group's tests](mf2-tests/), for the syntax and the functions the component uses.
+4. The component's MF2 library, at the version it pins, passes [the working group's tests](mf2-tests/), for the syntax and the functions the component uses.
+5. The example messages give the same strings, byte for byte, with isolation on and off, on every side (ADR-0020, proposed).
 
 ## The working group's tests
 
 [`mf2-tests/`](mf2-tests/) holds Unicode MessageFormat's test suite, as its working group publishes it. A component's runner:
 
 - **skips the tests whose message calls a `:test:` function.** Those functions exist only for the suite, and each implementation would have to provide them;
-- **formats each test's `src`** in its `locale`, with its `params`. The defaults come from the file's `defaultTestProperties`, and `bidiIsolation` is `none` unless the test says otherwise;
+- **formats each test's `src`** in its `locale`, with its `params`. The defaults come from the file's `defaultTestProperties`, and `bidiIsolation` is `none` unless the test says otherwise. `default` turns the library's isolation on: `bidiIsolation: 'default'` in JavaScript, `bidi_isolation=True` in Python;
 - **expects** the errors of `expErrors` when it is not empty, none otherwise, and the text of `exp` when there is one.
 
-Measured on 2026-10-30 (ADR-0007), on the tests that apply:
-- `messageformat` 4.1.0, in JavaScript, passes all 434;
-- `messageformat2` 0.1.1, in Python, passes 294, and does not read `.match $x`.
+Measured on the tests that apply:
+- `messageformat` 4.1.0, in JavaScript, passes all 434 (2026-10-30, ADR-0007);
+- `messageformat2` 1.1.0, in Python, passes all 434 on strings and error types, with locales written `en_US`. It does not format to parts, so the 17 of them that expect parts (`expParts`) are not checked on parts (2026-12-11, ADR-0020).

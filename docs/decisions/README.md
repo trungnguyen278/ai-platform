@@ -14,7 +14,7 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0004](0004-conventions.md) | Conventions: one way to write identifiers, time, errors and APIs | Accepted; its ETags in a change's body since the app API 1.7 | 2026-10-28 |
 | [0005](0005-homes.md) | Homes: a device belongs to a home, and people are its members | Accepted | 2026-10-28 |
 | [0006](0006-two-channels.md) | The cloud link in two channels: control always on, media only to talk | Accepted | 2026-10-28 |
-| [0007](0007-catalogs.md) | Catalogs: Unicode MessageFormat 2, one JSON file per language | Accepted | 2026-10-30 |
+| [0007](0007-catalogs.md) | Catalogs: Unicode MessageFormat 2, one JSON file per language | Accepted; its Python library amended by 0020, if accepted | 2026-10-30 |
 | [0008](0008-sign-in.md) | Signing in: the cloud's own accounts, reached with Google or Apple | Accepted; amended by 0011 | 2026-10-31 |
 | [0009](0009-people-in-a-home.md) | People in a home: what roles allow, how people join, how a home changes hands | Accepted | 2026-11-03 |
 | [0010](0010-patterns.md) | Patterns: regular expressions that every engine reads alike | Accepted | 2026-11-03 |
@@ -26,6 +26,7 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0016](0016-device-updates.md) | A device's updates: what it reports, and what the app sees | Accepted; decisions 6 and 9 amended by 0017 | 2026-12-01 |
 | [0017](0017-update-channels.md) | Update channels: their files, the cloud's notices, and the owner's requests | Accepted; its `device_answer_timeout` a limit, and any `5xx` an unknown outcome, since the app API 1.13 | 2026-12-02 |
 | [0018](0018-development-tooling.md) | Where the whole system's development tooling lives: ai-platform | Accepted | 2026-12-04 |
+| [0020](0020-python-messageformat.md) | MessageFormat 2 in Python: the published library, set alike on every side | Proposed | 2026-12-11 |
 
 ## Earlier decisions, in ai-robot
 
