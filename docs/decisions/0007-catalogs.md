@@ -1,6 +1,6 @@
 # 0007 — Catalogs: Unicode MessageFormat 2, one JSON file per language
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR-0020](0020-python-messageformat.md), Proposed, would amend its Python library (decision 3), its checks (decision 4) and its trade-off on that library: `messageformat2` 1.1.0 meets the specification as published.
 - **Date:** 2026-10-30
 
 ## Context

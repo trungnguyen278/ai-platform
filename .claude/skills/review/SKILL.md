@@ -98,6 +98,8 @@ What CI runs: every schema is valid JSON Schema, and every example validates aga
 ### A decision
 
 - Alternatives considered, each with why not; sources, dated; `Proposed` unless explicitly agreed; the index updated.
+- **A library's state, measured again before it is acted on:** a decision that rests on what a library lacks names its version and the date it was measured, and the work it plans starts with a new measurement. ADR-0007's 294 of 434 for `messageformat2` 0.1.1 was five weeks old when 1.1.0 passed all 434 ([ADR-0020](../../../docs/decisions/0020-python-messageformat.md)).
+- **A default that the sides' libraries differ on:** when the sides use different libraries for one format, each option whose default differs is set by every side, and a check compares their bytes, as MF2's bidi isolation, on in JavaScript and off in Python (ADR-0020).
 
 ### A guide or an overview
 
