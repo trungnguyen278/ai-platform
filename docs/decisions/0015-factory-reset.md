@@ -2,6 +2,7 @@
 
 - **Status:** Accepted. The owner approved its direction on 2026-11-14; the protocol's details are a technical decision, delegated to the assistant (2026-11-18).
 - **Date:** 2026-11-18
+- **Amends:** [ADR-0012](0012-registering-devices.md)'s decision 6: a device also leaves its home by itself, before its factory reset, and its leaving removes it as removing it in the app does (decision 2).
 
 ## Context
 

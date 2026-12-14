@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-28
+- **Amends:** [ai-robot ADR-0008](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0008-cloud-link-messages.md)'s point 5: the cloud speaks every major version that active devices still use, each for at least 24 months after its successor ships, and then tells a device on the old major to update (decision 1).
 
 ## Context
 

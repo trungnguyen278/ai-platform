@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-04
+- **Amends:** [ADR-0008](0008-sign-in.md)'s decision 3: a refresh token still refreshes for `refresh_reuse` after its first use, while its replacement has not been used (decision 1).
 
 ## Context
 
