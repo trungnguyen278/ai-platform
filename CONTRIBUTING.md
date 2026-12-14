@@ -46,6 +46,7 @@ Keep commit messages short:
 
 - A pull request carries **exactly one commit**, written as a Conventional Commit. To change it, amend that commit (`git commit --amend`) and update the branch with `git push --force-with-lease`.
 - Pull requests are merged with a merge commit, the only merge method enabled on GitHub.
+- `main` is protected on GitHub, alike in every repository ([ADR-0019](docs/decisions/0019-repository-settings.md)): a pull request merges once the checks that CI runs on every pull request pass, and only the owner merges past them, with `gh pr merge --admin`.
 - The description is short, following the template: what changes and why, how it was checked, and the checklist.
 - After the merge, a new version is tagged `<protocol>/v<major>.<minor>` on the merge commit.
 
