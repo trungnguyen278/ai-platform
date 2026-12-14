@@ -99,7 +99,7 @@ What CI runs: every schema is valid JSON Schema, and every example validates aga
 ### A decision
 
 - Alternatives considered, each with why not; sources, dated; `Proposed` unless explicitly agreed; the index updated.
-- **An accepted ADR's text is never rewritten** (the `adr` checklist, step 6): a change to it is a new ADR that supersedes or amends it, with `Supersedes:` or `Amends:`, and the old one's `Superseded by` or `Amended by:`; or a dated `Revised:` item that says what changes. Its row in `docs/decisions/README.md` names each. A pull request that edits an accepted ADR's body in place, names an amendment in one ADR only, or marks an ADR of another repository has missed it. The ADRs amended before these forms, in their Status lines, are listed in the dev log of 2026-12-14.
+- **An accepted ADR's text is never rewritten** (the `adr` checklist, step 6): a change to it is a new ADR that supersedes or amends it, with `Supersedes:` or `Amends:`, and the old one's `Superseded by` or `Amended by:`; or a dated `Revised:` item that says what changes. Its row in `docs/decisions/README.md` names each. A pull request that edits an accepted ADR's body in place, writes a change other than a supersession into its Status line, names an amendment in one ADR only, such as an ADR of another repository whose `Amended by:` names one here that has no `Amends:` for it, or marks an ADR of another repository has missed it. The ADRs here took these forms on 2026-12-15.
 
 ### A guide or an overview
 

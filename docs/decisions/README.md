@@ -11,7 +11,7 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0001](0001-repositories.md) | Repositories: a family of AI products, sharing one platform | Accepted; amended by 0018 | 2026-10-28 |
 | [0002](0002-languages.md) | Languages: Vietnamese first, any language added as data | Accepted | 2026-10-28 |
 | [0003](0003-compatibility.md) | Compatibility: every device in the field keeps working | Accepted | 2026-10-28 |
-| [0004](0004-conventions.md) | Conventions: one way to write identifiers, time, errors and APIs | Accepted; its ETags in a change's body since the app API 1.7 | 2026-10-28 |
+| [0004](0004-conventions.md) | Conventions: one way to write identifiers, time, errors and APIs | Accepted; revised for the app API 1.7: its ETags in a change's body | 2026-10-28 |
 | [0005](0005-homes.md) | Homes: a device belongs to a home, and people are its members | Accepted | 2026-10-28 |
 | [0006](0006-two-channels.md) | The cloud link in two channels: control always on, media only to talk | Accepted | 2026-10-28 |
 | [0007](0007-catalogs.md) | Catalogs: Unicode MessageFormat 2, one JSON file per language | Accepted | 2026-10-30 |
@@ -19,12 +19,12 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0009](0009-people-in-a-home.md) | People in a home: what roles allow, how people join, how a home changes hands | Accepted | 2026-11-03 |
 | [0010](0010-patterns.md) | Patterns: regular expressions that every engine reads alike | Accepted | 2026-11-03 |
 | [0011](0011-refreshing-again.md) | Refreshing again, after an answer was lost | Accepted | 2026-11-04 |
-| [0012](0012-registering-devices.md) | Registering a device into a home: the cloud's challenge, signed by the device, relayed by the app | Accepted; its open question on names settled by 0013; a device's own leaving added by 0015 | 2026-11-05 |
-| [0013](0013-setting-devices-up.md) | Setting a device up: the steps, its name in its home, and a new network | Accepted; a renaming's etag in its body since the app API 1.7 | 2026-11-12 |
+| [0012](0012-registering-devices.md) | Registering a device into a home: the cloud's challenge, signed by the device, relayed by the app | Accepted; amended by 0013, which settles its open question on names, and by 0015: a device's own leaving | 2026-11-05 |
+| [0013](0013-setting-devices-up.md) | Setting a device up: the steps, its name in its home, and a new network | Accepted; revised for the app API 1.7: a renaming's etag in its body | 2026-11-12 |
 | [0014](0014-json-every-side-can-hold.md) | JSON that every side can hold: I-JSON, no NUL, at most 64 deep | Accepted | 2026-11-12 |
 | [0015](0015-factory-reset.md) | A device's factory reset: it leaves its home, then erases itself | Accepted | 2026-11-18 |
 | [0016](0016-device-updates.md) | A device's updates: what it reports, and what the app sees | Accepted; decisions 6 and 9 amended by 0017 | 2026-12-01 |
-| [0017](0017-update-channels.md) | Update channels: their files, the cloud's notices, and the owner's requests | Accepted; its `device_answer_timeout` a limit, and any `5xx` an unknown outcome, since the app API 1.13 | 2026-12-02 |
+| [0017](0017-update-channels.md) | Update channels: their files, the cloud's notices, and the owner's requests | Accepted; revised for the app API 1.13: its `device_answer_timeout` a limit, and any `5xx` an unknown outcome | 2026-12-02 |
 | [0018](0018-development-tooling.md) | Where the whole system's development tooling lives: ai-platform | Accepted | 2026-12-04 |
 
 ## Earlier decisions, in ai-robot
@@ -35,9 +35,9 @@ Made before this repository existed, while the robot was the only product. They 
 |---|---|
 | [0003](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0003-neutral-repo-naming.md) | Repository names; superseded by 0001 here, but for its rule against product names |
 | [0007](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0007-cloud-link-transport.md) | The cloud link over a WebSocket; superseded by 0009 |
-| [0008](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0008-cloud-link-messages.md) | The cloud link's messages: MCP-shaped capabilities and events |
+| [0008](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0008-cloud-link-messages.md) | The cloud link's messages: MCP-shaped capabilities and events; point 3 superseded by 0009; amended by 0001 here: defined here, by 0003: the majors that the cloud speaks, and by 0006: numbered messages on the control channel |
 | [0009](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0009-cloud-link-webrtc.md) | The cloud link over WebRTC, through LiveKit; amended by 0006 here: a room only to talk |
 | [0010](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0010-device-identity.md) | A device's identity: a key in a TPM, short-lived tokens |
 | [0012](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0012-end-of-speech.md) | The end of the user's speech: the cloud decides; its fallback amended by 0006 here: the device ends a conversation after a silence |
-| [0014](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0014-updates.md) | Updates: whole signed images, announced by the cloud |
-| [0015](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0015-set-up.md) | Set-up: the app over Bluetooth LE, secured by a code on the screen |
+| [0014](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0014-updates.md) | Updates: whole signed images, announced by the cloud; amended by 0001 here: the channel file's format defined here, and by 0017: the publisher holds a release back with its phase |
+| [0015](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0015-set-up.md) | Set-up: the app over Bluetooth LE, secured by a code on the screen; amended by 0001 here: defined here, and by 0005: a registration into a home |

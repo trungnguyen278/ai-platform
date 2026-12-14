@@ -1,7 +1,9 @@
 # 0013 — Setting a device up: the steps, its name in its home, and a new network
 
-- **Status:** Accepted. The owner approved the flow and its four choices on 2026-11-12 (decisions 1 and 2). The rest is technical, delegated to the assistant (decisions 3 to 9). Decision 3's renaming brings the device's `etag` in its body, not in `If-Match`, since [the app API 1.7](../../protocols/app/README.md#requests), as every change does.
+- **Status:** Accepted. The owner approved the flow and its four choices on 2026-11-12 (decisions 1 and 2). The rest is technical, delegated to the assistant (decisions 3 to 9).
 - **Date:** 2026-11-12
+- **Amends:** [ADR-0012](0012-registering-devices.md), settling its follow-up on a device's name in a home: the app asks for it at the end of set-up, pre-filled.
+- **Revised:** 2026-11-23, for [the app API 1.7](../../protocols/app/README.md#requests): decision 3's renaming brings the device's `etag` in its body, not in `If-Match`, as every change does.
 
 ## Context
 

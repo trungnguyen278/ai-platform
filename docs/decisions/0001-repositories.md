@@ -1,8 +1,13 @@
 # 0001 — Repositories: a family of AI products, sharing one platform
 
-- **Status:** Accepted. Decision 2 is amended by [ADR-0018](0018-development-tooling.md): ai-platform also holds the tooling that runs the repositories together.
+- **Status:** Accepted
 - **Date:** 2026-10-28
 - **Supersedes:** [ai-robot ADR-0003](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0003-neutral-repo-naming.md)'s names; its rule against product names in identifiers stays.
+- **Amends:** in decision 2, the ai-robot ADRs whose protocols are now defined here:
+  - [ai-robot ADR-0008](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0008-cloud-link-messages.md)'s point 4: the cloud link is defined here, in `protocols/cloud/`;
+  - [ai-robot ADR-0014](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0014-updates.md)'s decision 7: the update channel's format is defined here;
+  - [ai-robot ADR-0015](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0015-set-up.md)'s decision 7: set-up is defined here, in `protocols/setup/`, which ai-robot pins at `platform/` (decision 3).
+- **Amended by:** [ADR-0018](0018-development-tooling.md), in decision 2: ai-platform also holds the tooling that runs the repositories together.
 
 ## Context
 
