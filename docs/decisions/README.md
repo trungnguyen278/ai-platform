@@ -3,7 +3,7 @@
 Each significant decision is a short file: context, decision, alternatives considered and consequences — so that years from now we still know **why**.
 
 - Template: [0000-template.md](0000-template.md). How to write one: the `adr` checklist (`.claude/skills/adr/SKILL.md`).
-- Never edit an old ADR to change a decision; write a new one and mark the old one "Superseded by …".
+- Never rewrite an accepted ADR's text. A later change supersedes it, wholly or in part, through a new ADR; amends it through a new ADR, the two naming each other in `Amends:` and `Amended by:` lines; or revises its details, in a dated `Revised:` item that says what changes and why. Each is recorded in the ADR's header and named in its row below. A repository marks only its own ADRs. How: the `adr` checklist, step 6.
 - These are the decisions that span repositories or bind every product. A repository's own decisions stay in it.
 
 | # | Decision | Status | Date |
