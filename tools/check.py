@@ -8,8 +8,8 @@ protocol's README names the version of its schema's title, as the root README's 
 and each message of its tables has a definition of its own in its sender's; and a new minor
 version still accepts the examples of the version before it. Check the test vectors, against
 the check's own reading of ADR-0014, SemVer, the choice of a release and a phase's bucket,
-and against the schemas; and the catalogs: their schema, their examples, and the copy of MF2's
-test suite.
+and against the schemas; and the catalogs: their schema, their examples, each with the strings
+that it gives, and the copy of MF2's test suite.
 
     python tools/check.py
 
@@ -1167,9 +1167,73 @@ def previous_examples(name: str, major: int, minor: int) -> tuple[str, dict[str,
     }
 
 
+def expecting_problems(examples: dict[str, dict[str, str]],
+                       tests: list[dict[str, Any]]) -> list[str]:
+    """Problems with the strings that the example messages give: each test names a message, by
+    its ID and its catalog's language, as the catalog has it, and expects a string; and each
+    message has tests with bidi isolation on and off (ADR-0020). Whether a string is the right
+    one is for each component's runner, which has an MF2 library, to say."""
+    problems, expected = [], set()
+    for test in tests:
+        tag, name = test.get("locale"), test.get("description")
+        where = f"{name!r} in {tag}"
+        if name not in examples.get(tag, {}):
+            problems.append(f"{where} is no example message")
+        elif test.get("src") != examples[tag][name]:
+            problems.append(f"{where} is not the message of examples/{tag}.json")
+        elif "exp" not in test:
+            problems.append(f"a test of {where} expects no string")
+        else:
+            expected.add((tag, name, test.get("bidiIsolation", "none")))
+    return problems + [
+        f"{name!r} in {tag} has no expected string with bidiIsolation {isolation!r}"
+        for tag, catalog in examples.items()
+        for name in catalog
+        for isolation in ("default", "none")
+        if (tag, name, isolation) not in expected
+    ]
+
+
+# Tests that the check of the examples' strings must accept, and refuse, for PLANTED_CATALOGS.
+PLANTED_CATALOGS = {"en": {"home.title": "{$name}'s home"}, "vi": {"home.title": "Nhà của {$name}"}}
+PLANTED_TESTS = [
+    {"description": "home.title", "locale": tag, "src": catalog["home.title"],
+     "bidiIsolation": isolation, "exp": "a string"}
+    for tag, catalog in PLANTED_CATALOGS.items()
+    for isolation in ("default", "none")
+]
+PLANTED_EXPECTING: tuple[tuple[list[dict[str, Any]], bool], ...] = (
+    (PLANTED_TESTS, True),
+    # No isolation is the suite's default.
+    ([*PLANTED_TESTS[:3], {k: v for k, v in PLANTED_TESTS[3].items() if k != "bidiIsolation"}],
+     True),
+    ([], False),
+    *((PLANTED_TESTS[:i] + PLANTED_TESTS[i + 1:], False) for i in range(4)),  # one is missing
+    *(([*PLANTED_TESTS, {**PLANTED_TESTS[0], **wrong}], False) for wrong in (
+        {"description": "home.name"},  # no such message
+        {"locale": "fr"},  # no such language
+        {"src": "{$name}'s house"},  # the message of before a change
+    )),
+    # The suite's format lets a test leave out any of these.
+    *(([*PLANTED_TESTS, {k: v for k, v in PLANTED_TESTS[0].items() if k != left_out}], False)
+      for left_out in ("description", "locale", "src", "exp")),
+)
+
+
+def check_expecting() -> list[str]:
+    """Problems with the check of the examples' strings: it must accept and refuse the planted
+    tests."""
+    return [
+        f"tools/check.py: {'refuses' if valid else 'accepts'} the planted example tests {tests}"
+        for tests, valid in PLANTED_EXPECTING
+        if bool(expecting_problems(PLANTED_CATALOGS, tests)) == valid
+    ]
+
+
 def check_catalogs() -> list[str]:
     """Problems with the catalogs: the example catalogs follow their schema and name only
-    IDs that the English source has, and every file of MF2's test suite is JSON."""
+    IDs that the English source has, the strings they give are whole and in the test suite's
+    format, and every file of MF2's test suite is JSON."""
     schema = json.loads((CATALOGS / "schema.json").read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(with_ecma_ends(schema))
@@ -1190,6 +1254,15 @@ def check_catalogs() -> list[str]:
         for tag, catalog in examples.items():
             for key in sorted(set(catalog) - set(source)):
                 problems.append(f"catalogs/examples/{tag}.json: {key} is not in en.json")
+    suite = json.loads((CATALOGS / "mf2-tests" / "schemas" / "v0" / "tests.schema.json")
+                       .read_text(encoding="utf-8"))
+    expecting = json.loads((CATALOGS / "example-tests.json").read_text(encoding="utf-8"))
+    wrong = [error.message for error in
+             Draft202012Validator(with_ecma_ends(suite)).iter_errors(expecting)]
+    if not wrong:  # its tests are read in a file of the suite's format only
+        defaults = expecting.get("defaultTestProperties", {})
+        wrong = expecting_problems(examples, [{**defaults, **test} for test in expecting["tests"]])
+    problems += [f"catalogs/example-tests.json: {problem}" for problem in wrong]
     tests = sorted((CATALOGS / "mf2-tests" / "tests").rglob("*.json"))
     for path in tests:
         try:
@@ -1567,6 +1640,7 @@ def check_bounds(schemas: dict[str, Any]) -> list[str]:
 
 def main() -> int:
     problems: list[str] = check_catalogs()
+    problems += check_expecting()
     problems += check_reading()
     problems += check_linking()
     problems += check_shapes()

@@ -1,0 +1,275 @@
+{
+  "$schema": "mf2-tests/schemas/v0/tests.schema.json",
+  "scenario": "The example catalogs",
+  "description": "The strings that the messages of examples/ give, with bidi isolation on and off. Each description is its message's ID, each locale its catalog's language.",
+  "tests": [
+    {
+      "description": "devices.count",
+      "locale": "en",
+      "src": ".input {$count :number}\n.match $count\none {{{$count} device}}\n* {{{$count} devices}}",
+      "params": [{"name": "count", "value": 1}],
+      "bidiIsolation": "default",
+      "exp": "1 device"
+    },
+    {
+      "description": "devices.count",
+      "locale": "en",
+      "src": ".input {$count :number}\n.match $count\none {{{$count} device}}\n* {{{$count} devices}}",
+      "params": [{"name": "count", "value": 1}],
+      "bidiIsolation": "none",
+      "exp": "1 device"
+    },
+    {
+      "description": "devices.count",
+      "locale": "en",
+      "src": ".input {$count :number}\n.match $count\none {{{$count} device}}\n* {{{$count} devices}}",
+      "params": [{"name": "count", "value": 2}],
+      "bidiIsolation": "default",
+      "exp": "2 devices"
+    },
+    {
+      "description": "devices.count",
+      "locale": "en",
+      "src": ".input {$count :number}\n.match $count\none {{{$count} device}}\n* {{{$count} devices}}",
+      "params": [{"name": "count", "value": 2}],
+      "bidiIsolation": "none",
+      "exp": "2 devices"
+    },
+    {
+      "description": "devices.count",
+      "locale": "en",
+      "src": ".input {$count :number}\n.match $count\none {{{$count} device}}\n* {{{$count} devices}}",
+      "params": [{"name": "count", "value": 1000}],
+      "bidiIsolation": "default",
+      "exp": "1,000 devices"
+    },
+    {
+      "description": "devices.count",
+      "locale": "en",
+      "src": ".input {$count :number}\n.match $count\none {{{$count} device}}\n* {{{$count} devices}}",
+      "params": [{"name": "count", "value": 1000}],
+      "bidiIsolation": "none",
+      "exp": "1,000 devices"
+    },
+    {
+      "description": "devices.empty",
+      "locale": "en",
+      "src": "No device yet.",
+      "bidiIsolation": "default",
+      "exp": "No device yet."
+    },
+    {
+      "description": "devices.empty",
+      "locale": "en",
+      "src": "No device yet.",
+      "bidiIsolation": "none",
+      "exp": "No device yet."
+    },
+    {
+      "description": "greeting.hello",
+      "locale": "en",
+      "src": ".input {$relation :string}\n{{Hello!}}",
+      "params": [{"name": "relation", "value": "younger"}],
+      "bidiIsolation": "default",
+      "exp": "Hello!"
+    },
+    {
+      "description": "greeting.hello",
+      "locale": "en",
+      "src": ".input {$relation :string}\n{{Hello!}}",
+      "params": [{"name": "relation", "value": "younger"}],
+      "bidiIsolation": "none",
+      "exp": "Hello!"
+    },
+    {
+      "description": "home.title",
+      "locale": "en",
+      "src": "{$name}'s home",
+      "params": [{"name": "name", "value": "Linh"}],
+      "bidiIsolation": "default",
+      "exp": "\u2068Linh\u2069's home"
+    },
+    {
+      "description": "home.title",
+      "locale": "en",
+      "src": "{$name}'s home",
+      "params": [{"name": "name", "value": "Linh"}],
+      "bidiIsolation": "none",
+      "exp": "Linh's home"
+    },
+    {
+      "description": "home.title",
+      "locale": "en",
+      "src": "{$name}'s home",
+      "params": [{"name": "name", "value": "\u0644\u064a\u0644\u0649"}],
+      "bidiIsolation": "default",
+      "exp": "\u2068\u0644\u064a\u0644\u0649\u2069's home"
+    },
+    {
+      "description": "home.title",
+      "locale": "en",
+      "src": "{$name}'s home",
+      "params": [{"name": "name", "value": "\u0644\u064a\u0644\u0649"}],
+      "bidiIsolation": "none",
+      "exp": "\u0644\u064a\u0644\u0649's home"
+    },
+    {
+      "description": "devices.count",
+      "locale": "vi",
+      "src": ".input {$count :number}\n{{{$count} thiết bị}}",
+      "params": [{"name": "count", "value": 1}],
+      "bidiIsolation": "default",
+      "exp": "1 thiết bị"
+    },
+    {
+      "description": "devices.count",
+      "locale": "vi",
+      "src": ".input {$count :number}\n{{{$count} thiết bị}}",
+      "params": [{"name": "count", "value": 1}],
+      "bidiIsolation": "none",
+      "exp": "1 thiết bị"
+    },
+    {
+      "description": "devices.count",
+      "locale": "vi",
+      "src": ".input {$count :number}\n{{{$count} thiết bị}}",
+      "params": [{"name": "count", "value": 2}],
+      "bidiIsolation": "default",
+      "exp": "2 thiết bị"
+    },
+    {
+      "description": "devices.count",
+      "locale": "vi",
+      "src": ".input {$count :number}\n{{{$count} thiết bị}}",
+      "params": [{"name": "count", "value": 2}],
+      "bidiIsolation": "none",
+      "exp": "2 thiết bị"
+    },
+    {
+      "description": "devices.count",
+      "locale": "vi",
+      "src": ".input {$count :number}\n{{{$count} thiết bị}}",
+      "params": [{"name": "count", "value": 1000}],
+      "bidiIsolation": "default",
+      "exp": "1.000 thiết bị"
+    },
+    {
+      "description": "devices.count",
+      "locale": "vi",
+      "src": ".input {$count :number}\n{{{$count} thiết bị}}",
+      "params": [{"name": "count", "value": 1000}],
+      "bidiIsolation": "none",
+      "exp": "1.000 thiết bị"
+    },
+    {
+      "description": "devices.empty",
+      "locale": "vi",
+      "src": "Chưa có thiết bị nào.",
+      "bidiIsolation": "default",
+      "exp": "Chưa có thiết bị nào."
+    },
+    {
+      "description": "devices.empty",
+      "locale": "vi",
+      "src": "Chưa có thiết bị nào.",
+      "bidiIsolation": "none",
+      "exp": "Chưa có thiết bị nào."
+    },
+    {
+      "description": "greeting.hello",
+      "locale": "vi",
+      "src": ".input {$relation :string}\n.match $relation\nelder_male {{Chào anh!}}\nelder_female {{Chào chị!}}\nyounger {{Chào em!}}\n* {{Chào bạn!}}",
+      "params": [{"name": "relation", "value": "elder_male"}],
+      "bidiIsolation": "default",
+      "exp": "Chào anh!"
+    },
+    {
+      "description": "greeting.hello",
+      "locale": "vi",
+      "src": ".input {$relation :string}\n.match $relation\nelder_male {{Chào anh!}}\nelder_female {{Chào chị!}}\nyounger {{Chào em!}}\n* {{Chào bạn!}}",
+      "params": [{"name": "relation", "value": "elder_male"}],
+      "bidiIsolation": "none",
+      "exp": "Chào anh!"
+    },
+    {
+      "description": "greeting.hello",
+      "locale": "vi",
+      "src": ".input {$relation :string}\n.match $relation\nelder_male {{Chào anh!}}\nelder_female {{Chào chị!}}\nyounger {{Chào em!}}\n* {{Chào bạn!}}",
+      "params": [{"name": "relation", "value": "elder_female"}],
+      "bidiIsolation": "default",
+      "exp": "Chào chị!"
+    },
+    {
+      "description": "greeting.hello",
+      "locale": "vi",
+      "src": ".input {$relation :string}\n.match $relation\nelder_male {{Chào anh!}}\nelder_female {{Chào chị!}}\nyounger {{Chào em!}}\n* {{Chào bạn!}}",
+      "params": [{"name": "relation", "value": "elder_female"}],
+      "bidiIsolation": "none",
+      "exp": "Chào chị!"
+    },
+    {
+      "description": "greeting.hello",
+      "locale": "vi",
+      "src": ".input {$relation :string}\n.match $relation\nelder_male {{Chào anh!}}\nelder_female {{Chào chị!}}\nyounger {{Chào em!}}\n* {{Chào bạn!}}",
+      "params": [{"name": "relation", "value": "younger"}],
+      "bidiIsolation": "default",
+      "exp": "Chào em!"
+    },
+    {
+      "description": "greeting.hello",
+      "locale": "vi",
+      "src": ".input {$relation :string}\n.match $relation\nelder_male {{Chào anh!}}\nelder_female {{Chào chị!}}\nyounger {{Chào em!}}\n* {{Chào bạn!}}",
+      "params": [{"name": "relation", "value": "younger"}],
+      "bidiIsolation": "none",
+      "exp": "Chào em!"
+    },
+    {
+      "description": "greeting.hello",
+      "locale": "vi",
+      "src": ".input {$relation :string}\n.match $relation\nelder_male {{Chào anh!}}\nelder_female {{Chào chị!}}\nyounger {{Chào em!}}\n* {{Chào bạn!}}",
+      "params": [{"name": "relation", "value": "stranger"}],
+      "bidiIsolation": "default",
+      "exp": "Chào bạn!"
+    },
+    {
+      "description": "greeting.hello",
+      "locale": "vi",
+      "src": ".input {$relation :string}\n.match $relation\nelder_male {{Chào anh!}}\nelder_female {{Chào chị!}}\nyounger {{Chào em!}}\n* {{Chào bạn!}}",
+      "params": [{"name": "relation", "value": "stranger"}],
+      "bidiIsolation": "none",
+      "exp": "Chào bạn!"
+    },
+    {
+      "description": "home.title",
+      "locale": "vi",
+      "src": "Nhà của {$name}",
+      "params": [{"name": "name", "value": "Linh"}],
+      "bidiIsolation": "default",
+      "exp": "Nhà của \u2068Linh\u2069"
+    },
+    {
+      "description": "home.title",
+      "locale": "vi",
+      "src": "Nhà của {$name}",
+      "params": [{"name": "name", "value": "Linh"}],
+      "bidiIsolation": "none",
+      "exp": "Nhà của Linh"
+    },
+    {
+      "description": "home.title",
+      "locale": "vi",
+      "src": "Nhà của {$name}",
+      "params": [{"name": "name", "value": "\u0644\u064a\u0644\u0649"}],
+      "bidiIsolation": "default",
+      "exp": "Nhà của \u2068\u0644\u064a\u0644\u0649\u2069"
+    },
+    {
+      "description": "home.title",
+      "locale": "vi",
+      "src": "Nhà của {$name}",
+      "params": [{"name": "name", "value": "\u0644\u064a\u0644\u0649"}],
+      "bidiIsolation": "none",
+      "exp": "Nhà của \u0644\u064a\u0644\u0649"
+    }
+  ]
+}

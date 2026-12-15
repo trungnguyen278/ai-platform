@@ -31,7 +31,7 @@ The cloud link and set-up came from ai-robot's `protocol/`, with their history, 
 [`catalogs/`](catalogs/README.md) says how every component writes the texts people see, in every language ([ADR-0007](docs/decisions/0007-catalogs.md)):
 - the files, the message IDs, and the rules for messages, in Unicode MessageFormat 2;
 - the checks that each component's CI runs;
-- an example in English and Vietnamese;
+- an example in English and Vietnamese, with the strings it gives;
 - MF2's test suite, which each component's library runs.
 
 ## Test vectors
