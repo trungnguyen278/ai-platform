@@ -21,7 +21,7 @@ How every component writes the texts that people see, in every language ([ADR-00
 - **A translation uses only the variables its English source names.** It may add variants (`.match`) on any of them.
 - **Numbers and dates are formatted by MF2's functions** (`:number`, `:integer`, `:datetime`…), from the runtime's CLDR data, never by hand.
 
-[`examples/`](examples/) has an English source and its Vietnamese translation. They show plurals in English, numbers formatted in Vietnamese, and Vietnamese forms of address, which English does not need:
+[`examples/`](examples/) has an English source and its Vietnamese translation. They show plurals in English, numbers formatted in Vietnamese, a name, which isolation surrounds, and Vietnamese forms of address, which English does not need:
 
 ```
 .input {$relation :string}
@@ -52,7 +52,16 @@ As [ADR-0020](../docs/decisions/0020-python-messageformat.md) decides:
 2. A translation uses only the variables its English source names.
 3. An ID missing from English is an error, and one missing from another language a warning.
 4. The component's MF2 library, at the version it pins, passes [the working group's tests](mf2-tests/), for the syntax and the functions the component uses.
-5. The example messages give the same strings, byte for byte, with isolation on and off, in each component's runner (ADR-0020). CI runs them on CPython, on Node, and for the robot's renderer in headless Chrome at the CI runner's version. Numbers and dates come, on a phone, from its operating system, and on the robot from the ICU of the Chromium that its image holds, which CI runs neither: they are checked on a phone, and on the Pi when an image changes Chromium.
+5. The example messages give [their expected strings](#the-examples-expected-strings), byte for byte, with isolation on and off, in each component's runner (ADR-0020). CI runs them on CPython, on Node, and for the robot's renderer in headless Chrome at the CI runner's version. Numbers and dates come, on a phone, from its operating system, and on the robot from the ICU of the Chromium that its image holds, which CI runs neither: they are checked on a phone, and on the Pi, in its image's Chromium, when the renderer takes its catalog module and when an image changes Chromium.
+
+## The examples' expected strings
+
+[`example-tests.json`](example-tests.json) holds the strings that the messages of `examples/` give, in the working group's test format, so that a component's runner checks them as it checks [that suite](#the-working-groups-tests). Each test's `description` is its message's ID, and its `locale` its catalog's language.
+
+- **Each message has strings with isolation on and off.** A left-to-right name and a right-to-left one show what isolation adds; no other example changes with it.
+- **An example and its strings change together.** The strings are made with JavaScript's `messageformat`, at the version that ai-app pins, and confirmed with Python's `messageformat2`, at ai-cloud's: if the two differ, the difference is settled first. `tools/check.py` refuses a message without strings, and strings whose message changed; it does not format.
+
+Made on 2026-12-15 with `messageformat` 4.1.0 on Node 24.19.0 (ICU 78.3), and the same with `messageformat2` 1.1.0 and Babel 2.19.0.
 
 ## The working group's tests
 
