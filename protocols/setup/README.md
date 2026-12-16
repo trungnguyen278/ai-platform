@@ -164,6 +164,7 @@ The app sends one request at a time, and waits for its answer.
   - `security`: `open` (no password, encrypted or not), `wpa2` (WPA2 Personal, or WPA2 and WPA3 mixed), `wpa3` (WPA3 Personal only), or `other` (a security the device does not join, such as WPA Enterprise);
   - `signal`, from 0 to 100;
   - `saved`: whether the device already has the network's password.
+  - **What the app shows of a name,** a network's or the device's, is the name as every side shows a value: each line break and separator a space, and without the other characters that no name holds, which could end the isolation that keeps it apart from the text around it, or turn that text around; in place of a name that then shows nothing, what it shows for a missing one ([the app API's Names](../app/README.md#names), [ADR-0021](../../docs/decisions/0021-values-people-write.md)). It sends the name back as it came, in `join`.
   - **Hidden networks are left out:** a network that hides its name sends one of no bytes, of NUL bytes alone (hostapd's `ignore_broadcast_ssid` 1 and 2), or of a single space, as some access points do; NetworkManager reads all three as hidden (`_nm_utils_is_empty_ssid_arr`). The device lists none of them: none shows the name to join it by.
 - **The network the device is on**, in `info` and `joined`:
   - `state`: `connected`, `connecting` or `disconnected`;

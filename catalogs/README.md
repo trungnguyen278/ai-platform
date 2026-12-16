@@ -38,6 +38,7 @@ As [ADR-0020](../docs/decisions/0020-python-messageformat.md) decides:
 
 - **Each component formats through a catalog module of its own** (ADR-0007), which holds the library: `messageformat` in JavaScript, `messageformat2` as published in Python.
 - **Values are isolated by the output, on every side alike:** on for text that a person reads, on a screen or in an e-mail; off for text that becomes data, logs and speech. No module leaves it to its library's default: Python's is off, JavaScript's on.
+- **A string value is shown first as every side shows one,** isolated or not: each line break and separator becomes a space, and the other characters that no name holds are removed, the control characters and the characters that set the direction of text, which could end its isolation or turn the message around. A value that then shows nothing takes what the component shows for a missing one ([ADR-0021](../docs/decisions/0021-values-people-write.md); [`vectors/showing.json`](../vectors/showing.json)).
 - **Tags stay BCP 47's** in files and code. A module gives its library the form that the library reads.
 - **Messages are formatted to strings,** not to parts.
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "The app API, ai-app and ai-cloud, version 1.13",
+  "title": "The app API, ai-app and ai-cloud, version 1.14",
   "description": "Every request and response body of protocols/app/README.md. Validate the app's against #/$defs/from_app, the cloud's against #/$defs/from_cloud. The OAuth endpoints' form fields are written as a JSON object. Unknown fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {
@@ -30,7 +30,8 @@
     "display_name": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 100
+      "maxLength": 100,
+      "description": "A name as a provider gives it, which the development provider's form takes as one: the cloud cleans it as the name that it starts an account with (README.md, Names)"
     },
     "email": {
       "type": "string",
@@ -78,8 +79,36 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 100,
-      "pattern": "^[^\u0000-\u001f\u007f-\u009f]+$",
-      "description": "A name that a request sets: without control characters"
+      "allOf": [
+        {
+          "pattern": "^[^\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]+$",
+          "description": "Without control characters, line and paragraph separators, or the characters that set the direction of text (README.md, Names)"
+        },
+        {
+          "pattern": "^[\t-\r \u0085\u00a0\u00ad\u034f\u061c\u115f-\u1160\u1680\u17b4-\u17b5\u180b-\u180f\u2000-\u200f\u2028-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufff8\ud82f\udca0-\ud82f\udca3\ud834\udd73-\ud834\udd7a\udb40\udc00-\udb43\udfff]*[^\t-\r \u0085\u00a0\u00ad\u034f\u061c\u115f-\u1160\u1680\u17b4-\u17b5\u180b-\u180f\u2000-\u200f\u2028-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufff8\ud82f\udca0-\ud82f\udca3\ud834\udd73-\ud834\udd7a\udb40\udc00-\udb43\udfff]",
+          "description": "With a character that shows: not spaces alone, nor characters that show nothing, which are Unicode 18.0's Default_Ignorable_Code_Point and U+2800 (README.md, Names)"
+        },
+        {
+          "pattern": "^([^\u180b-\u180d\u180f\ufe00-\ufe0f\udb40\udd00-\udb40\uddef][\u180b-\u180d\u180f\ufe00-\ufe0f\udb40\udd00-\udb40\uddef]?)*$",
+          "description": "With at most one variation selector after a character, and none first (README.md, Names)"
+        },
+        {
+          "pattern": "^([^\udb40\udc00-\udb40\udc7f\ud83c\udff4]|\ud83c\udff4([\udb40\udc30-\udb40\udc39\udb40\udc61-\udb40\udc7a]{3,7}\udb40\udc7f)?)*$",
+          "description": "With tag characters only in a flag: U+1F3F4, 3 to 7 tags of digits and small letters, then U+E007F (UTS #51, Annex C.1; README.md, Names)"
+        }
+      ],
+      "description": "A name that a request sets, which every side may show to others (README.md, Names; ADR-0021)"
+    },
+    "label": {
+      "type": "string",
+      "maxLength": 100,
+      "if": {
+        "minLength": 1
+      },
+      "then": {
+        "$ref": "#/$defs/name"
+      },
+      "description": "A session's label: empty, or a name (README.md, Names)"
     },
     "time_zone": {
       "type": "string",
@@ -264,8 +293,7 @@
           "$ref": "#/$defs/client_id"
         },
         "session_label": {
-          "type": "string",
-          "maxLength": 100
+          "$ref": "#/$defs/label"
         },
         "authorization_code": {
           "$ref": "#/$defs/authorization_code"
@@ -320,7 +348,7 @@
       "minProperties": 1,
       "properties": {
         "display_name": {
-          "$ref": "#/$defs/display_name"
+          "$ref": "#/$defs/name"
         },
         "languages": {
           "$ref": "#/$defs/languages"
@@ -655,7 +683,7 @@
           "$ref": "#/$defs/uuid"
         },
         "display_name": {
-          "$ref": "#/$defs/display_name"
+          "$ref": "#/$defs/name"
         },
         "email": {
           "$ref": "#/$defs/email"
@@ -695,8 +723,7 @@
           "$ref": "#/$defs/uuid"
         },
         "label": {
-          "type": "string",
-          "maxLength": 100
+          "$ref": "#/$defs/label"
         },
         "create_time": {
           "$ref": "#/$defs/instant"
@@ -810,7 +837,7 @@
           "$ref": "#/$defs/member_kind"
         },
         "display_name": {
-          "$ref": "#/$defs/display_name"
+          "$ref": "#/$defs/name"
         },
         "role": {
           "$ref": "#/$defs/role"
@@ -879,7 +906,7 @@
           "$ref": "#/$defs/invitation_code"
         },
         "invited_by": {
-          "$ref": "#/$defs/display_name"
+          "$ref": "#/$defs/name"
         },
         "create_time": {
           "$ref": "#/$defs/instant"
@@ -923,7 +950,7 @@
           "$ref": "#/$defs/name"
         },
         "invited_by": {
-          "$ref": "#/$defs/display_name"
+          "$ref": "#/$defs/name"
         },
         "expire_time": {
           "$ref": "#/$defs/instant"

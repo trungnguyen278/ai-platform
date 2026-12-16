@@ -7,9 +7,9 @@ are read as ECMA-262 reads them, and holds only JSON that every side can hold (A
 protocol's README names the version of its schema's title, as the root README's table does,
 and each message of its tables has a definition of its own in its sender's; and a new minor
 version still accepts the examples of the version before it. Check the test vectors, against
-the check's own reading of ADR-0014, SemVer, the choice of a release and a phase's bucket,
-and against the schemas; and the catalogs: their schema, their examples, each with the strings
-that it gives, and the copy of MF2's test suite.
+the check's own reading of ADR-0014, SemVer, the choice of a release, a phase's bucket and
+what a side shows of a value (ADR-0021), and against the schemas; and the catalogs: their
+schema, their examples, each with the strings that it gives, and the copy of MF2's test suite.
 
     python tools/check.py
 
@@ -25,11 +25,12 @@ import math
 import re
 import subprocess
 import sys
+import unicodedata
 import warnings
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any, NamedTuple, NoReturn
 
 from jsonschema import Draft202012Validator
 
@@ -570,7 +571,7 @@ def check_holding() -> list[str]:
 
 # The test vectors (vectors/README.md): each file holds the vectors of one definition of
 # vectors/schema.json, its name.
-VECTOR_FILES = ("reading", "validating", "versions", "choosing", "phasing")
+VECTOR_FILES = ("reading", "validating", "versions", "choosing", "phasing", "showing")
 # The longest vector: the cloud link's largest message, the largest of the protocols' messages (its
 # README, Sizes). A channel file may reach 4 MiB, but a quadratic reader already takes hours at 1 MiB.
 MAX_VECTOR = 1 << 20
@@ -768,6 +769,90 @@ def phasing_problems(vector: dict[str, Any]) -> list[str]:
         f"{vector['bucket']}"]
 
 
+# The app API's `$defs/name`, which says what every side shows of a value (ADR-0021): among the
+# patterns of its `allOf`, one class of the characters that a name refuses, `^[^…]+$`, and one
+# prefix, `^[…]*[^…]`, whose class holds the characters that show nothing.
+REFUSED_CLASS = re.compile(r"\^\[\^([^\]]+)\]\+\$")
+SHOWING_PREFIX = re.compile(r"\^\[([^\]]+)\]\*\[\^([^\]]+)\]")
+# The characters that break or separate text, besides those of the bidi classes B and S, which a
+# side shows as a space (ADR-0021): the form feed and the line separator.
+BREAKS = frozenset((chr(0x0C), chr(0x2028)))
+
+
+class NameCharacters(NamedTuple):
+    """What the app API's `$defs/name` says of single characters: those that a name refuses,
+    and those that show nothing, each as a class that matches one."""
+    refused: re.Pattern[str]
+    blank: re.Pattern[str]
+
+
+def name_characters(schemas: dict[str, Any]) -> NameCharacters | None:
+    """The classes of the app API's `$defs/name`, if its `allOf` holds exactly one pattern of
+    each form; else None."""
+    name = schemas.get("protocols/app/schema.json", {}).get("$defs", {}).get("name", {})
+    patterns = [entry.get("pattern") for entry in name.get("allOf", []) if isinstance(entry, dict)]
+    patterns = [pattern for pattern in patterns if isinstance(pattern, str)]
+    refused = [match[1] for match in map(REFUSED_CLASS.fullmatch, patterns) if match]
+    blank = [match[1] for match in map(SHOWING_PREFIX.fullmatch, patterns)
+             if match and match[1] == match[2]]
+    if len(refused) != 1 or len(blank) != 1:
+        return None
+    return NameCharacters(re.compile(f"[{refused[0]}]"), re.compile(f"[{blank[0]}]"))
+
+
+def breaks(character: str) -> bool:
+    """Whether `character` breaks or separates text, as a side shows a space in its place:
+    of the bidi class B or S (UAX #9), or one of BREAKS."""
+    return unicodedata.bidirectional(character) in ("B", "S") or character in BREAKS
+
+
+def shown(text: str, characters: NameCharacters) -> str | None:
+    """`text` as every side shows a value from outside its catalogs (ADR-0021): each character
+    that breaks or separates text as a space, without the others that a name refuses, and None
+    when what is left shows nothing, for which a side shows what it shows for a missing value."""
+    shows = "".join(" " if breaks(character) else character for character in text
+                    if breaks(character) or not characters.refused.fullmatch(character))
+    return None if all(characters.blank.fullmatch(character) for character in shows) else shows
+
+
+def showing_problems(vector: dict[str, Any], characters: NameCharacters | None) -> list[str]:
+    """Problems with a vector of showing.json: what it shows, against the check's own."""
+    if characters is None:
+        return ["the app API's $defs/name has no class of the characters that a name refuses, "
+                "or none of those that show nothing"]
+    shows = shown(vector["text"], characters)
+    return [] if shows == vector["shows"] else [
+        f"shows {shows!r} by the app API's $defs/name, not {vector['shows']!r}"]
+
+
+# The patterns of a name's `allOf`, each list with whether the check finds its two classes there.
+PLANTED_NAMES: tuple[tuple[list[Any], bool], ...] = (
+    (["^[^a]+$", "^[ b]*[^ b]", "^(c)*$"], True),
+    (["^[^a]+$"], False),
+    (["^[ b]*[^ b]"], False),
+    (["^[^a]+$", "^[ b]*[^ c]"], False),
+    (["^[^a]+$", "^[^c]+$", "^[ b]*[^ b]"], False),
+    (["^[^a]+b$", "^[ b]*[^ b]"], False),
+    (["^[^a]+$", "^[ b]*[^ b]$"], False),
+    (["^[^a]+$", "^[ b]*[^ b]", "^[ c]*[^ c]"], False),
+    ([None, "^[^a]+$", "^[ b]*[^ b]"], True),
+)
+
+
+def check_showing() -> list[str]:
+    """Problems with the check of showing.json: it must read the planted names as written, and
+    find a problem in every showing vector when the app API has no such classes."""
+    problems = [
+        f"tools/check.py: {'misses' if valid else 'finds'} the classes of a name in {patterns!r}"
+        for patterns, valid in PLANTED_NAMES
+        if (name_characters({"protocols/app/schema.json": {"$defs": {"name": {
+            "allOf": [{"pattern": pattern} for pattern in patterns]}}}}) is not None) != valid
+    ]
+    if not showing_problems({"text": "a", "shows": "a"}, None):
+        problems.append("tools/check.py: checks showing.json without the app API's name classes")
+    return problems
+
+
 def unnamed_vector_files(names: list[str]) -> list[str]:
     """The files of vectors/ that VECTOR_FILES does not name, which nothing would check."""
     return [name for name in names if name.removesuffix(".json") not in (*VECTOR_FILES, "schema")]
@@ -830,23 +915,37 @@ PLANTED_BUCKETS: tuple[dict[str, Any], ...] = (
 # A vector of versions.json that a `semver` which takes all, the planted reader, must fail.
 PLANTED_VERSIONS: tuple[dict[str, Any], ...] = ({"versions": ["v1.0.0"], "result": "unreadable"},)
 PLANTED_READERS = {"planted": Draft202012Validator({"type": "string"})}
+# Vectors of showing.json that the check must refuse: one that shows a U+2069, which a name
+# refuses; one that loses a U+200D, which a name keeps; one that loses a line feed, which shows as
+# a space; and one that shows a U+200B alone, which shows nothing.
+PLANTED_SHOWS: tuple[dict[str, Any], ...] = (
+    {"text": f"a{chr(0x2069)}b", "shows": f"a{chr(0x2069)}b"},
+    {"text": f"a{chr(0x200D)}b", "shows": "ab"},
+    {"text": f"a{chr(0x0A)}b", "shows": "ab"},
+    {"text": chr(0x200B), "shows": chr(0x200B)},
+)
 # The planted vectors of each file whose results the check computes itself. Each runs through the
 # loop of its file's vectors, under an id of its own, so that a loop that stops comparing, or that
 # drops what it finds, fails it; what it finds is then taken out of the problems.
 PLANTED_VECTORS: dict[str, tuple[dict[str, Any], ...]] = {
-    "versions": PLANTED_VERSIONS, "choosing": PLANTED_CHOICES, "phasing": PLANTED_BUCKETS}
+    "versions": PLANTED_VERSIONS, "choosing": PLANTED_CHOICES, "phasing": PLANTED_BUCKETS,
+    "showing": PLANTED_SHOWS}
 
 
 def computed_problems(name: str, vector: dict[str, Any], readers: dict[str, Draft202012Validator],
-                      publisher: Draft202012Validator) -> list[str]:
+                      publisher: Draft202012Validator,
+                      characters: NameCharacters | None) -> list[str]:
     """Problems with a vector of a file whose results the check computes itself, by the file's
-    name, one of PLANTED_VECTORS: SemVer's order, the choice of a release, or a bucket."""
+    name, one of PLANTED_VECTORS: SemVer's order, the choice of a release, a bucket, or what a
+    side shows of a value, by `characters`, the classes of the app API's name."""
     if name == "versions":
         return version_problems(vector, readers)
     if name == "choosing":
         return choosing_problems(vector, publisher)
     if name == "phasing":
         return phasing_problems(vector)
+    if name == "showing":
+        return showing_problems(vector, characters)
     raise ValueError(f"no computed results for vectors/{name}.json")
 
 
@@ -855,8 +954,10 @@ def check_vectors(schemas: dict[str, Any]) -> list[str]:
     and each vector, which must be unique, at most MAX_VECTOR long, and get its result from
     the check's own reader and from the protocols' schemas, and break its `keyword` alone; or,
     for versions, get it from the check's own reading of SemVer, which the `semver` of each
-    protocol that versions.json names must agree with. The check of a keyword must answer the
-    planted values as written, and the check of versions must refuse a `semver` that takes all."""
+    protocol that versions.json names must agree with; for showing, from the check's own
+    reading of what the app API's name refuses and of what shows nothing. The check of a keyword
+    must answer the planted values as written, and the check of versions must refuse a `semver`
+    that takes all."""
     form = json.loads((VECTORS / "schema.json").read_text(encoding="utf-8"))
     problems = [
         f"tools/check.py: {'refuses' if alone else 'accepts'} {value} as breaking {keyword} alone"
@@ -868,6 +969,7 @@ def check_vectors(schemas: dict[str, Any]) -> list[str]:
     readers: dict[str, Draft202012Validator] = {}
     publisher = Draft202012Validator(with_ecma_ends({
         **schemas.get("protocols/updates/schema.json", {}), "$ref": "#/$defs/from_publisher"}))
+    characters = name_characters(schemas)
     if unnamed_vector_files(["planted.json", "schema.json"]) != ["planted.json"]:
         problems.append("tools/check.py: misses a file of vectors that VECTOR_FILES does not name")
     names = sorted(path.name for path in VECTORS.glob("*.json"))
@@ -899,7 +1001,8 @@ def check_vectors(schemas: dict[str, Any]) -> list[str]:
             ids.add(vector["id"])
             if name in PLANTED_VECTORS:
                 problems += [f"{label}: {problem}" for problem in computed_problems(
-                    name, vector, PLANTED_READERS if vector in planted else readers, publisher)]
+                    name, vector, PLANTED_READERS if vector in planted else readers, publisher,
+                    characters)]
                 continue
             data = vector_bytes(vector)
             if len(data) > MAX_VECTOR:
@@ -1645,6 +1748,7 @@ def main() -> int:
     problems += check_linking()
     problems += check_shapes()
     problems += check_holding()
+    problems += check_showing()
     problems += check_naming()
     problems += check_listing()
     problems += check_dispatch()

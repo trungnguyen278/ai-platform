@@ -20,13 +20,14 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0010](0010-patterns.md) | Patterns: regular expressions that every engine reads alike | Accepted | 2026-11-03 |
 | [0011](0011-refreshing-again.md) | Refreshing again, after an answer was lost | Accepted | 2026-11-04 |
 | [0012](0012-registering-devices.md) | Registering a device into a home: the cloud's challenge, signed by the device, relayed by the app | Accepted; amended by 0013, which settles its open question on names, and by 0015: a device's own leaving | 2026-11-05 |
-| [0013](0013-setting-devices-up.md) | Setting a device up: the steps, its name in its home, and a new network | Accepted; revised for the app API 1.7: a renaming's etag in its body | 2026-11-12 |
+| [0013](0013-setting-devices-up.md) | Setting a device up: the steps, its name in its home, and a new network | Accepted; revised for the app API 1.7: a renaming's etag in its body; amended by 0021: a device's name follows the rules of every name | 2026-11-12 |
 | [0014](0014-json-every-side-can-hold.md) | JSON that every side can hold: I-JSON, no NUL, at most 64 deep | Accepted | 2026-11-12 |
 | [0015](0015-factory-reset.md) | A device's factory reset: it leaves its home, then erases itself | Accepted | 2026-11-18 |
 | [0016](0016-device-updates.md) | A device's updates: what it reports, and what the app sees | Accepted; decisions 6 and 9 amended by 0017 | 2026-12-01 |
 | [0017](0017-update-channels.md) | Update channels: their files, the cloud's notices, and the owner's requests | Accepted; revised for the app API 1.13: its `device_answer_timeout` a limit, and any `5xx` an unknown outcome | 2026-12-02 |
 | [0018](0018-development-tooling.md) | Where the whole system's development tooling lives: ai-platform | Accepted | 2026-12-04 |
-| [0020](0020-python-messageformat.md) | MessageFormat 2 in Python: the published library, set alike on every side | Accepted | 2026-12-11 |
+| [0020](0020-python-messageformat.md) | MessageFormat 2 in Python: the published library, set alike on every side | Accepted; amended by 0021: a module shows a string value without the characters that no name holds | 2026-12-11 |
+| [0021](0021-values-people-write.md) | Values that people write: the characters they never hold, and how every side shows them | Accepted | 2026-12-16 |
 
 ## Earlier decisions, in ai-robot
 

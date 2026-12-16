@@ -2,7 +2,7 @@
 
 How the owner's app talks to `ai-cloud`: signing in, the account and its sessions, homes and the people in them, and a home's devices, which set-up registers.
 
-Version **1.13**:
+Version **1.14**:
 - It builds on:
   - [ADR-0008](../../docs/decisions/0008-sign-in.md): the cloud's own accounts, reached with Google or Apple, and sessions of its own tokens, which [ADR-0011](../../docs/decisions/0011-refreshing-again.md) lets an app refresh again after a lost answer;
   - [ADR-0005](../../docs/decisions/0005-homes.md) and [ADR-0009](../../docs/decisions/0009-people-in-a-home.md): homes, the people who are their members, what each may do, and how they join;
@@ -12,11 +12,15 @@ Version **1.13**:
   - [ADR-0017](../../docs/decisions/0017-update-channels.md): the update requests that the cloud relays to a device;
   - [ADR-0003](../../docs/decisions/0003-compatibility.md) and [ADR-0004](../../docs/decisions/0004-conventions.md): compatibility and conventions;
   - [ADR-0010](../../docs/decisions/0010-patterns.md): patterns that every engine reads alike;
-  - [ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md): JSON that every side can hold.
+  - [ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md): JSON that every side can hold;
+  - [ADR-0021](../../docs/decisions/0021-values-people-write.md): the characters that no name holds, and that no side shows.
 - It meets the [requirements](../cloud/requirements.md) that apply to the app and the cloud, whose identifiers (SEC-6, PRIV-4…) it cites.
 - [`schema.json`](schema.json) defines every request and response body, in JSON Schema 2020-12, and [`examples/`](examples/) holds whole exchanges. An exchange whose devices report their updates names in `cloud_link`, for each of them by its `id`, the version of the cloud link that it speaks, which says what the cloud's answers carry ([Reading a home's devices](#reading-a-homes-devices)), and the check holds it to that.
 
 **Version notes:**
+- **1.14** gives every name, and a session's label, four rules ([Names](#names), [ADR-0021](../../docs/decisions/0021-values-people-write.md)). A name holds no line or paragraph separator and no character that sets the direction of text, as it held no control character: one of them could end the isolation that keeps the name apart from the text around it, and turn that text around. It shows something. A variation selector follows a character, one at most. Tag characters come only in a flag, since hidden tags can carry text that an AI reads. Every side shows a value as [`vectors/showing.json`](../../vectors/showing.json) has it. The account's name, a person's name in a home and an invitation's `invited_by`, which 1.13 left free in the cloud's answers and in `PATCH /app/v1/account`, follow the rules of a name too, as the account's text already had it.
+  - **1.14 refuses names that 1.13 took,** and stays a minor version only because no app of 1.13 has been released. One would break: it refuses control characters before it sends a name, but lets the marks and the isolates through, so that the cloud's `400` would reach a person as a failure without its cause; and it forwards names that nobody typed in it, a device's own name from set-up and the phone's model as the session's label. Once an app is released, refusing what an earlier version took is a major version ([ADR-0003](../../docs/decisions/0003-compatibility.md), decision 5).
+  - The cloud cleans the names that it keeps before it answers as 1.14 does.
 - **1.13** says what each answer to an update request tells of its outcome. A `5xx` of any kind, not only the `504`, and no answer at all leave it unknown, since the request may have reached the device, so the app reads the device again for a while, as 1.12 has it after a `504`; a `4xx` other than the device's three refusals means that nothing reached the device, or that the device is no longer the home's. Once the cloud has sent a request, it answers with the device's answer or a `5xx`, also when the device's connection is lost meanwhile, or `404` if the device has left the home, and never `device_not_connected`. `device_answer_timeout` becomes a limit of the protocol, 10 s at most, rather than a starting point of the cloud's, so that the app knows how long to follow ([Updating a device](#updating-a-device), [Limits](#limits)). Nothing on the wire changes: an app of 1.12 meets the answers that it did, and the cloud already waits 10 s.
 - **1.12** has the app read a device again for a while, rather than once, after a request whose outcome may come later: a channel change that the device answered, whose new channel's file it reads next, and a request that it did not answer in time, which may still reach it ([Updating a device](#updating-a-device)). It changes only what the app does.
 - **1.11** lets the owner and admins ask a device to install the update that it reports, with `:installUpdate`, cancel that install while it waits, with `:cancelUpdate`, and turn its automatic updates on or off, or move it to another of its channels, with `:configureUpdates`. The cloud relays each request to the device on the cloud link 3.9, and answers with the device once the device has answered ([Updating a device](#updating-a-device), [ADR-0017](../../docs/decisions/0017-update-channels.md)). `update` gains `actions`, the requests that the device takes, `channels`, those that it can follow, `notes`, the address of the release notes of `available`, and an install's `waiting_for`, why it waits. An app of 1.10 ignores them and sends no request, so nothing breaks. 1.11 also says that a device of the cloud link 3.9 installs a required update by itself, whether or not its automatic updates are on, and that a device reports a release as `available` before the release's phase takes it in.
@@ -103,7 +107,7 @@ grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Atoken-exchange
 | `grant_type`, `subject_token_type` | As above |
 | `subject_token` | The provider's ID token, as the provider gave it |
 | `client_id` | The app's identifier, from its configuration (OAuth 2.0, for a public client) |
-| `session_label` | Optional. What the person will see in the list of their sessions, such as the phone's model. Up to 100 characters. |
+| `session_label` | Optional. What the person will see in the list of their sessions, such as the phone's model. Up to 100 characters, empty or following the rules of a [name](#names). |
 | `authorization_code` | With Apple's ID token only: the authorization code that Sign in with Apple gave with it. |
 
 **The cloud verifies the ID token itself** ([ADR-0008](../../docs/decisions/0008-sign-in.md), decision 2), and never trusts the app's reading of it:
@@ -183,6 +187,32 @@ The hint, `token_type_hint`, says which kind of token the cloud looks for first:
   - **Not in `If-Match`:** RFC 9110 compares `If-Match` strongly, and a weak tag never matches there (§13.1.1, §8.8.3.2). Apps of 1.1 to 1.6 sent the etag as `If-Match`, so the cloud still takes it there for them, as long as it speaks this major version ([ADR-0003](../../docs/decisions/0003-compatibility.md)): compared as written, `*` matching any, with `412` when it does not match. An app of 1.7 sends no `If-Match`. When a request brings both, the cloud checks each.
   - **Prior art,** read 2026-11-22: AIP-154 sends an update's etag in the resource itself, lets an etag be weak, and refuses one that no longer matches with `ABORTED`, which Google's APIs answer as `409` (`google/rpc/code.proto`). GitHub supports no conditional request on a write ([best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api)), and replaces a file only with its `sha` in the body ([contents](https://docs.github.com/en/rest/repos/contents)). Azure's [guidelines](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md#conditional-requests) take `If-Match` with a hash of the whole resource, and weak tags where only some changes matter. Stripe has neither, and locks an object that two requests change at once ([rate limits](https://docs.stripe.com/rate-limits#object-lock-timeouts)).
 
+## Names
+
+A name that a request sets is shown to other people, often inside other text: in the app, on a device's screen, in an e-mail, and to the AI of a conversation. Every side isolates a value from the text around it ([ADR-0020](../../docs/decisions/0020-python-messageformat.md)), but some characters reach outside an isolate, or reorder the name inside it unseen, so that one name looks like another ([UAX #9](https://www.unicode.org/reports/tr9/tr9-52.html), BD9, X6a, X8, §2.6); others show nothing, or carry text that people do not see and an AI reads. So a name follows four rules ([ADR-0021](../../docs/decisions/0021-values-people-write.md)):
+1. **It holds none of these:**
+   - control characters, U+0000 to U+001F and U+007F to U+009F, the line breaks among them;
+   - the line and paragraph separators, U+2028 and U+2029;
+   - the characters that set the direction of text: the marks U+061C, U+200E and U+200F; the embeddings and overrides, U+202A to U+202E; and the isolates, U+2066 to U+2069.
+2. **It shows something:** not spaces alone, nor characters that show nothing alone, such as U+200B, U+2060, U+FEFF, U+00AD, U+3164, U+FFA0 or U+2800. These are Unicode 18.0's White_Space and Default_Ignorable_Code_Point characters, and U+2800, the blank Braille pattern. Beside a character that shows, they stay.
+3. **A variation selector follows a character,** one at most.
+4. **Tag characters, U+E0000 to U+E007F, come only in a flag** ([UTS #51](https://www.unicode.org/reports/tr51/tr51-31.html#flag-emoji-tag-sequences), Annex C.1): U+1F3F4, then 3 to 7 tags of digits and small letters, which name a subdivision, such as `gbwls` for Wales, or a region of three digits, then U+E007F.
+
+`$defs/name` in `schema.json` writes the four rules as four patterns, and every name and label of the API points there.
+- **The cloud refuses a name that breaks them** in every request, with `400`, and a `session_label` that does, with `invalid_request`. It gives none in an answer.
+- **The cloud cleans the names that it did not check:** the name that it starts an account with, the provider's or else the e-mail's before the @, and every name and label that it kept before 1.14. It cuts each to 100 characters, cleans it as every side shows a value, below, and removes the tags outside a flag and the selectors that follow no character. A name that then shows nothing takes what a missing name takes:
+  - an account's, the e-mail's before the @, as at sign-in, where a sign-in that gives neither fails with `invalid_grant`;
+  - a person's in a home, their account's, which it started as;
+  - a device's, none: the app shows its name for the device's kind ([Naming a device](#naming-a-device));
+  - a session's label, none;
+  - a home's and a profile's, which only requests set, and an account's without an e-mail, the cloud's word for a home or a person, in the first of the home's or the account's languages that its catalogs have, or else in English, until someone renames them.
+- **The app removes the characters of rule 1 as a person types,** as a browser's text field removes line breaks ([HTML](https://html.spec.whatwg.org/multipage/input.html#text-(type=text)-state-and-search-state-(type=search)), the value sanitization algorithm), and its own checks, which it generates from `schema.json`, refuse the rest before it sends, so that nobody meets the `400`.
+- **Every side shows a value so,** whatever its source, such as a network's name at set-up, which no schema of ours limits: in its catalog module, isolated or not, and wherever it shows a value alone. [`vectors/showing.json`](../../vectors/showing.json) says what each side shows.
+  - **Each line break or separator becomes a space:** U+0009 to U+000D, U+001C to U+001F, U+0085, U+2028 and U+2029, as Discourse and Signal put a name or a message on one line.
+  - **The other characters of rule 1 are removed.**
+  - **A value that then shows nothing** gets what the side shows for a missing one, as matrix-js-sdk does for a member's name: for a device, the app's name for its kind.
+  - **Everything else stays as written:** letters of every script, emoji with their joiners, selectors and tags, and U+200C, which Persian writes between letters. A tag or a selector moves no text, so showing keeps them.
+
 ## The account
 
 ### Reading it
@@ -196,7 +226,7 @@ The hint, `token_type_hint`, says which kind of token the cloud looks for first:
                  "email": "linh@example.com", "create_time": "2026-10-31T08:00:00Z"}]}
 ```
 
-- **`display_name` and `email`** start as the provider gave them. An email may be missing: Apple gives one at the first sign-in only, and may give a relay.
+- **`display_name` and `email`** start as the provider gave them, the name cleaned as [Names](#names) has it. An email may be missing: Apple gives one at the first sign-in only, and may give a relay.
 - **`languages`** are the person's, most preferred first ([ADR-0002](../../docs/decisions/0002-languages.md)). They start empty: the app sets them.
 - **`identities`** are the ways to sign in. The account outlives any one of them.
 
@@ -205,7 +235,7 @@ The hint, `token_type_hint`, says which kind of token the cloud looks for first:
 `PATCH /app/v1/account`, with the fields to change: `display_name`, `languages`, or both. The cloud answers with the account.
 
 - **`etag`,** the account's, makes the change only if nobody changed the account since it was read ([Requests](#requests)). Otherwise the cloud answers `409` `etag_mismatch`.
-- **`display_name`** is 1 to 100 characters, and **`languages`** 0 to 10 BCP 47 tags. A name with control characters gets `400`.
+- **`display_name`** is 1 to 100 characters, and **`languages`** 0 to 10 BCP 47 tags. A name that breaks the rules of a [name](#names) gets `400`.
 
 ### Deleting it
 
@@ -283,7 +313,7 @@ The cloud answers `201`, with the home. The person who asks is its owner.
 
 - **Nobody gets a home by signing in.** For an account with none, the app offers to create one, with the phone's time zone and languages to start from.
 - **`member_id` and `role`** are those of the person who asks.
-- **`name`** is 1 to 100 characters, without control characters.
+- **`name`** is 1 to 100 characters, following the rules of a [name](#names).
 - **`time_zone`** is an IANA name. The cloud answers `400` to one it does not know.
 - **`languages`** are 1 to 10 BCP 47 tags, most preferred first: what the home's devices speak, until their own settings say otherwise ([ADR-0002](../../docs/decisions/0002-languages.md)).
 - **An account already in `homes_per_account` homes** gets `409` `home_limit_reached`.
@@ -316,7 +346,7 @@ The cloud answers `201`, with the home. The person who asks is its owner.
 **Adding a profile:** `POST /app/v1/homes/{home_id}/members`, for the owner and admins, with an `Idempotency-Key` and `{"display_name": "Bà"}`, answers `201` with the member. People with accounts come by invitation. A home with `members_per_home` people gets `409` `member_limit_reached`.
 
 **Changing a person:** `PATCH /app/v1/homes/{home_id}/members/{member_id}`, with the person's `etag` as for the account, answers with the member.
-- **`display_name`,** 1 to 100 characters without control characters, is for the owner to change on anyone, for an admin on members and profiles, and for anyone on themself.
+- **`display_name`,** 1 to 100 characters following the rules of a [name](#names), is for the owner to change on anyone, for an admin on members and profiles, and for anyone on themself.
 - **`role`,** `admin` or `member`, is for the owner to change, on another person with an account. Only handing the home over makes an owner. A role on a profile, or on the owner, gets `409`. Demoting an admin revokes the invitations they made.
 
 **Removing a person:** `DELETE /app/v1/homes/{home_id}/members/{member_id}`, which answers `204`.
@@ -430,7 +460,7 @@ The cloud answers `201` with the device, now in the home:
  "create_time": "2026-11-05T09:00:03Z", "etag": "W/\"1\""}
 ```
 
-- **`name`** is the name the device gives itself in set-up's `info`, which the device keeps in the home ([Naming a device](#naming-a-device)). Set-up lets that name hold control characters, which this API refuses: the app then sends its own name for the device's kind.
+- **`name`** is the name the device gives itself in set-up's `info`, which the device keeps in the home ([Naming a device](#naming-a-device)). Set-up lets that name break the rules of a [name](#names): the app then sends its own name for the device's kind.
 - **The cloud checks the registration** as set-up says ([The registration](../setup/README.md#the-registration)):
   - its signature, with the key it carries, a public P-256 key: a `jwk` with a private part, `d`, fails;
   - its `aud`, which is the `server` that the challenge gave;
@@ -453,7 +483,7 @@ The cloud answers `201` with the device, now in the home:
 **At set-up,** the device has the name that its registration brought. The app shows it, pre-filled, while the device connects: a person who keeps it sends nothing, so that one tap accepts it.
 
 **Renaming:** `PATCH /app/v1/homes/{home_id}/devices/{device_id}`, for the owner and admins, with `{"name": "Bi", "etag": "W/\"1\""}`, answers with the device. Its `etag` works as the account's.
-- **`name`** is 1 to 100 characters, without control characters, as a home's. Two devices of a home may share one, as two homes or two people may.
+- **`name`** is 1 to 100 characters, following the rules of a [name](#names), as a home's. Two devices of a home may share one, as two homes or two people may.
 - **A device registered without a name,** by an app of 1.4, has none until someone gives it one. The app shows its own name for the device's kind meanwhile, so that no list shows an identifier.
 
 ### Reading a home's devices
@@ -599,6 +629,7 @@ How this version meets the [requirements](../cloud/requirements.md#9-security):
 - **PRIV-4:** the person deletes the account, and with it everything that is theirs, from the app or the web. A fresh sign-in comes first, so that a phone left unlocked cannot do it. Leaving a home, or being removed from it, deletes what belongs to the person there, and deleting a home deletes all it holds.
 - **PRIV-7:** accounts are for adults. The cloud keeps no birth date and has no child accounts. What the cloud may keep for a profile is settled with the law on personal data (ai-cloud ADR-0006), before the first real users.
 - **People in a home see each other's names, and nothing else.**
+- **A name cannot change the text around it, nor hide text:** no name holds a character that breaks a line or sets the direction of text, or tags outside a flag, and every side removes the first two from each value that it shows ([Names](#names)).
 - **PROV-4:** removing a device does not erase what the device keeps. A new owner gets it after a reset.
 - **Tokens are never logged.** Neither side logs an ID token, an access token, a refresh token, an authorization code, a nonce, an invitation's code, a challenge or a registration. The cloud keeps Apple's refresh tokens encrypted.
 

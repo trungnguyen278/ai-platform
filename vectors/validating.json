@@ -403,6 +403,457 @@
       "result": "valid"
     },
     {
+      "id": "app-name-ends-isolate",
+      "comment": "A home's name that would end the isolate around it, then reverse the rest of the message: U+2069, then U+202E (ADR-0021).",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Nh\u00e0\u2069\u202ex\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-opens-isolate",
+      "comment": "A name that opens an isolate and leaves it open: U+2068.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\u2068Bi\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-isolates-start",
+      "comment": "U+2066, the first of the isolates.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\u2066Bi\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-embedding",
+      "comment": "U+202A, the first of the embeddings and overrides.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\u202aBi\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-left-to-right-mark",
+      "comment": "U+200E, which acts as a letter written left to right.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\u200e\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-right-to-left-mark",
+      "comment": "U+200F, which acts as a letter written right to left.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\u200f 2\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-arabic-letter-mark",
+      "comment": "U+061C, which acts as an Arabic letter.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\u061c\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-line-separator",
+      "comment": "U+2028, which breaks the line.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\u2028An\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-paragraph-separator",
+      "comment": "U+2029, which ends every isolate.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\u2029An\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-final-line-feed",
+      "comment": "A name that ends in a line feed: ECMA-262's $ matches at the very end only, where Python's re also matches before a final newline (ADR-0010).",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\\n\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-account-name-override",
+      "comment": "The account's name, which 1.13 left free in a change, though its text refused control characters.",
+      "protocol": "app",
+      "definition": "account_update",
+      "text": "{\"display_name\": \"Linh\u202e\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-member-name-isolate",
+      "comment": "A person's name in a home.",
+      "protocol": "app",
+      "definition": "member_update",
+      "text": "{\"display_name\": \"Linh\u2069\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-profile-name-override",
+      "comment": "A profile's name.",
+      "protocol": "app",
+      "definition": "profile_create",
+      "text": "{\"display_name\": \"\u202eMai\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-device-name-isolate",
+      "comment": "A device's new name.",
+      "protocol": "app",
+      "definition": "device_update",
+      "text": "{\"name\": \"Bi\u2066\", \"etag\": \"W/\\\"1\\\"\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-account-answer-name",
+      "comment": "The cloud gives no name that a request could not set: the account's, in its answer.",
+      "protocol": "app",
+      "definition": "account",
+      "text": "{\"id\": \"01a190f9-0000-7a1c-9b2e-4d7f6a1b2c3d\", \"display_name\": \"Linh\u200f\", \"email\": \"linh@example.com\", \"languages\": [], \"create_time\": \"2026-10-31T08:00:00Z\", \"etag\": \"W/\\\"1\\\"\", \"identities\": [{\"id\": \"01a190f9-000a-7b2d-8c3f-5e8a7b2c3d4e\", \"provider\": \"google\", \"email\": \"linh@example.com\", \"create_time\": \"2026-10-31T08:00:00Z\"}]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-member-answer-name",
+      "comment": "A person's name in a home, in the cloud's answer, which 1.13 left free.",
+      "protocol": "app",
+      "definition": "member",
+      "text": "{\"id\": \"01a1a087-8b40-78fa-a849-084724ef9500\", \"kind\": \"account\", \"display_name\": \"Anh\u2069\u202e Minh\", \"role\": \"admin\", \"current\": false, \"create_time\": \"2026-11-03T08:30:00Z\", \"etag\": \"W/\\\"2\\\"\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-invitation-inviter",
+      "comment": "An invitation's invited_by, which those invited see before they join.",
+      "protocol": "app",
+      "definition": "invitation_preview",
+      "text": "{\"home_name\": \"Nh\u00e0 c\u1ee7a Linh\", \"invited_by\": \"Linh\u2029\", \"expire_time\": \"2026-11-06T08:10:00Z\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-session-answer-label",
+      "comment": "A session's label, in the list of the person's sessions.",
+      "protocol": "app",
+      "definition": "session",
+      "text": "{\"id\": \"01a19603-e4c0-7d4f-be5b-7a1c9d4e5f6a\", \"label\": \"Pixel 8\u200f\", \"create_time\": \"2026-11-01T07:30:00Z\", \"last_use_time\": \"2026-11-01T07:31:00Z\", \"current\": true}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-invitation-answer-inviter",
+      "comment": "An invitation's invited_by, in the answer to the person who made it.",
+      "protocol": "app",
+      "definition": "invitation",
+      "text": "{\"id\": \"01a1a075-3bc0-7f24-afff-ec2f264278ac\", \"invited_by\": \"\u2067Linh\", \"create_time\": \"2026-11-03T08:10:00Z\", \"expire_time\": \"2026-11-06T08:10:00Z\", \"code\": \"_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-session-label-override",
+      "comment": "A session's label, in the exchange's form.",
+      "protocol": "app",
+      "definition": "token_exchange_request",
+      "text": "{\"grant_type\": \"urn:ietf:params:oauth:grant-type:token-exchange\", \"subject_token\": \"eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln\", \"subject_token_type\": \"urn:ietf:params:oauth:token-type:id_token\", \"client_id\": \"ai-app\", \"session_label\": \"Pixel\u202e 8\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-session-label-empty",
+      "comment": "An empty label, as a form may send a field that it leaves empty.",
+      "protocol": "app",
+      "definition": "token_exchange_request",
+      "text": "{\"grant_type\": \"urn:ietf:params:oauth:grant-type:token-exchange\", \"subject_token\": \"eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln\", \"subject_token_type\": \"urn:ietf:params:oauth:token-type:id_token\", \"client_id\": \"ai-app\", \"session_label\": \"\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-development-name-override",
+      "comment": "The development provider's form takes a name as a provider gives it: the cloud cleans it as the name that it starts an account with (README.md, Names).",
+      "protocol": "app",
+      "definition": "development_id_token_request",
+      "text": "{\"nonce\": \"2r-tHb7O8xo1FwnwZIpA8aUlvSLV_mOprWQ3d70JXq0\", \"display_name\": \"Linh\u202e\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-name-emoji",
+      "comment": "Emoji sequences, with their joiner, their variation selector and their tags, which PRECIS would refuse.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\ud83d\udc69\u200d\ud83d\udc67 \u2764\ufe0f \ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "valid"
+    },
+    {
+      "id": "app-name-right-to-left",
+      "comment": "Hebrew, and Persian with U+200C between its letters.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\u05d1\u05d9\u05ea \u062e\u0627\u0646\u0647\u200c\u06cc\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "valid"
+    },
+    {
+      "id": "app-name-beside-the-ranges",
+      "comment": "The characters just outside each range that a name refuses.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi ~\u00a0\u061b\u061d\u200d\u2010\u2027\u202f\u2065\u206a\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "valid"
+    },
+    {
+      "id": "app-name-file-separator",
+      "comment": "U+001C, which ends a paragraph, as U+2029 does (bidi class B; UAX #9, X8).",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\\u001cAn\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-group-separator",
+      "comment": "U+001D, of the bidi class B.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\\u001dAn\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-record-separator",
+      "comment": "U+001E, of the bidi class B.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\\u001eAn\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-right-to-left-embedding",
+      "comment": "U+202B.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\u202bAn\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-pop-directional-formatting",
+      "comment": "U+202C.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\u202cAn\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-left-to-right-override",
+      "comment": "U+202D.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\u202dAn\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-spaces",
+      "comment": "Spaces alone, which show nothing: RFC 8266's nicknames lose the spaces at each end, and must not then be empty.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"   \", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-zero-width-space",
+      "comment": "U+200B alone, which shows nothing.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\u200b\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-word-joiner",
+      "comment": "U+2060 alone.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\u2060\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-byte-order-mark",
+      "comment": "U+FEFF alone.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\ufeff\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-soft-hyphen",
+      "comment": "U+00AD alone.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\u00ad\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-hangul-filler",
+      "comment": "U+3164 alone, a letter that shows nothing.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\u3164\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-halfwidth-hangul-filler",
+      "comment": "U+FFA0 alone.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\uffa0\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-braille-blank",
+      "comment": "U+2800 alone, a braille pattern of no dots.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\u2800\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-blanks",
+      "comment": "Spaces and characters that show nothing, together: U+0020, U+200B and U+3000.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \" \u200b\u3000\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-selector-first",
+      "comment": "A variation selector that follows no character.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\ufe0fBi\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-selectors-repeated",
+      "comment": "Two variation selectors after one character.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\u2764\ufe0f\ufe0f\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-ideographic-selectors",
+      "comment": "Two ideographic variation selectors, past the Basic Multilingual Plane, after one character.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\u845b\udb40\udd00\udb40\udd01\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-tags-alone",
+      "comment": "Tags outside a flag: text that no one sees, and that a language model reads (Rehberger, 2024).",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Bi\udb40\udc68\udb40\udc69\udb40\udc7f\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-flag-tags-long",
+      "comment": "A flag with 8 tags: a subdivision of CLDR has at most 7 characters.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc78\udb40\udc79\udb40\udc7a\udb40\udc7f\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-flag-tags-short",
+      "comment": "A flag with 2 tags: a region of two letters alone is no subdivision (UTS #51, Annex C.1).",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\ud83c\udff4\udb40\udc75\udb40\udc73\udb40\udc7f\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-flag-unclosed",
+      "comment": "A flag whose tags no U+E007F ends.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67 Bi\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-flag-capital-tags",
+      "comment": "A flag with tags of capital letters, which no subdivision has.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\ud83c\udff4\udb40\udc47\udb40\udc42\udb40\udc45\udb40\udc4e\udb40\udc47\udb40\udc7f\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-name-hidden-beside-letters",
+      "comment": "Characters that show nothing, beside letters that show: U+200B and U+00AD.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Nh\u00e0\u200bLinh\u00adAn\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "valid"
+    },
+    {
+      "id": "app-name-flags",
+      "comment": "U+1F3F4 alone, and the flag of Wales: its 5 tags, then U+E007F.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\ud83c\udff4 \ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc77\udb40\udc6c\udb40\udc73\udb40\udc7f\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "valid"
+    },
+    {
+      "id": "app-name-ideographic-selector",
+      "comment": "One ideographic variation selector after a character, past the Basic Multilingual Plane.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"\u845b\udb40\udd00\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"]}",
+      "result": "valid"
+    },
+    {
       "id": "app-device-name-etag",
       "comment": "A device's new name with its etag, as the examples have it: from_app reads it as a home's change.",
       "protocol": "app",
