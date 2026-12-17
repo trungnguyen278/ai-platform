@@ -1,5 +1,5 @@
 {
-  "description": "String values from outside the catalogs, each with what every side shows of it (ADR-0021): each line break and separator as a space, without the other characters that $defs/name of protocols/app/schema.json refuses, and nothing when what is left shows nothing, for which a side shows what it shows for a missing value. In its catalog module, isolated or not, and wherever it shows a value alone. README.md says how to run them.",
+  "description": "String values from outside the catalogs, each with what every side shows of it (ADR-0021): each line break and separator as a space, a carriage return then a line feed as one, without the other characters that $defs/name of protocols/app/schema.json refuses, and nothing when what is left shows nothing, for which a side shows what it shows for a missing value. In its catalog module, isolated or not, and wherever it shows a value alone. README.md says how to run them.",
   "seconds": 1,
   "vectors": [
     {
@@ -22,9 +22,15 @@
     },
     {
       "id": "showing-line-breaks",
-      "comment": "The line feed, the carriage return and U+0085 are paragraph separators too, of the bidi class B, and U+2028 breaks the line: each shows as a space, as Signal shows a message's line breaks on one line.",
+      "comment": "The line feed, the carriage return and U+0085 are paragraph separators too, of the bidi class B, and U+2028 breaks the line: each line break shows as a space, as Signal shows a message's line breaks on one line. A carriage return then a line feed is one line break, one newline function by the Unicode Standard (section 5.8.1, Table 5-2).",
       "text": "Linh\r\nAn\u2028Bi\u0085Mai",
-      "shows": "Linh  An Bi Mai"
+      "shows": "Linh An Bi Mai"
+    },
+    {
+      "id": "showing-carriage-returns",
+      "comment": "A carriage return alone, a line feed alone, a carriage return then a line feed, and a line feed then a carriage return: only the third is one line break, and the fourth is two.",
+      "text": "a\rb\nc\r\nd\n\re",
+      "shows": "a b c d  e"
     },
     {
       "id": "showing-separators",

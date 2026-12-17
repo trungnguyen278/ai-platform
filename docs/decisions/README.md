@@ -27,7 +27,7 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0017](0017-update-channels.md) | Update channels: their files, the cloud's notices, and the owner's requests | Accepted; revised for the app API 1.13: its `device_answer_timeout` a limit, and any `5xx` an unknown outcome | 2026-12-02 |
 | [0018](0018-development-tooling.md) | Where the whole system's development tooling lives: ai-platform | Accepted | 2026-12-04 |
 | [0020](0020-python-messageformat.md) | MessageFormat 2 in Python: the published library, set alike on every side | Accepted; amended by 0021: a module shows a string value without the characters that no name holds | 2026-12-11 |
-| [0021](0021-values-people-write.md) | Values that people write: the characters they never hold, and how every side shows them | Accepted | 2026-12-16 |
+| [0021](0021-values-people-write.md) | Values that people write: the characters they never hold, and how every side shows them | Accepted; revised after #67's second review: CR LF one line break, and the order of the cloud's cleaning | 2026-12-16 |
 
 ## Earlier decisions, in ai-robot
 

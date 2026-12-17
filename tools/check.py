@@ -777,6 +777,9 @@ SHOWING_PREFIX = re.compile(r"\^\[([^\]]+)\]\*\[\^([^\]]+)\]")
 # The characters that break or separate text, besides those of the bidi classes B and S, which a
 # side shows as a space (ADR-0021): the form feed and the line separator.
 BREAKS = frozenset((chr(0x0C), chr(0x2028)))
+# A carriage return then a line feed, which is one line break, one newline function (the Unicode
+# Standard, 5.8.1, Table 5-2), and shows as one space.
+CR_LF = chr(0x0D) + chr(0x0A)
 
 
 class NameCharacters(NamedTuple):
@@ -808,9 +811,11 @@ def breaks(character: str) -> bool:
 
 def shown(text: str, characters: NameCharacters) -> str | None:
     """`text` as every side shows a value from outside its catalogs (ADR-0021): each character
-    that breaks or separates text as a space, without the others that a name refuses, and None
-    when what is left shows nothing, for which a side shows what it shows for a missing value."""
-    shows = "".join(" " if breaks(character) else character for character in text
+    that breaks or separates text as a space, CR LF as one, without the others that a name
+    refuses, and None when what is left shows nothing, for which a side shows what it shows for
+    a missing value."""
+    shows = "".join(" " if breaks(character) else character
+                    for character in text.replace(CR_LF, chr(0x0A))
                     if breaks(character) or not characters.refused.fullmatch(character))
     return None if all(characters.blank.fullmatch(character) for character in shows) else shows
 
