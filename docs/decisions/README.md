@@ -16,7 +16,7 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0006](0006-two-channels.md) | The cloud link in two channels: control always on, media only to talk | Accepted | 2026-10-28 |
 | [0007](0007-catalogs.md) | Catalogs: Unicode MessageFormat 2, one JSON file per language | Accepted; decisions 3 and 4 amended by 0020: Python's library as published, and isolation set by the output | 2026-10-30 |
 | [0008](0008-sign-in.md) | Signing in: the cloud's own accounts, reached with Google or Apple | Accepted; amended by 0011 | 2026-10-31 |
-| [0009](0009-people-in-a-home.md) | People in a home: what roles allow, how people join, how a home changes hands | Accepted | 2026-11-03 |
+| [0009](0009-people-in-a-home.md) | People in a home: what roles allow, how people join, how a home changes hands | Accepted; revised for the page at `/join`: it opens the app with the app's own link | 2026-11-03 |
 | [0010](0010-patterns.md) | Patterns: regular expressions that every engine reads alike | Accepted | 2026-11-03 |
 | [0011](0011-refreshing-again.md) | Refreshing again, after an answer was lost | Accepted | 2026-11-04 |
 | [0012](0012-registering-devices.md) | Registering a device into a home: the cloud's challenge, signed by the device, relayed by the app | Accepted; amended by 0013, which settles its open question on names, and by 0015: a device's own leaving | 2026-11-05 |
