@@ -1,0 +1,108 @@
+{
+  "description": "String values from outside the catalogs, each with what every side shows of it (ADR-0021): each line break and separator as a space, without the other characters that $defs/name of protocols/app/schema.json refuses, and nothing when what is left shows nothing, for which a side shows what it shows for a missing value. In its catalog module, isolated or not, and wherever it shows a value alone. README.md says how to run them.",
+  "seconds": 1,
+  "vectors": [
+    {
+      "id": "showing-isolate-ended",
+      "comment": "The case that ai-app#55's review found: U+2069 ends the isolate around the value, and U+202E then reverses the rest of the message (UAX #9, BD9 and X6a).",
+      "text": "Nh\u00e0\u2069\u202e x",
+      "shows": "Nh\u00e0 x"
+    },
+    {
+      "id": "showing-isolate-left-open",
+      "comment": "An isolate opened and left open takes the U+2069 meant for the isolate around the value, which then stays open over the rest of the message.",
+      "text": "\u2066Bi\u2068",
+      "shows": "Bi"
+    },
+    {
+      "id": "showing-paragraph-separator",
+      "comment": "U+2029 ends every isolate, and splits the message into paragraphs (X8, P1): it shows as a space.",
+      "text": "Linh\u2029An",
+      "shows": "Linh An"
+    },
+    {
+      "id": "showing-line-breaks",
+      "comment": "The line feed, the carriage return and U+0085 are paragraph separators too, of the bidi class B, and U+2028 breaks the line: each shows as a space, as Signal shows a message's line breaks on one line.",
+      "text": "Linh\r\nAn\u2028Bi\u0085Mai",
+      "shows": "Linh  An Bi Mai"
+    },
+    {
+      "id": "showing-separators",
+      "comment": "U+001C to U+001E end paragraphs too, the tab, U+000B and U+001F separate segments (bidi class S), and the form feed breaks the page: each shows as a space.",
+      "text": "a\u001cb\u001dc\u001ed\u001fe\u000bf\fg\th",
+      "shows": "a b c d e f g h"
+    },
+    {
+      "id": "showing-marks",
+      "comment": "The marks act as letters of one direction (UAX #9, section 2.6): unseen, they reorder the digits beside them.",
+      "text": "A\u200e1\u200f2\u061c3",
+      "shows": "A123"
+    },
+    {
+      "id": "showing-embeddings-and-overrides",
+      "comment": "U+202A to U+202E, each.",
+      "text": "a\u202a\u202b\u202c\u202d\u202eb",
+      "shows": "ab"
+    },
+    {
+      "id": "showing-isolates",
+      "comment": "U+2066 to U+2069, each.",
+      "text": "a\u2066\u2067\u2068\u2069b",
+      "shows": "ab"
+    },
+    {
+      "id": "showing-controls",
+      "comment": "Control characters that neither break nor separate text: U+0001, U+0008 and U+000E, beside the tab and the line breaks, and each end of U+007F to U+009F. U+0000 is in no vector: no JSON of ours holds it (ADR-0014).",
+      "text": "a\u0001\b\u000e\u007f\u0080\u009fb",
+      "shows": "ab"
+    },
+    {
+      "id": "showing-beside-the-ranges",
+      "comment": "The characters just outside each range that goes stay: U+0020, U+007E, U+00A0, U+061B, U+061D, U+200D, U+2010, U+2027, U+202F, U+2065 and U+206A.",
+      "text": " ~\u00a0\u061b\u061d\u200d\u2010\u2027\u202f\u2065\u206a",
+      "shows": " ~\u00a0\u061b\u061d\u200d\u2010\u2027\u202f\u2065\u206a"
+    },
+    {
+      "id": "showing-emoji",
+      "comment": "Emoji sequences keep their joiner, their variation selector and their tags, past the Basic Multilingual Plane, which UTF-16 writes as surrogate pairs.",
+      "text": "\ud83d\udc69\u200d\ud83d\udc67 \u2764\ufe0f \ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f",
+      "shows": "\ud83d\udc69\u200d\ud83d\udc67 \u2764\ufe0f \ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f"
+    },
+    {
+      "id": "showing-right-to-left",
+      "comment": "Letters written right to left stay, with U+200C, which Persian writes between letters: the isolate gives the value its direction.",
+      "text": "\u05d1\u05d9\u05ea \u062e\u0627\u0646\u0647\u200c\u06cc",
+      "shows": "\u05d1\u05d9\u05ea \u062e\u0627\u0646\u0647\u200c\u06cc"
+    },
+    {
+      "id": "showing-hidden-beside-letters",
+      "comment": "Characters that show nothing stay beside letters: U+200B, a zero width space, and U+00AD, which marks where a word may break.",
+      "text": "Nh\u00e0\u200bLinh\u00adAn",
+      "shows": "Nh\u00e0\u200bLinh\u00adAn"
+    },
+    {
+      "id": "showing-tags-and-selectors",
+      "comment": "A tag outside a flag and a repeated variation selector, which a name refuses, stay: they move no text around them.",
+      "text": "a\udb40\udc68\udb40\udc69\ufe0f\ufe0f",
+      "shows": "a\udb40\udc68\udb40\udc69\ufe0f\ufe0f"
+    },
+    {
+      "id": "showing-nothing-left",
+      "comment": "A value of these characters alone shows nothing: U+2028 becomes a space, and the side shows what it shows for a missing value, as matrix-js-sdk shows a member's ID.",
+      "text": "\u200f\u2028\u2069",
+      "shows": null
+    },
+    {
+      "id": "showing-blank",
+      "comment": "Spaces, and characters that show nothing, alone: U+200B, U+2060, U+FEFF, U+00AD, U+3164, U+FFA0, U+2800 and U+3000. The side shows what it shows for a missing value.",
+      "text": " \u200b\u2060\ufeff\u00ad\u3164\uffa0\u2800\u3000",
+      "shows": null
+    },
+    {
+      "id": "showing-tags-alone",
+      "comment": "Tags outside a flag, alone, spelling AI: they show nothing, and the side shows what it shows for a missing value.",
+      "text": "\udb40\udc41\udb40\udc49",
+      "shows": null
+    }
+  ]
+}

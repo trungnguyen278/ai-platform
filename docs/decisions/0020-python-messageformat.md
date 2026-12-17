@@ -3,6 +3,7 @@
 - **Status:** Accepted, 2026-12-15, by the coordinator after the review of #62: a technical decision, delegated to the assistant. Decision 1 follows the owner's answer of 2026-12-11 (Context).
 - **Date:** 2026-12-11
 - **Amends:** [ADR-0007](0007-catalogs.md)'s decisions 3 and 4 and its trade-off on Python's library: Python reads MF2 with `messageformat2` as published, which passes the working group's suite, and a gap a side needs is ours to fix first; each side sets bidi isolation by its output, and CI compares the sides' bytes.
+- **Amended by:** [ADR-0021](0021-values-people-write.md), in decision 2: before its output isolates a string value, a catalog module shows it as ADR-0021 has it, each line break a space, without the characters that no name holds.
 
 ## Context
 
