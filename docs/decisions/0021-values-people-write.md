@@ -1,7 +1,8 @@
 # 0021 — Values that people write: the characters they never hold, and how every side shows them
 
-- **Status:** Accepted, 2026-12-16, by the coordinator after the review of #67, which settled decisions 2 to 4 and 8 and the fallback of decision 3. The rest is technical, delegated to the assistant.
+- **Status:** Accepted, 2026-12-16, by the coordinator after the review of #67, which settled rules 2 to 4 of decision 1, the line breaks and the fallbacks of decisions 2 and 3, and decisions 6 and 8. The rest is technical, delegated to the assistant.
 - **Date:** 2026-12-16
+- **Revised:** 2026-12-17, after the second review of #67, for [the app API 1.14](../../protocols/app/README.md#names), which no side implemented yet: in decision 3, a carriage return then a line feed is one line break, one newline function by [the Unicode Standard](https://www.unicode.org/versions/Unicode18.0.0/core-spec/chapter-5/#G21019) (§5.8.1, Table 5-2), and shows as one space, by the coordinator's decision; in decision 2, the cloud removes the tags outside a flag, and then each selector that rule 3 refuses, one that starts the name or follows another selector, so that what is left meets `$defs/name`. The Status line now names the decisions that the coordinator settled.
 - **Amends:** [ADR-0020](0020-python-messageformat.md)'s decision 2: before its output isolates a value, a catalog module shows it as decision 3 here has it; and [ADR-0013](0013-setting-devices-up.md)'s decision 3: a device's name follows the rules of decision 1, as every name does, and the app offers its own name in place of a set-up name that breaks them.
 
 ## Context

@@ -591,6 +591,15 @@
       "result": "valid"
     },
     {
+      "id": "app-session-label-blank",
+      "comment": "A label of spaces alone, which is not empty, and shows nothing, as no name may.",
+      "protocol": "app",
+      "definition": "token_exchange_request",
+      "text": "{\"grant_type\": \"urn:ietf:params:oauth:grant-type:token-exchange\", \"subject_token\": \"eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln\", \"subject_token_type\": \"urn:ietf:params:oauth:token-type:id_token\", \"client_id\": \"ai-app\", \"session_label\": \"  \"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
       "id": "app-development-name-override",
       "comment": "The development provider's form takes a name as a provider gives it: the cloud cleans it as the name that it starts an account with (README.md, Names).",
       "protocol": "app",
