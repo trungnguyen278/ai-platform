@@ -24,11 +24,12 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0014](0014-json-every-side-can-hold.md) | JSON that every side can hold: I-JSON, no NUL, at most 64 deep | Accepted | 2026-11-12 |
 | [0015](0015-factory-reset.md) | A device's factory reset: it leaves its home, then erases itself | Accepted | 2026-11-18 |
 | [0016](0016-device-updates.md) | A device's updates: what it reports, and what the app sees | Accepted; decisions 6 and 9 amended by 0017 | 2026-12-01 |
-| [0017](0017-update-channels.md) | Update channels: their files, the cloud's notices, and the owner's requests | Accepted; revised for the app API 1.13: its `device_answer_timeout` a limit, and any `5xx` an unknown outcome | 2026-12-02 |
+| [0017](0017-update-channels.md) | Update channels: their files, the cloud's notices, and the owner's requests | Accepted; revised for the app API 1.13: its `device_answer_timeout` a limit, and any `5xx` an unknown outcome; amended by 0023: a registration again into the device's home keeps its owner's choices | 2026-12-02 |
 | [0018](0018-development-tooling.md) | Where the whole system's development tooling lives: ai-platform | Accepted | 2026-12-04 |
 | [0020](0020-python-messageformat.md) | MessageFormat 2 in Python: the published library, set alike on every side | Accepted; amended by 0021: a module shows a string value without the characters that no name holds; revised for the examples' first date: a date with a time is two placeholders | 2026-12-11 |
 | [0021](0021-values-people-write.md) | Values that people write: the characters they never hold, and how every side shows them | Accepted; revised after #67's second review: CR LF one line break, and the order of the cloud's cleaning; and for the app API 1.15: names trimmed, and a sign-in without a name never fails | 2026-12-16 |
 | [0022](0022-hostnames.md) | The house domain's names: a host for each kind of client, the join link and the app's scheme | Accepted; amends 0009: the link that the cloud gives, and the app's scheme; revised after #70's second review: a quotation, and the admin page's OAuth client | 2026-12-17 |
+| [0023](0023-a-device-that-lost-its-data.md) | A device that lost its data: its owner's choices back from the cloud, and a fallback reported | Accepted; amends 0017: a registration again into the device's home keeps its owner's choices | 2026-12-18 |
 
 ## Earlier decisions, in ai-robot
 
