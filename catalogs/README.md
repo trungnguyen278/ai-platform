@@ -19,9 +19,10 @@ How every component writes the texts that people see, in every language ([ADR-00
 - **Variables have English names**, such as `$count` and `$relation`.
 - **The English source names every variable the code passes**, in a declaration (`.input`) if its own text does not use it. Another language may then use it.
 - **A translation uses only the variables its English source names.** It may add variants (`.match`) on any of them.
-- **Numbers and dates are formatted by MF2's functions** (`:number`, `:integer`, `:datetime`…), from the runtime's CLDR data, never by hand.
+- **Numbers and dates are formatted by MF2's functions** (`:number`, `:integer`, `:date`…), from the runtime's CLDR data, never by hand.
+- **A date with a time is two placeholders,** `:date` and `:time`, which the message's own words join, as the example's "at" and "lúc" do. `:datetime` joins them by CLDR's pattern, of which ICU takes the form with "at" (`atTime`) and Babel has only the plain one: "December 18, 2026 at 4:35 PM" in JavaScript and "December 18, 2026, 4:35 PM" in Python, where each alone gives the same bytes (measured on 2026-12-18 with the versions [below](#the-examples-expected-strings)). The specification still marks the date and time functions Draft ([version 49](https://www.unicode.org/reports/tr35/tr35-79/tr35-messageFormat.html#Date_and_Time_Value_Formatting), Date and Time Value Formatting), and JavaScript's `messageformat` formats them only with its `DraftFunctions`, which a catalog module passes.
 
-[`examples/`](examples/) has an English source and its Vietnamese translation. They show plurals in English, numbers formatted in Vietnamese, a name, which isolation surrounds, and Vietnamese forms of address, which English does not need:
+[`examples/`](examples/) has an English source and its Vietnamese translation. They show plurals in English, numbers formatted in Vietnamese, a name, which isolation surrounds, a date with a time, which each language joins in its own words, and Vietnamese forms of address, which English does not need:
 
 ```
 .input {$relation :string}
@@ -62,7 +63,7 @@ As [ADR-0020](../docs/decisions/0020-python-messageformat.md) decides:
 - **Each message has strings with isolation on and off.** A left-to-right name and a right-to-left one show what isolation adds; no other example changes with it.
 - **An example and its strings change together.** The strings are made with JavaScript's `messageformat`, at the version that ai-app pins, and confirmed with Python's `messageformat2`, at ai-cloud's: if the two differ, the difference is settled first. `tools/check.py` refuses a message without strings, and strings whose message changed; it does not format.
 
-Made on 2026-12-15 with `messageformat` 4.1.0 on Node 24.19.0 (ICU 78.3), and the same with `messageformat2` 1.1.0 and Babel 2.19.0.
+Made on 2026-12-15 with `messageformat` 4.1.0 on Node 24.19.0 (ICU 78.3), and the same with `messageformat2` 1.1.0 and Babel 2.19.0; the date's on 2026-12-18, with the same versions.
 
 ## The working group's tests
 

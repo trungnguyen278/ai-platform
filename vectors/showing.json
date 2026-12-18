@@ -33,6 +33,12 @@
       "shows": "a b c d  e"
     },
     {
+      "id": "showing-carriage-return-mark-line-feed",
+      "comment": "A carriage return, U+200E, then a line feed: with a character between them, they are two line breaks, as Python's str.splitlines reads them, though the mark is then removed. A side that removed the mark first would show one space.",
+      "text": "a\r\u200e\nb",
+      "shows": "a  b"
+    },
+    {
       "id": "showing-separators",
       "comment": "U+001C to U+001E end paragraphs too, the tab, U+000B and U+001F separate segments (bidi class S), and the form feed breaks the page: each shows as a space.",
       "text": "a\u001cb\u001dc\u001ed\u001fe\u000bf\fg\th",

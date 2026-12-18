@@ -1303,20 +1303,26 @@ def expecting_problems(examples: dict[str, dict[str, str]],
 
 
 # Tests that the check of the examples' strings must accept, and refuse, for PLANTED_CATALOGS.
-PLANTED_CATALOGS = {"en": {"home.title": "{$name}'s home"}, "vi": {"home.title": "Nhà của {$name}"}}
+# Two messages in each language, so that a check of one message alone fails.
+PLANTED_CATALOGS = {
+    "en": {"home.title": "{$name}'s home", "devices.empty": "No device yet."},
+    "vi": {"home.title": "Nhà của {$name}", "devices.empty": "Chưa có thiết bị nào."},
+}
 PLANTED_TESTS = [
-    {"description": "home.title", "locale": tag, "src": catalog["home.title"],
-     "bidiIsolation": isolation, "exp": "a string"}
+    {"description": name, "locale": tag, "src": message, "bidiIsolation": isolation,
+     "exp": "a string"}
     for tag, catalog in PLANTED_CATALOGS.items()
+    for name, message in catalog.items()
     for isolation in ("default", "none")
 ]
 PLANTED_EXPECTING: tuple[tuple[list[dict[str, Any]], bool], ...] = (
     (PLANTED_TESTS, True),
     # No isolation is the suite's default.
-    ([*PLANTED_TESTS[:3], {k: v for k, v in PLANTED_TESTS[3].items() if k != "bidiIsolation"}],
+    ([*PLANTED_TESTS[:-1], {k: v for k, v in PLANTED_TESTS[-1].items() if k != "bidiIsolation"}],
      True),
     ([], False),
-    *((PLANTED_TESTS[:i] + PLANTED_TESTS[i + 1:], False) for i in range(4)),  # one is missing
+    *((PLANTED_TESTS[:i] + PLANTED_TESTS[i + 1:], False)  # one is missing
+      for i in range(len(PLANTED_TESTS))),
     *(([*PLANTED_TESTS, {**PLANTED_TESTS[0], **wrong}], False) for wrong in (
         {"description": "home.name"},  # no such message
         {"locale": "fr"},  # no such language

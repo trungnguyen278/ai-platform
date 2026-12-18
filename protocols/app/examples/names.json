@@ -1,0 +1,74 @@
+{
+  "description": "The cloud trims the names that it keeps (1.15): a person gives her account a name that ends with a space, and creates a home whose name starts with one, and each answer gives the name without it.",
+  "messages": [
+    {
+      "note": "Linh has signed in, as in sign-in.json, and has set her languages: her account's etag is W/\"2\"."
+    },
+    {
+      "from": "app",
+      "request": "PATCH /app/v1/account",
+      "message": {
+        "display_name": "Linh Nguyễn ",
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "01a190f9-0000-7a1c-9b2e-4d7f6a1b2c3d",
+        "display_name": "Linh Nguyễn",
+        "email": "linh@example.com",
+        "languages": [
+          "vi",
+          "en"
+        ],
+        "create_time": "2026-10-31T08:00:00Z",
+        "etag": "W/\"3\"",
+        "identities": [
+          {
+            "id": "01a190f9-000a-7b2d-8c3f-5e8a7b2c3d4e",
+            "provider": "google",
+            "email": "linh@example.com",
+            "create_time": "2026-10-31T08:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "note": "The space at the end met every rule of a name, so the cloud took the name, and kept it trimmed."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes",
+      "headers": {
+        "Idempotency-Key": "\"01a1a06c-1400-75e6-a77f-f2149dbe59d5\""
+      },
+      "message": {
+        "name": " Nhà Linh",
+        "time_zone": "Asia/Ho_Chi_Minh",
+        "languages": [
+          "vi",
+          "en"
+        ]
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 201,
+      "message": {
+        "id": "01a1a06c-1400-7ffd-b448-26955bb4d510",
+        "name": "Nhà Linh",
+        "time_zone": "Asia/Ho_Chi_Minh",
+        "languages": [
+          "vi",
+          "en"
+        ],
+        "member_id": "01a1a06c-1400-7375-973f-8d9c68138cc8",
+        "role": "owner",
+        "create_time": "2026-11-03T08:00:00Z",
+        "etag": "W/\"1\""
+      }
+    }
+  ]
+}
