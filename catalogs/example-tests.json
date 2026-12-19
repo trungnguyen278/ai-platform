@@ -117,17 +117,17 @@
       "description": "invitation.expires",
       "locale": "en",
       "src": "Expires on {$expiry :date length=long} at {$expiry :time}",
-      "params": [{"name": "expiry", "value": "2026-12-18T16:35:00"}],
+      "params": [{"name": "expiry", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
       "bidiIsolation": "default",
-      "exp": "Expires on December 18, 2026 at 4:35 PM"
+      "exp": "Expires on December 18, 2026 at 3:35 AM"
     },
     {
       "description": "invitation.expires",
       "locale": "en",
       "src": "Expires on {$expiry :date length=long} at {$expiry :time}",
-      "params": [{"name": "expiry", "value": "2026-12-18T16:35:00"}],
+      "params": [{"name": "expiry", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
       "bidiIsolation": "none",
-      "exp": "Expires on December 18, 2026 at 4:35 PM"
+      "exp": "Expires on December 18, 2026 at 3:35 AM"
     },
     {
       "description": "devices.count",
@@ -291,17 +291,17 @@
       "description": "invitation.expires",
       "locale": "vi",
       "src": "Hết hạn lúc {$expiry :time} ngày {$expiry :date length=long}",
-      "params": [{"name": "expiry", "value": "2026-12-18T16:35:00"}],
+      "params": [{"name": "expiry", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
       "bidiIsolation": "default",
-      "exp": "Hết hạn lúc 16:35 ngày 18 tháng 12, 2026"
+      "exp": "Hết hạn lúc 3:35 ngày 18 tháng 12, 2026"
     },
     {
       "description": "invitation.expires",
       "locale": "vi",
       "src": "Hết hạn lúc {$expiry :time} ngày {$expiry :date length=long}",
-      "params": [{"name": "expiry", "value": "2026-12-18T16:35:00"}],
+      "params": [{"name": "expiry", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
       "bidiIsolation": "none",
-      "exp": "Hết hạn lúc 16:35 ngày 18 tháng 12, 2026"
+      "exp": "Hết hạn lúc 3:35 ngày 18 tháng 12, 2026"
     }
   ]
 }

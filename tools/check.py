@@ -9,7 +9,8 @@ and each message of its tables has a definition of its own in its sender's; and 
 version still accepts the examples of the version before it. Check the test vectors, against
 the check's own reading of ADR-0014, SemVer, the choice of a release, a phase's bucket and
 what a side shows of a value (ADR-0021), and against the schemas; and the catalogs: their
-schema, their examples, each with the strings that it gives, and the copy of MF2's test suite.
+schema, their examples, whose translations hold English's messages, none setting `timeZone`,
+each with the strings that it gives, and the copy of MF2's test suite.
 
     python tools/check.py
 
@@ -1344,10 +1345,56 @@ def check_expecting() -> list[str]:
     ]
 
 
+def translating_problems(examples: dict[str, dict[str, str]]) -> list[str]:
+    """Problems with the example catalogs as a whole: English is the source, and each
+    translation holds its messages and no other, since the examples are every side's fixtures,
+    and a message that goes takes its tests with it, unseen; and no message names `timeZone`,
+    since an instant's zone is the code's, which gives it with the value (catalogs/README.md,
+    Messages)."""
+    source = examples.get("en")
+    problems = [] if source is not None else ["catalogs/examples: no en.json, the source"]
+    for tag, catalog in examples.items():
+        where = f"catalogs/examples/{tag}.json"
+        if source is not None:
+            problems += [f"{where}: {key} is not in en.json"
+                         for key in sorted(set(catalog) - set(source))]
+            problems += [f"{where}: no {key}, which en.json has"
+                         for key in sorted(set(source) - set(catalog))]
+        problems += [f"{where}: {key} sets timeZone, which the code gives"
+                     for key, message in sorted(catalog.items()) if "timeZone" in message]
+    return problems
+
+
+# Example catalogs that the check of the examples as a whole must accept, and refuse.
+PLANTED_TRANSLATING: tuple[tuple[dict[str, dict[str, str]], bool], ...] = (
+    (PLANTED_CATALOGS, True),
+    # A translation without one of English's messages, each in turn.
+    *(({**PLANTED_CATALOGS, "vi": {k: v for k, v in PLANTED_CATALOGS["vi"].items() if k != name}},
+       False) for name in PLANTED_CATALOGS["vi"]),
+    ({**PLANTED_CATALOGS, "vi": {**PLANTED_CATALOGS["vi"], "home.name": "Tên nhà"}}, False),
+    ({"vi": PLANTED_CATALOGS["vi"]}, False),  # no source
+    # A message that sets a time zone, in each language.
+    *(({**PLANTED_CATALOGS, tag: {**PLANTED_CATALOGS[tag], "devices.empty": message}}, False)
+      for tag, message in (("en", "{$time :time timeZone=|UTC|}"),
+                           ("vi", "{$time :time timeZone = $zone}"))),
+)
+
+
+def check_translating() -> list[str]:
+    """Problems with the check of the example catalogs as a whole: it must accept and refuse
+    the planted catalogs."""
+    return [
+        f"tools/check.py: {'refuses' if valid else 'accepts'} the planted example catalogs "
+        f"{catalogs}"
+        for catalogs, valid in PLANTED_TRANSLATING
+        if bool(translating_problems(catalogs)) == valid
+    ]
+
+
 def check_catalogs() -> list[str]:
-    """Problems with the catalogs: the example catalogs follow their schema and name only
-    IDs that the English source has, the strings they give are whole and in the test suite's
-    format, and every file of MF2's test suite is JSON."""
+    """Problems with the catalogs: the example catalogs follow their schema, and each
+    translation holds the English source's IDs and no other, the strings they give are whole and
+    in the test suite's format, and every file of MF2's test suite is JSON."""
     schema = json.loads((CATALOGS / "schema.json").read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(with_ecma_ends(schema))
@@ -1361,13 +1408,7 @@ def check_catalogs() -> list[str]:
             problems.append(f"catalogs/examples/{tag}.json: {error.message}")
     if validator.is_valid({"setup.code.title\n": "Set-up"}):
         problems.append("tools/check.py: accepts a message ID that ends in a newline")
-    source = examples.get("en")
-    if source is None:
-        problems.append("catalogs/examples: no en.json, the source")
-    else:
-        for tag, catalog in examples.items():
-            for key in sorted(set(catalog) - set(source)):
-                problems.append(f"catalogs/examples/{tag}.json: {key} is not in en.json")
+    problems += translating_problems(examples)
     suite = json.loads((CATALOGS / "mf2-tests" / "schemas" / "v0" / "tests.schema.json")
                        .read_text(encoding="utf-8"))
     expecting = json.loads((CATALOGS / "example-tests.json").read_text(encoding="utf-8"))
@@ -1755,6 +1796,7 @@ def check_bounds(schemas: dict[str, Any]) -> list[str]:
 def main() -> int:
     problems: list[str] = check_catalogs()
     problems += check_expecting()
+    problems += check_translating()
     problems += check_reading()
     problems += check_linking()
     problems += check_shapes()
