@@ -64,6 +64,32 @@
       "result": "valid"
     },
     {
+      "id": "cloud-hello-choices",
+      "comment": "The cloud's hello that gives a device that registered again its owner's choices back (since 3.12).",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.12\", \"session\": \"01a3e2c4-7b10-7c58-9d2e-6f1a3b5c8e40\", \"resumed\": false, \"time\": \"2026-12-19T04:00:00.170Z\", \"ping_interval\": 20, \"conversations\": true, \"events\": [], \"choices\": {\"update\": {\"channel\": \"beta\", \"automatic\": false}}}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-hello-choices-nothing",
+      "comment": "Choices without the update's.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.12\", \"session\": \"01a3e2c4-7b10-7c58-9d2e-6f1a3b5c8e40\", \"resumed\": false, \"time\": \"2026-12-19T04:00:00.170Z\", \"ping_interval\": 20, \"conversations\": true, \"events\": [], \"choices\": {}}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "cloud-hello-choices-update-nothing",
+      "comment": "The update's choices, without a channel or a switch.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.12\", \"session\": \"01a3e2c4-7b10-7c58-9d2e-6f1a3b5c8e40\", \"resumed\": false, \"time\": \"2026-12-19T04:00:00.170Z\", \"ping_interval\": 20, \"conversations\": true, \"events\": [], \"choices\": {\"update\": {}}}",
+      "result": "invalid",
+      "keyword": "anyOf"
+    },
+    {
       "id": "cloud-hello-resuming",
       "comment": "A device's hello that resumes its session, with the last number it received.",
       "protocol": "cloud",

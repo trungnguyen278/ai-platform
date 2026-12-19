@@ -1,0 +1,25 @@
+{
+  "description": "A fallback, from version 3.12 (the README's Updates, ADR-0023): a version that the device had committed stops starting, the device goes back to the version before, and reports the one that it left as rolled_back, as after a trial that failed.",
+  "messages": [
+    {"note": "The robot installed 0.8.0, which started on trial, and committed it. Weeks later, after a power loss, 0.8.0 fails to start boot after boot, and the robot goes back to its other slot, which holds 0.7.2. 0.7.2 starts and stays healthy, so the robot commits it, marks the slot of 0.8.0 bad, and records 0.8.0 as an install that failed, rolled_back."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.12",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.7.2"},
+      "time": "2026-12-19T05:00:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "failed", "error": "rolled_back"}}
+    }},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.12", "session": "01a3e2fb-1c20-7d94-8a3f-2b6c4d8e1f57",
+      "resumed": false, "time": "2026-12-19T05:00:00.170Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }},
+    {"note": "The app shows that 0.8.0 did not start, and that the robot went back to the version before. The robot does not install 0.8.0 again by itself, only a newer version. Its owner asks for it from the app, and the cloud relays the request: the robot queues the install, a retry, which takes the failure's place."},
+    {"from": "cloud", "message": {"type": "update.install", "seq": 1, "version": "0.8.0"}},
+    {"from": "device", "message": {"type": "device.changed", "seq": 1, "reply_to": 1,
+      "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "waiting", "waiting_for": "charger"}}}}
+  ]
+}
