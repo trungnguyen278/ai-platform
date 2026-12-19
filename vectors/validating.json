@@ -64,6 +64,32 @@
       "result": "valid"
     },
     {
+      "id": "cloud-hello-choices",
+      "comment": "The cloud's hello that gives a device that lost its data its owner's choices back (since 3.12).",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.12\", \"session\": \"01a28c74-e2a0-7c58-9d2e-6f1a3b5c8e40\", \"resumed\": false, \"time\": \"2026-12-19T04:00:00.170Z\", \"ping_interval\": 20, \"conversations\": true, \"events\": [], \"choices\": {\"update\": {\"channel\": \"beta\", \"automatic\": false}}}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-hello-choices-nothing",
+      "comment": "Choices without the update's.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.12\", \"session\": \"01a28c74-e2a0-7c58-9d2e-6f1a3b5c8e40\", \"resumed\": false, \"time\": \"2026-12-19T04:00:00.170Z\", \"ping_interval\": 20, \"conversations\": true, \"events\": [], \"choices\": {}}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "cloud-hello-choices-update-nothing",
+      "comment": "The update's choices, without a channel or a switch.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.12\", \"session\": \"01a28c74-e2a0-7c58-9d2e-6f1a3b5c8e40\", \"resumed\": false, \"time\": \"2026-12-19T04:00:00.170Z\", \"ping_interval\": 20, \"conversations\": true, \"events\": [], \"choices\": {\"update\": {}}}",
+      "result": "invalid",
+      "keyword": "anyOf"
+    },
+    {
       "id": "cloud-hello-resuming",
       "comment": "A device's hello that resumes its session, with the last number it received.",
       "protocol": "cloud",
@@ -166,6 +192,41 @@
       "definition": "from_device",
       "text": "{\"type\": \"device.changed\", \"seq\": 1, \"update\": {\"channel\": \"stable\", \"automatic\": true, \"available\": \"0.8.0\", \"install\": {\"version\": \"0.8.0\", \"state\": \"waiting\"}}}",
       "result": "valid"
+    },
+    {
+      "id": "cloud-device-changed-update-defaults",
+      "comment": "A device.changed whose update names the choices that the device holds only as defaults (since 3.12).",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 1, \"update\": {\"channel\": \"stable\", \"channels\": [\"stable\", \"beta\"], \"automatic\": true, \"defaults\": [\"channel\", \"automatic\"]}}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-device-changed-update-defaults-not-a-list",
+      "comment": "Defaults as one name, not a list.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 1, \"update\": {\"channel\": \"stable\", \"channels\": [\"stable\", \"beta\"], \"automatic\": true, \"defaults\": \"channel\"}}",
+      "result": "invalid",
+      "keyword": "type"
+    },
+    {
+      "id": "cloud-device-changed-update-defaults-twice",
+      "comment": "A choice named twice in defaults.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 1, \"update\": {\"channel\": \"stable\", \"channels\": [\"stable\", \"beta\"], \"automatic\": true, \"defaults\": [\"channel\", \"channel\"]}}",
+      "result": "invalid",
+      "keyword": "uniqueItems"
+    },
+    {
+      "id": "cloud-device-changed-update-defaults-not-a-code",
+      "comment": "A choice in defaults that is not a code.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 1, \"update\": {\"channel\": \"stable\", \"channels\": [\"stable\", \"beta\"], \"automatic\": true, \"defaults\": [\"channel\", 7]}}",
+      "result": "invalid",
+      "keyword": "type"
     },
     {
       "id": "cloud-device-changed-nothing",
