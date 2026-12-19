@@ -3,6 +3,7 @@
 - **Status:** Accepted, 2026-12-17, by the coordinator after the review of #70, under the owner's delegation of technical choices. The decisions are technical. What the bare domain's front page says, whom Cloudflare Access lets in, and whether the domain is ever preloaded for HSTS are the owner's.
 - **Date:** 2026-12-17
 - **Amends:** [ADR-0009](0009-people-in-a-home.md), as its revision of 2026-12-16 has it: the link that the app shares is the one that the cloud gives, on the domain's public host, and the app's own link takes the scheme of decision 4.
+- **Revised:** 2026-12-18, after the second review of #70: Context's quotation of [RFC 6265bis-22](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis-22) reads that a `Strict` cookie "will not be sent along with top-level navigations which are triggered from a cross-site document context" (§5.6.7.1), and the References' entry for the draft also names §5.6.7.1 and §8.8.2, which Context quotes. In decision 6.9, the OAuth clients also take the admin page's own web client at Google, whose redirect URI is on `admin.orbitai.io.vn`, besides the app's.
 
 ## Context
 

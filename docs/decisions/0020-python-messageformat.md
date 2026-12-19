@@ -4,6 +4,7 @@
 - **Date:** 2026-12-11
 - **Amends:** [ADR-0007](0007-catalogs.md)'s decisions 3 and 4 and its trade-off on Python's library: Python reads MF2 with `messageformat2` as published, which passes the working group's suite, and a gap a side needs is ours to fix first; each side sets bidi isolation by its output, and CI compares the sides' bytes.
 - **Amended by:** [ADR-0021](0021-values-people-write.md), in decision 2: before its output isolates a string value, a catalog module shows it as ADR-0021 has it, each line break a space, without the characters that no name holds.
+- **Revised:** 2026-12-18, for the examples' first date: the difference that the trade-offs foresee between Babel's data and Node's showed in a date with a time, which `:datetime` joins with "at" in JavaScript, where ICU takes CLDR's `atTime` pattern, and with a comma in Python, where Babel has only the plain one. So a message gives a date with a time as two placeholders, `:date` and `:time`, which its own words join, and the examples hold one ([catalogs](../../catalogs/README.md#messages)); each alone gives the same bytes on both sides.
 
 ## Context
 

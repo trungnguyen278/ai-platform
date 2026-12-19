@@ -114,6 +114,22 @@
       "exp": "\u0644\u064a\u0644\u0649's home"
     },
     {
+      "description": "invitation.expires",
+      "locale": "en",
+      "src": "Expires on {$expiry :date length=long} at {$expiry :time}",
+      "params": [{"name": "expiry", "value": "2026-12-18T16:35:00"}],
+      "bidiIsolation": "default",
+      "exp": "Expires on December 18, 2026 at 4:35 PM"
+    },
+    {
+      "description": "invitation.expires",
+      "locale": "en",
+      "src": "Expires on {$expiry :date length=long} at {$expiry :time}",
+      "params": [{"name": "expiry", "value": "2026-12-18T16:35:00"}],
+      "bidiIsolation": "none",
+      "exp": "Expires on December 18, 2026 at 4:35 PM"
+    },
+    {
       "description": "devices.count",
       "locale": "vi",
       "src": ".input {$count :number}\n{{{$count} thiết bị}}",
@@ -270,6 +286,22 @@
       "params": [{"name": "name", "value": "\u0644\u064a\u0644\u0649"}],
       "bidiIsolation": "none",
       "exp": "Nhà của \u0644\u064a\u0644\u0649"
+    },
+    {
+      "description": "invitation.expires",
+      "locale": "vi",
+      "src": "Hết hạn lúc {$expiry :time} ngày {$expiry :date length=long}",
+      "params": [{"name": "expiry", "value": "2026-12-18T16:35:00"}],
+      "bidiIsolation": "default",
+      "exp": "Hết hạn lúc 16:35 ngày 18 tháng 12, 2026"
+    },
+    {
+      "description": "invitation.expires",
+      "locale": "vi",
+      "src": "Hết hạn lúc {$expiry :time} ngày {$expiry :date length=long}",
+      "params": [{"name": "expiry", "value": "2026-12-18T16:35:00"}],
+      "bidiIsolation": "none",
+      "exp": "Hết hạn lúc 16:35 ngày 18 tháng 12, 2026"
     }
   ]
 }
