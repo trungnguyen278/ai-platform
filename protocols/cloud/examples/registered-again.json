@@ -1,0 +1,24 @@
+{
+  "description": "A device that registers again into its home after it lost its data, from version 3.12 (the README's A device that registers again, ADR-0023): the cloud gives its owner's update choices back in its hello, and the device takes them back and reports them.",
+  "messages": [
+    {"note": "The robot followed beta with its automatic updates off, as its owner had chosen, and its last update said so. Its boots kept failing, and it recreated its data partition: it lost its networks, its session and its update record, and kept its software and its identity, with its key in its TPM. Its owner set it up again, and it registered again into its home with its identifier and its key, which the cloud answered with the device, 200 (set-up's check 4). At the registration, the cloud kept the channel and the switch of the update that it holds of the device: beta, and off. Until the cloud's first hello, the robot chooses no install by itself."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.12",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.9.0-beta.2"},
+      "time": "2026-12-19T04:00:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true}
+    }},
+    {"note": "The hello reports the robot's defaults, which replace the update that the cloud holds of it, and which the app reads for now. The session is of 3.12, and the hello carries update, so the cloud gives back the choices that it kept."},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.12", "session": "01a3e2c4-7b10-7c58-9d2e-6f1a3b5c8e40",
+      "resumed": false, "time": "2026-12-19T04:00:00.170Z", "ping_interval": 20,
+      "conversations": true, "events": [],
+      "choices": {"update": {"channel": "beta", "automatic": false}}
+    }},
+    {"note": "Its owner has made no choice on the robot since it lost its data, so it takes both back before it sends anything else, and holds them as its owner's. It reports its update at once, which ends the cloud's keeping: a later hello gives no choices. Then it reads beta's file, as after any change of channel."},
+    {"from": "device", "message": {"type": "device.changed", "seq": 1,
+      "update": {"channel": "beta", "channels": ["stable", "beta"], "automatic": false}}}
+  ]
+}
