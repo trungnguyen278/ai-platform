@@ -9,7 +9,7 @@
       "conversations": false, "media": ["livekit"], "events": []
     }},
     {"from": "cloud", "message": {
-      "type": "hello", "protocol": "3.1", "session": "01a1a0c4-5b10-7c3e-8a41-2f6d90b7e215",
+      "type": "hello", "protocol": "3.1", "session": "01a1cec5-5096-7c3e-8a41-2f6d90b7e215",
       "resumed": false, "time": "2026-11-12T08:00:00.160Z", "ping_interval": 20,
       "conversations": false, "events": []
     }},
