@@ -67,7 +67,7 @@
     {"note": "The cloud still holds the older connection. It ends that one's session, closes it, and answers the new one with a new session."},
     {"from": "cloud", "message": {"type": "bye", "reason": "replaced"}},
     {"from": "cloud", "message": {
-      "type": "hello", "protocol": "3.7", "session": "01a1809e-1b2c-7d3e-8f40-5a6b7c8d9e0f",
+      "type": "hello", "protocol": "3.7", "session": "01a18098-09e0-7d3e-8f40-5a6b7c8d9e0f",
       "resumed": false, "time": "2026-10-28T03:40:10.090Z", "ping_interval": 20,
       "conversations": false, "events": []
     }}

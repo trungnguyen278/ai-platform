@@ -5,12 +5,13 @@ uniqueItems has its bounds beside it; every example has its protocol's shape (ea
 note, a message, audio, or an HTTP request and its answer), follows its schema, whose patterns
 are read as ECMA-262 reads them, and holds only JSON that every side can hold (ADR-0014); each
 protocol's README names the version of its schema's title, as the root README's table does,
-and each message of its tables has a definition of its own in its sender's; and a new minor
-version still accepts the examples of the version before it. Check the test vectors, against
-the check's own reading of ADR-0014, SemVer, the choice of a release, a phase's bucket and
-what a side shows of a value (ADR-0021), and against the schemas; and the catalogs: their
-schema, their examples, whose translations hold English's messages, none setting `timeZone`,
-each with the strings that it gives, and the copy of MF2's test suite.
+and each message of its tables has a definition of its own in its sender's; each session of the
+cloud link's examples was made when its `hello`s say; and a new minor version still accepts the
+examples of the version before it. Check the test vectors, against the check's own reading of
+ADR-0014, SemVer, the choice of a release, a phase's bucket and what a side shows of a value
+(ADR-0021), and against the schemas; and the catalogs: their schema, their examples, whose
+translations hold English's messages, none setting the `timeZone` option, each with the
+strings that it gives, and the copy of MF2's test suite.
 
     python tools/check.py
 
@@ -30,6 +31,7 @@ import unicodedata
 import warnings
 from collections import Counter
 from collections.abc import Iterator
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, NamedTuple, NoReturn
 
@@ -224,6 +226,111 @@ def check_linking() -> list[str]:
     refuse the planted examples."""
     return [f"tools/check.py: accepts the planted example {example}"
             for example in PLANTED_LINKS if not link_problems("planted", example)]
+
+
+# A session's ID is a UUID of version 7 (protocols/cloud/README.md, Conventions), which begins
+# with the instant it was made, in milliseconds of Unix time (RFC 9562, §5.7).
+UUID_V7 = re.compile(r"([0-9a-f]{8})-([0-9a-f]{4})-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
+                     re.IGNORECASE)
+
+
+def made_at(value: Any) -> datetime | None:
+    """The instant that a UUID of version 7 was made, or None for any other value."""
+    match = UUID_V7.fullmatch(value) if isinstance(value, str) else None
+    return (datetime.fromtimestamp(int(match[1] + match[2], 16) / 1000, timezone.utc)
+            if match else None)
+
+
+def sent_at(value: Any) -> datetime | None:
+    """An instant of the cloud link, in UTC, or None for any other value, which its schema
+    refuses."""
+    try:
+        sent = datetime.fromisoformat(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
+    return sent if sent is not None and sent.tzinfo is not None else None
+
+
+def session_problems(where: str, examples: dict[str, Any]) -> list[str]:
+    """Problems with the sessions of a cloud example, against the times of its `hello`s, in
+    which the sides' clocks agree: the cloud makes a new session when it answers a device's
+    `hello`, so its ID holds an instant between that `hello`'s `time` and the cloud's own; and a
+    session that a `hello` resumes, or asks to resume, was made before it. Each session's ID is
+    of version 7, which holds that instant."""
+    problems: list[str] = []
+    asked: datetime | None = None
+    for index, step in enumerate(examples.get("messages", [])):
+        message = step.get("message") if isinstance(step, dict) else None
+        if not isinstance(message, dict) or message.get("type") != "hello":
+            continue
+        entry, sent = f"{where}: messages[{index}]", sent_at(message.get("time"))
+        if step.get("from") == "device":
+            asked, resume = sent, message.get("resume")
+            if isinstance(resume, dict):
+                made = made_at(resume.get("session"))
+                problems += ([f"{entry} resumes a session whose ID is not of version 7"]
+                             if made is None else
+                             [f"{entry} resumes a session made after its time"]
+                             if sent is not None and made > sent else [])
+            continue
+        made = made_at(message.get("session"))
+        if made is None:
+            problems.append(f"{entry} gives a session whose ID is not of version 7")
+        elif sent is not None and made > sent:
+            problems.append(f"{entry} gives a session made after its time")
+        elif not message.get("resumed") and asked is not None and made < asked:
+            problems.append(f"{entry} opens a session made before the device's hello")
+    return problems
+
+
+# Cloud examples that the check of their sessions must accept, and refuse. It accepts a new
+# session made between the two `hello`s, or at the time of either, a session resumed after its
+# device's `hello`, and times that the schema refuses, which it leaves to the schema; and it
+# refuses a session made after the cloud's `hello`, a new one made before the device's, one
+# resumed after the cloud's `hello`, a device's `hello` that asks for a session made after it,
+# and IDs of version 4.
+PLANTED_SESSION = "01a28c74-e2a0-7c58-9d2e-6f1a3b5c8e40"  # made at 2026-12-19T04:00:00.160Z
+
+
+def planted_hellos(device: str, cloud: str, resumed: bool = False, asked: str | None = None,
+                   session: str = PLANTED_SESSION) -> dict[str, Any]:
+    """A planted cloud example: a device's `hello` at `device`, which asks to resume the
+    session `asked` if one is given, and the cloud's at `cloud`, which gives `session`."""
+    resume = {"resume": {"session": asked, "received": 0}} if asked else {}
+    return {"messages": [
+        {"from": "device", "message": {"type": "hello", "time": device, **resume}},
+        {"note": "The cloud answers."},
+        {"from": "cloud", "message": {"type": "hello", "session": session, "resumed": resumed,
+                                      "time": cloud}}]}
+
+
+PLANTED_SESSIONS: tuple[tuple[dict[str, Any], bool], ...] = (
+    (planted_hellos("2026-12-19T04:00:00.100Z", "2026-12-19T04:00:00.200Z"), True),
+    (planted_hellos("2026-12-19T04:00:00.160Z", "2026-12-19T04:00:00.160Z"), True),
+    (planted_hellos("2026-12-19T05:00:00.100Z", "2026-12-19T05:00:00.160Z", True,
+                    PLANTED_SESSION), True),
+    (planted_hellos("2026-12-19T04:00:00.200", "soon"), True),
+    (planted_hellos("2026-12-19T04:00:00.100Z", "2026-12-19T04:00:00.159Z"), False),
+    (planted_hellos("2026-12-19T04:00:00.161Z", "2026-12-19T04:00:00.200Z"), False),
+    (planted_hellos("2026-12-19T03:00:00.100Z", "2026-12-19T04:00:00.159Z", True,
+                    PLANTED_SESSION), False),
+    (planted_hellos("2026-12-19T04:00:00.159Z", "2026-12-19T05:00:00.160Z", True,
+                    PLANTED_SESSION), False),
+    (planted_hellos("2026-12-19T04:00:00.100Z", "2026-12-19T04:00:00.200Z",
+                    session="01a28c74-e2a0-4c58-9d2e-6f1a3b5c8e40"), False),
+    (planted_hellos("2026-12-19T05:00:00.100Z", "2026-12-19T05:00:00.160Z", True,
+                    "01a28c74-e2a0-4c58-9d2e-6f1a3b5c8e40"), False),
+)
+
+
+def check_sessioning() -> list[str]:
+    """Problems with the check of the cloud examples' sessions: it must accept and refuse the
+    planted examples."""
+    return [
+        f"tools/check.py: {'refuses' if valid else 'accepts'} the planted example {example}"
+        for example, valid in PLANTED_SESSIONS
+        if bool(session_problems("planted", example)) == valid
+    ]
 
 
 # The entries of an example's `messages`, each a form of fields that it must hold and may hold:
@@ -1345,12 +1452,19 @@ def check_expecting() -> list[str]:
     ]
 
 
+# An MF2 option `timeZone`, its name then `=`, with what MF2 allows between them: spaces, and
+# the marks and isolates that set a text's direction (MF2's grammar, `o` and `bidi`, in
+# CLDR 49). Not `timeZoneStyle`, which names the zone that the value gives (catalogs/README.md,
+# Messages).
+TIME_ZONE_OPTION = re.compile(r"\btimeZone[\s\u061c\u200e\u200f\u2066-\u2069]*=")
+
+
 def translating_problems(examples: dict[str, dict[str, str]]) -> list[str]:
     """Problems with the example catalogs as a whole: English is the source, and each
     translation holds its messages and no other, since the examples are every side's fixtures,
-    and a message that goes takes its tests with it, unseen; and no message names `timeZone`,
-    since an instant's zone is the code's, which gives it with the value (catalogs/README.md,
-    Messages)."""
+    and a message that goes takes its tests with it, unseen; and no message sets the `timeZone`
+    option, since an instant's zone is the code's, which gives it with the value
+    (catalogs/README.md, Messages)."""
     source = examples.get("en")
     problems = [] if source is not None else ["catalogs/examples: no en.json, the source"]
     for tag, catalog in examples.items():
@@ -1360,8 +1474,9 @@ def translating_problems(examples: dict[str, dict[str, str]]) -> list[str]:
                          for key in sorted(set(catalog) - set(source))]
             problems += [f"{where}: no {key}, which en.json has"
                          for key in sorted(set(source) - set(catalog))]
-        problems += [f"{where}: {key} sets timeZone, which the code gives"
-                     for key, message in sorted(catalog.items()) if "timeZone" in message]
+        problems += [f"{where}: {key} sets the timeZone option, which the code gives"
+                     for key, message in sorted(catalog.items())
+                     if TIME_ZONE_OPTION.search(message)]
     return problems
 
 
@@ -1373,10 +1488,17 @@ PLANTED_TRANSLATING: tuple[tuple[dict[str, dict[str, str]], bool], ...] = (
        False) for name in PLANTED_CATALOGS["vi"]),
     ({**PLANTED_CATALOGS, "vi": {**PLANTED_CATALOGS["vi"], "home.name": "Tên nhà"}}, False),
     ({"vi": PLANTED_CATALOGS["vi"]}, False),  # no source
-    # A message that sets a time zone, in each language.
-    *(({**PLANTED_CATALOGS, tag: {**PLANTED_CATALOGS[tag], "devices.empty": message}}, False)
-      for tag, message in (("en", "{$time :time timeZone=|UTC|}"),
-                           ("vi", "{$time :time timeZone = $zone}"))),
+    # A message that sets a time zone, in each language; and messages that name the zone that
+    # the value gives, or hold the option's name in their text.
+    *(({**PLANTED_CATALOGS, tag: {**PLANTED_CATALOGS[tag], "devices.empty": message}}, valid)
+      for tag, message, valid in (
+          ("en", "{$time :time timeZone=|UTC|}", False),
+          ("vi", "{$time :time timeZone = $zone}", False),
+          *(("en", f"{{$time :time timeZone {mark} =|UTC|}}", False) for mark in
+            "\u061c\u200e\u200f\u2066\u2067\u2068\u2069"),
+          ("en", "At {$time :time timeZoneStyle=long}", True),
+          ("vi", "Lúc {$time :time timeZoneStyle = short}", True),
+          ("en", "Set timeZone in the code.", True))),
 )
 
 
@@ -1799,6 +1921,7 @@ def main() -> int:
     problems += check_translating()
     problems += check_reading()
     problems += check_linking()
+    problems += check_sessioning()
     problems += check_shapes()
     problems += check_holding()
     problems += check_showing()
@@ -1844,6 +1967,7 @@ def main() -> int:
             problems += shapes  # its messages are read in a file of the right shape only
             problems += [] if shapes else check_examples(where, data, schema)
             problems += link_problems(where, data) if name == "app" and not shapes else []
+            problems += session_problems(where, data) if name == "cloud" and not shapes else []
         previous = previous_examples(name, major, minor)
         if previous:
             tag, old = previous

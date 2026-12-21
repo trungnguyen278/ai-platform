@@ -43,7 +43,7 @@
       "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": false}
     }},
     {"from": "cloud", "message": {
-      "type": "hello", "protocol": "3.9", "session": "01a2c22e-4f60-7b81-a2c4-5d6e7f809a1b",
+      "type": "hello", "protocol": "3.9", "session": "01a21b04-5b96-7b81-a2c4-5d6e7f809a1b",
       "resumed": false, "time": "2026-11-27T03:20:00.160Z", "ping_interval": 20,
       "conversations": true, "events": []
     }}
