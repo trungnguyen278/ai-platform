@@ -5,15 +5,19 @@ uniqueItems has its bounds beside it; every example has its protocol's shape (ea
 note, a message, audio, or an HTTP request and its answer), follows its schema, whose patterns
 are read as ECMA-262 reads them, and holds only JSON that every side can hold (ADR-0014); each
 protocol's README names the version of its schema's title, as the root README's table does,
-and each message of its tables has a definition of its own in its sender's; each session of the
-cloud link's examples was made when its `hello`s say; and a new minor version still accepts the
-examples of the version before it. Check the test vectors, against the check's own reading of
-ADR-0014, SemVer, the choice of a release, a phase's bucket and what a side shows of a value
-(ADR-0021), and against the schemas; and the catalogs: their schema, their examples, whose
-translations hold English's messages, none setting the `timeZone` option, each with the
-strings that it gives, and the copy of MF2's test suite.
+each message of its tables has a definition of its own in its sender's, and its tables of
+fields list those of the schema; each session of the cloud link's examples was made when its
+`hello`s say; and a new minor version still accepts the examples of the version before it.
+Check the test vectors, against the check's own reading of ADR-0014, SemVer, the choice of a
+release, a phase's bucket and what a side shows of a value (ADR-0021), and against the
+schemas; and the catalogs: their schema, their examples, whose translations hold English's
+messages, none setting the `timeZone` option, each with the strings that it gives, and the
+copy of MF2's test suite.
 
     python tools/check.py
+
+`python -m unittest discover tools` runs it on a planted tree (tools/test_check.py), so that
+no check is left out of `main` unseen.
 
 Needs `jsonschema` (pip install jsonschema) and, for the compatibility check, the
 repository's tags (in CI: fetch-depth 0).
@@ -32,15 +36,13 @@ import warnings
 from collections import Counter
 from collections.abc import Iterator
 from datetime import datetime, timezone
+from itertools import takewhile
 from pathlib import Path
 from typing import Any, NamedTuple, NoReturn
 
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
-PROTOCOLS = ROOT / "protocols"
-CATALOGS = ROOT / "catalogs"
-VECTORS = ROOT / "vectors"
 VERSION = re.compile(r"version (\d+)\.(\d+)")  # in each schema's title (CONTRIBUTING.md, rule 3)
 TAG = re.compile(r"^(?P<name>[a-z]+)/v(?P<major>\d+)\.(?P<minor>\d+)$")
 
@@ -1062,16 +1064,16 @@ def computed_problems(name: str, vector: dict[str, Any], readers: dict[str, Draf
     raise ValueError(f"no computed results for vectors/{name}.json")
 
 
-def check_vectors(schemas: dict[str, Any]) -> list[str]:
-    """Problems with the test vectors: their files, against vectors/schema.json and ADR-0014;
-    and each vector, which must be unique, at most MAX_VECTOR long, and get its result from
-    the check's own reader and from the protocols' schemas, and break its `keyword` alone; or,
+def check_vectors(folder: Path, schemas: dict[str, Any]) -> list[str]:
+    """Problems with the test vectors of `folder`: their files, against its schema.json and
+    ADR-0014; and each vector, which must be unique, at most MAX_VECTOR long, and get its result
+    from the check's own reader and from the protocols' schemas, and break its `keyword` alone; or,
     for versions, get it from the check's own reading of SemVer, which the `semver` of each
     protocol that versions.json names must agree with; for showing, from the check's own
     reading of what the app API's name refuses and of what shows nothing. The check of a keyword
     must answer the planted values as written, and the check of versions must refuse a `semver`
     that takes all."""
-    form = json.loads((VECTORS / "schema.json").read_text(encoding="utf-8"))
+    form = json.loads((folder / "schema.json").read_text(encoding="utf-8"))
     problems = [
         f"tools/check.py: {'refuses' if alone else 'accepts'} {value} as breaking {keyword} alone"
         for schema, value, keyword, alone in PLANTED_KEYWORDS
@@ -1085,12 +1087,12 @@ def check_vectors(schemas: dict[str, Any]) -> list[str]:
     characters = name_characters(schemas)
     if unnamed_vector_files(["planted.json", "schema.json"]) != ["planted.json"]:
         problems.append("tools/check.py: misses a file of vectors that VECTOR_FILES does not name")
-    names = sorted(path.name for path in VECTORS.glob("*.json"))
+    names = sorted(path.name for path in folder.glob("*.json"))
     problems += [f"vectors/{name}: VECTOR_FILES does not name it, so nothing checks it"
                  for name in unnamed_vector_files(names)]
     for name in VECTOR_FILES:
         where = f"vectors/{name}.json"
-        text = (VECTORS / f"{name}.json").read_text(encoding="utf-8")
+        text = (folder / f"{name}.json").read_text(encoding="utf-8")
         found = [f"{where}: {problem} (ADR-0014)" for problem in held(text)]
         if not found:
             validator = Draft202012Validator(with_ecma_ends({**form, "$ref": f"#/$defs/{name}"}))
@@ -1154,63 +1156,157 @@ def check_vectors(schemas: dict[str, Any]) -> list[str]:
     return problems
 
 
-# The tables of a protocol's README that list its messages: a column of their types, and one
-# of who sends them.
+# The tables of a protocol's README that list its messages: a column of their types, one of who
+# sends them, and maybe `Fields`, whose cells name each field in backticks. A table headed
+# `Field` lists the fields of one definition, which the text right before it names as
+# `$defs/<name>`, a row for each or for a few.
 TYPE_COLUMNS = ("Type", "Message")
-DEFINITION = re.compile(r"\$defs/(from_\w+)")
+DEFINITION = re.compile(r"\$defs/(\w+)")
+FIELD = re.compile(r"`([a-z][a-z0-9_]*)`")
 
 
-def dispatches(schema: dict[str, Any], definition: str, kind: str) -> bool:
-    """Whether `definition` of `schema` sends a message of type `kind` on to a definition of
-    its own: an entry of its `allOf` whose `if` takes the bare `{"type": kind}`, and whose
-    `then` is a definition of the schema."""
-    definitions = schema.get("$defs", {})
-    for entry in definitions.get(definition, {}).get("allOf", []):
-        condition, then = entry.get("if"), entry.get("then")
-        if (isinstance(condition, dict) and isinstance(then, dict)
-                and then.get("$ref", "").removeprefix("#/$defs/") in definitions
-                and Draft202012Validator({"$defs": definitions, **condition})
-                .is_valid({"type": kind})):
-            return True
-    return False
+class Table(NamedTuple):
+    """A table of a README: the definitions that its section names up to its header, the text
+    right before it, and the cells of its header and of its rows."""
+    named: frozenset[str]
+    lead: str
+    header: list[str]
+    rows: list[list[str]]
 
 
-def undispatched(readme: str, schema: dict[str, Any]) -> tuple[list[str], int]:
-    """Problems with the messages that the tables of a protocol's README list, against its
-    schema, and how many it lists. Each sender's definition, which the table's section names as
-    `$defs/from_<sender>…`, or else `from_<sender>`, must dispatch each message to one of its
-    own. `both` stands for each other sender of its table."""
-    problems: list[str] = []
-    listed = 0
+def tables(readme: str) -> Iterator[Table]:
+    """The tables of a README."""
     lines = readme.splitlines()
     named: set[str] = set()
+    lead = ""
     for index, line in enumerate(lines):
         if line.startswith("#"):
             named = set()
         named.update(DEFINITION.findall(line))
-        header = [cell.strip() for cell in line.strip("| ").split("|")]
+        if not line.startswith("|"):
+            lead = line or lead
+        elif index == 0 or not lines[index - 1].startswith("|"):
+            header, _, *rows = [
+                [cell.strip() for cell in row.strip()[1:].removesuffix("|").split("|")]
+                for row in takewhile(lambda row: row.startswith("|"), lines[index:])]
+            yield Table(frozenset(named), lead, header, rows)
+
+
+def dispatched(schema: dict[str, Any], definition: str, kind: str) -> str | None:
+    """The definition of its own to which `definition` of `schema` sends a message of type
+    `kind`, or None: the `then` of an entry of its `allOf` whose `if` takes the bare
+    `{"type": kind}`."""
+    definitions = schema.get("$defs", {})
+    for entry in definitions.get(definition, {}).get("allOf", []):
+        condition, then = entry.get("if"), entry.get("then")
+        if (isinstance(condition, dict) and isinstance(then, dict)
+                and (own := then.get("$ref", "").removeprefix("#/$defs/")) in definitions
+                and Draft202012Validator({"$defs": definitions, **condition})
+                .is_valid({"type": kind})):
+            return own
+    return None
+
+
+def misfielded(listed: list[str], definition: str, schema: dict[str, Any]) -> list[str]:
+    """Problems with the fields that a README lists for `definition` of `schema`, which must be
+    its own `properties`, each once. The fields of every message, such as `seq`, are the
+    envelope's, and those in an entry of its `allOf` only bound its own."""
+    own = schema["$defs"][definition].get("properties", {}).keys()
+    return ([f"no `{field}`, which $defs/{definition} holds" for field in sorted(own - set(listed))]
+            + [f"`{field}`, which $defs/{definition} does not hold"
+               for field in sorted(set(listed) - own)]
+            + [f"`{field}` of $defs/{definition} twice"
+               for field, times in sorted(Counter(listed).items()) if times > 1])
+
+
+class Listed(NamedTuple):
+    """A message that a README lists: its sender, the definition that this sender's messages are
+    of, its type, and its cell of the column `Fields`, or None without one."""
+    sender: str
+    definition: str
+    kind: str
+    fields: str | None
+
+
+def listed_messages(readme: str) -> list[Listed]:
+    """The messages that the tables of a protocol's README list, once for each sender, whose
+    definition the table's section names as `$defs/from_<sender>…`, or else is `from_<sender>`.
+    `both` stands for each other sender of its table."""
+    found = []
+    for table in tables(readme):
+        header = table.header
         columns = [header.index(column) for column in TYPE_COLUMNS if column in header]
-        if not line.startswith("|") or "From" not in header or not columns:
+        if "From" not in header or not columns:
             continue
-        rows = []
-        for row in lines[index + 2:]:
-            if not row.startswith("|"):
-                break
-            rows.append([cell.strip() for cell in row.strip("| ").split("|")])
         sent = [[sender.strip().lower() for sender in row[header.index("From")].split(",")]
-                for row in rows]
+                for row in table.rows]
         others = sorted({sender for senders in sent for sender in senders} - {"both"})
-        for row, senders in zip(rows, sent, strict=True):
+        for row, senders in zip(table.rows, sent, strict=True):
+            fields = row[header.index("Fields")] if "Fields" in header else None
             for sender in others if "both" in senders else senders:
-                found = sorted(name for name in named
-                               if name == f"from_{sender}" or name.startswith(f"from_{sender}_"))
-                definition = found[0] if len(found) == 1 else f"from_{sender}"
-                for kind in re.findall(r"`([^`]+)`", row[columns[0]]):
-                    listed += 1
-                    if not dispatches(schema, definition, kind):
-                        problems.append(f"`{kind}`, from {sender}, has no definition of its own "
-                                        f"in {definition}")
-    return problems, listed
+                named = [name for name in table.named
+                         if name == f"from_{sender}" or name.startswith(f"from_{sender}_")]
+                definition = named[0] if len(named) == 1 else f"from_{sender}"
+                found += [Listed(sender, definition, kind, fields)
+                          for kind in re.findall(r"`([^`]+)`", row[columns[0]])]
+    return found
+
+
+def undispatched(readme: str, schema: dict[str, Any]) -> list[str]:
+    """Problems with the messages that a protocol's README lists, against its schema: their
+    sender's definition must dispatch each to one of its own, whose fields a `Fields` cell must
+    name; a message whose cell is empty, such as set-up's `finish`, may do without one."""
+    problems = []
+    for sender, definition, kind, fields in listed_messages(readme):
+        own = dispatched(schema, definition, kind)
+        if own is None and fields != "":
+            problems.append(f"`{kind}`, from {sender}, has no definition of its own "
+                            f"in {definition}")
+        elif own is not None and fields is not None:
+            problems += [f"`{kind}`, from {sender}, lists {problem}"
+                         for problem in misfielded(FIELD.findall(fields), own, schema)]
+    return problems
+
+
+def kinds(node: Any) -> set[str]:
+    """The types of message that a schema names, where it gives the values of a `type`."""
+    if isinstance(node, list):
+        return set().union(*map(kinds, node))
+    if not isinstance(node, dict):
+        return set()
+    properties = node.get("properties")
+    kind = properties.get("type") if isinstance(properties, dict) else None
+    own = [kind.get("const"), *kind.get("enum", [])] if isinstance(kind, dict) else []
+    return set().union({name for name in own if isinstance(name, str)},
+                       *map(kinds, node.values()))
+
+
+def unlisted(readme: str, schema: dict[str, Any]) -> list[str]:
+    """Problems with the messages that a protocol's schema dispatches from a sender: its README
+    must list each."""
+    listed = {(message.definition, message.kind) for message in listed_messages(readme)}
+    return [f"no table lists `{kind}`, which $defs/{definition} dispatches"
+            for definition in sorted(schema.get("$defs", {})) if definition.startswith("from_")
+            for kind in sorted(kinds(schema))
+            if (definition, kind) not in listed and dispatched(schema, definition, kind)]
+
+
+def unmatched(readme: str, schema: dict[str, Any]) -> list[str]:
+    """Problems with the tables of fields of a protocol's README, against its schema: the text
+    right before each must name one definition, whose fields its rows must list."""
+    problems = []
+    for table in tables(readme):
+        if table.header[0] != "Field":
+            continue
+        named = DEFINITION.findall(table.lead)
+        if len(named) != 1 or named[0] not in schema.get("$defs", {}):
+            problems.append("the text before a table of fields names no one definition of the "
+                            f"schema, as `$defs/<name>`: {table.lead!r}")
+            continue
+        listed = [field for row in table.rows for field in FIELD.findall(row[0])]
+        problems += [f"its table lists {problem}"
+                     for problem in misfielded(listed, named[0], schema)]
+    return problems
 
 
 # A schema, and READMEs that the check of their tables must accept (True) and refuse (False)
@@ -1219,29 +1315,84 @@ PLANTED_SCHEMA: dict[str, Any] = {"$defs": {
     "is_a": {"type": "object", "required": ["type"], "properties": {"type": {"const": "a"}}},
     "is_b": {"type": "object", "required": ["type"], "properties": {"type": {"const": "b"}}},
     "a": {"type": "object"},
+    "f": {"type": "object", "allOf": [{"properties": {"seq": {}}}],
+          "properties": {"g": {}, "h": {}}},
+    "is_f": {"type": "object", "required": ["type"], "properties": {"type": {"const": "f"}}},
+    "from_v": {"allOf": [{"if": {"$ref": "#/$defs/is_f"}, "then": {"$ref": "#/$defs/f"}}]},
     "from_x": {"allOf": [{"if": {"$ref": "#/$defs/is_a"}, "then": {"$ref": "#/$defs/a"}}]},
     "from_y": {"allOf": [{"if": {"$ref": "#/$defs/is_a"}, "then": {"$ref": "#/$defs/a"}},
                          {"if": {"$ref": "#/$defs/is_b"}, "then": {"$ref": "#/$defs/a"}}]},
     "from_w": {"allOf": [{"if": {"$ref": "#/$defs/is_a"}, "then": {"type": "object"}}]},
     "from_y_in_room": {"allOf": [{"if": {"$ref": "#/$defs/is_b"}, "then": {"$ref": "#/$defs/a"}}]},
+    "from_y_in_hall": {"allOf": [{"if": {"$ref": "#/$defs/is_b"}, "then": {"$ref": "#/$defs/a"}}]},
 }}
 TABLE = "## Messages\n\n| Type | From | Purpose |\n|---|---|---|\n"
+FIELDS = "## Session\n\n| From | Message | Fields |\n|---|---|---|\n"
 ROOM = "## The room\n\nAgainst `$defs/from_y_in_room`.\n\n" + TABLE.removeprefix("## Messages\n\n")
 PLANTED_TABLES: tuple[tuple[str, bool], ...] = (
     (TABLE + "| `a` | x | A |\n| `a` | y | A |\n", True),
     (TABLE + "| `a` | both | A |\n| `a` | x | A |\n| `a` | y | A |\n\nText.\n", True),
     (TABLE + "| `a` | X, Y | A |\n", True),
-    ("## Session\n\n| From | Message | Fields |\n|---|---|---|\n| X | `a` | f |\n", True),
+    (FIELDS + "| X | `a` | f |\n", True),
+    (FIELDS + "| V | `f` | `g`: its first, `\"2.1\"`; `h` |\n", True),
+    (FIELDS + "| X | `c` | |\n", True),  # it has no field, nor a definition
     (ROOM + "| `b` | y | B |\n", True),
     (ROOM + "| `b` | y | B |\n\n" + TABLE + "| `a` | y | A |\n", True),
     (TABLE + "| `b` | y | B |\n", True),
+    ("And `$defs/from_y_in_hall`.\n\n" + ROOM.removeprefix("## The room\n\n") + "| `a` | y | A |\n",
+     True),  # it names two of y's, so that from_y holds its table
     (TABLE + "| `b` | x | B |\n", False),  # from_x has no `b`
     (TABLE + "| `a` | w | A |\n", False),  # its `then` is no definition
     (TABLE + "| `a`, `b` | x | A, B |\n", False),
     (TABLE + "| `b` | both | B |\n| `a` | x | A |\n| `a` | y | A |\n", False),
     (TABLE + "| `a` | z | A |\n", False),  # no from_z
     (ROOM + "| `a` | y | A |\n", False),  # from_y_in_room has no `a`
-    ("## Session\n\n| From | Message | Fields |\n|---|---|---|\n| X | `c` | f |\n", False),
+    (FIELDS + "| X | `c` | f |\n", False),
+    (FIELDS + "| V | `f` | `g` |\n", False),  # no `h`
+    (FIELDS + "| V | `f` | |\n", False),
+    (FIELDS + "| V | `f` | `g`; `h`; `i` |\n", False),
+    (FIELDS + "| V | `f` | `g`; `h`; `g` |\n", False),
+    (FIELDS + "| X | `a` | `g` |\n", False),
+    (FIELDS + "| V, X | `f` | `g`; `h` |\n", False),  # from_x has no `f`
+)
+# READMEs, with what the check must find that their tables leave out of PLANTED_KINDS.
+PLANTED_KINDS: dict[str, Any] = {"$defs": {
+    "a": {"type": "object"},
+    "of_x": {"allOf": [
+        {"if": {"type": "object", "required": ["type"], "properties": {"type": {"const": "c"}}},
+         "then": {"$ref": "#/$defs/a"}}]},
+    "message": {"type": "object", "properties": {"type": {"enum": ["a", "b", "c"]}}},
+    "from_x": {"$ref": "#/$defs/message", "allOf": [
+        {"if": {"type": "object", "required": ["type"], "properties": {"type": {"const": kind}}},
+         "then": {"$ref": "#/$defs/a"}} for kind in ("a", "b")]},
+    "from_y_in_room": {"allOf": [
+        {"if": {"type": "object", "required": ["type"], "properties": {"type": {"enum": ["d"]}}},
+         "then": {"$ref": "#/$defs/a"}}]},
+}}
+NO_A, NO_B = (f"no table lists `{kind}`, which $defs/from_x dispatches" for kind in "ab")
+NO_D = "no table lists `d`, which $defs/from_y_in_room dispatches"
+PLANTED_LISTS: tuple[tuple[str, list[str]], ...] = (
+    (TABLE + "| `a`, `b` | x | A |\n\n" + ROOM + "| `d` | y | D |\n", []),
+    (TABLE + "| `a` | x | A |\n\n" + ROOM + "| `d` | y | D |\n", [NO_B]),
+    (TABLE + "| `a` | y | A |\n| `b` | x | B |\n\n" + ROOM + "| `d` | y | D |\n", [NO_A]),
+    (TABLE + "| `a`, `b` | x | A |\n| `d` | y | D |\n", [NO_D]),  # not from_y_in_room's
+    ("`a`, `b` and `d`, in no table.\n", [NO_A, NO_B, NO_D]),
+)
+# READMEs whose tables of fields the check must accept, and refuse, against PLANTED_SCHEMA.
+OF_F = "Its fields (`$defs/f`):\n\n| Field | Meaning |\n|---|---|\n"
+PLANTED_FIELDS: tuple[tuple[str, bool], ...] = (
+    (OF_F + "| `g` | G, not `i` |\n| `h` | H |\n", True),
+    (OF_F + "| `g`, `h` | Both |\n\nText.\n\n| `i` | Of no field |\n|---|---|\n| `i` | I |\n",
+     True),
+    (OF_F + "| `g`, `h` | Both |\n\n" + OF_F + "| `g` | G |\n", False),  # each table is read
+    (OF_F + "| `g` | G |\n", False),  # no `h`
+    (OF_F + "| `g` | G |\n| `h` | H |\n| `i` | I |\n", False),
+    (OF_F + "| `g` | G |\n| `h` | H |\n| `seq` | The envelope's |\n", False),
+    (OF_F + "| `g`, `h` | Both |\n| `h` | H |\n", False),
+    (OF_F + "| g | G |\n| `h` | H |\n", False),
+    (OF_F.replace("$defs/f", "$defs/b") + "| `g`, `h` | Both |\n", False),  # no such definition
+    (OF_F.replace("$defs/f", "$defs/f` or `$defs/a") + "| `g`, `h` | Both |\n", False),
+    (OF_F.replace(":\n", ":\n\nText.\n") + "| `g`, `h` | Both |\n", False),  # not right before
 )
 
 
@@ -1251,7 +1402,27 @@ def check_dispatch() -> list[str]:
     return [
         f"tools/check.py: {'refuses' if valid else 'accepts'} the planted README {readme!r}"
         for readme, valid in PLANTED_TABLES
-        if bool(undispatched(readme, PLANTED_SCHEMA)[0]) == valid
+        if bool(undispatched(readme, PLANTED_SCHEMA)) == valid
+    ]
+
+
+def check_unlisted() -> list[str]:
+    """Problems with the check of what a README leaves out of its tables: it must find each
+    planted message that they do not list, and no other."""
+    return [
+        f"tools/check.py: finds {found} unlisted in the planted README {readme!r}"
+        for readme, missing in PLANTED_LISTS
+        if (found := unlisted(readme, PLANTED_KINDS)) != missing
+    ]
+
+
+def check_matching() -> list[str]:
+    """Problems with the check of a README's tables of fields: it must accept and refuse the
+    planted READMEs."""
+    return [
+        f"tools/check.py: {'refuses' if valid else 'accepts'} the planted README {readme!r}"
+        for readme, valid in PLANTED_FIELDS
+        if bool(unmatched(readme, PLANTED_SCHEMA)) == valid
     ]
 
 
@@ -1359,25 +1530,26 @@ def check_listing() -> list[str]:
     ]
 
 
-def git(*args: str) -> str:
-    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True,
+def git(root: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
                           encoding="utf-8", check=True).stdout
 
 
-def previous_examples(name: str, major: int, minor: int) -> tuple[str, dict[str, Any]] | None:
-    """The examples of the newest tagged version of `name` with the same major and a lower
-    minor, by file name; None if there is none."""
+def previous_examples(root: Path, name: str, major: int,
+                      minor: int) -> tuple[str, dict[str, Any]] | None:
+    """The examples of the newest tagged version of `name`, in the repository at `root`, with
+    the same major and a lower minor, by file name; None if there is none."""
     older = []
-    for tag in git("tag", "--list", f"{name}/v*").split():
+    for tag in git(root, "tag", "--list", f"{name}/v*").split():
         match = TAG.match(tag)
         if match and int(match["major"]) == major and int(match["minor"]) < minor:
             older.append((int(match["minor"]), tag))
     if not older:
         return None
     tag = max(older)[1]
-    files = git("ls-tree", "--name-only", f"{tag}:protocols/{name}/examples").split()
+    files = git(root, "ls-tree", "--name-only", f"{tag}:protocols/{name}/examples").split()
     return tag, {
-        file: json.loads(git("show", f"{tag}:protocols/{name}/examples/{file}"))
+        file: json.loads(git(root, "show", f"{tag}:protocols/{name}/examples/{file}"))
         for file in files
         if file.endswith(".json")
     }
@@ -1513,16 +1685,16 @@ def check_translating() -> list[str]:
     ]
 
 
-def check_catalogs() -> list[str]:
-    """Problems with the catalogs: the example catalogs follow their schema, and each
+def check_catalogs(folder: Path) -> list[str]:
+    """Problems with the catalogs of `folder`: the example catalogs follow their schema, and each
     translation holds the English source's IDs and no other, the strings they give are whole and
     in the test suite's format, and every file of MF2's test suite is JSON."""
-    schema = json.loads((CATALOGS / "schema.json").read_text(encoding="utf-8"))
+    schema = json.loads((folder / "schema.json").read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(with_ecma_ends(schema))
     examples = {
         path.stem: json.loads(path.read_text(encoding="utf-8"))
-        for path in sorted((CATALOGS / "examples").glob("*.json"))
+        for path in sorted((folder / "examples").glob("*.json"))
     }
     problems = []
     for tag, catalog in examples.items():
@@ -1531,21 +1703,21 @@ def check_catalogs() -> list[str]:
     if validator.is_valid({"setup.code.title\n": "Set-up"}):
         problems.append("tools/check.py: accepts a message ID that ends in a newline")
     problems += translating_problems(examples)
-    suite = json.loads((CATALOGS / "mf2-tests" / "schemas" / "v0" / "tests.schema.json")
+    suite = json.loads((folder / "mf2-tests" / "schemas" / "v0" / "tests.schema.json")
                        .read_text(encoding="utf-8"))
-    expecting = json.loads((CATALOGS / "example-tests.json").read_text(encoding="utf-8"))
+    expecting = json.loads((folder / "example-tests.json").read_text(encoding="utf-8"))
     wrong = [error.message for error in
              Draft202012Validator(with_ecma_ends(suite)).iter_errors(expecting)]
     if not wrong:  # its tests are read in a file of the suite's format only
         defaults = expecting.get("defaultTestProperties", {})
         wrong = expecting_problems(examples, [{**defaults, **test} for test in expecting["tests"]])
     problems += [f"catalogs/example-tests.json: {problem}" for problem in wrong]
-    tests = sorted((CATALOGS / "mf2-tests" / "tests").rglob("*.json"))
+    tests = sorted((folder / "mf2-tests" / "tests").rglob("*.json"))
     for path in tests:
         try:
             json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as error:
-            problems.append(f"{path.relative_to(ROOT).as_posix()}: {error}")
+            problems.append(f"catalogs/{path.relative_to(folder).as_posix()}: {error}")
     if not tests:
         problems.append("catalogs/mf2-tests: no tests")
     print(f"catalogs: {len(examples)} examples, {len(tests)} files of MF2's tests")
@@ -1915,8 +2087,10 @@ def check_bounds(schemas: dict[str, Any]) -> list[str]:
     return problems
 
 
-def main() -> int:
-    problems: list[str] = check_catalogs()
+def main(root: Path = ROOT) -> int:
+    """Check the repository at `root`: 1 if it has problems, which this prints, else 0. Each
+    check that runs here has its case in tools/test_check.py."""
+    problems: list[str] = check_catalogs(root / "catalogs")
     problems += check_expecting()
     problems += check_translating()
     problems += check_reading()
@@ -1928,18 +2102,20 @@ def main() -> int:
     problems += check_naming()
     problems += check_listing()
     problems += check_dispatch()
+    problems += check_unlisted()
+    problems += check_matching()
     schemas = {
-        path.relative_to(ROOT).as_posix(): json.loads(path.read_text(encoding="utf-8"))
-        for path in [*sorted(PROTOCOLS.glob("*/schema.json")), CATALOGS / "schema.json",
-                     VECTORS / "schema.json"]
+        path.relative_to(root).as_posix(): json.loads(path.read_text(encoding="utf-8"))
+        for path in [*sorted(root.glob("protocols/*/schema.json")), root / "catalogs/schema.json",
+                     root / "vectors/schema.json"]
     }
     Draft202012Validator.check_schema(schemas["vectors/schema.json"])
     problems += check_patterns(schemas)
     problems += check_types(schemas)
     problems += check_bounds(schemas)
-    problems += check_vectors(schemas)
+    problems += check_vectors(root / "vectors", schemas)
     versions: dict[str, str] = {}
-    for folder in sorted(path for path in PROTOCOLS.iterdir() if path.is_dir()):
+    for folder in sorted(path for path in (root / "protocols").iterdir() if path.is_dir()):
         name = folder.name
         schema = json.loads((folder / "schema.json").read_text(encoding="utf-8"))
         Draft202012Validator.check_schema(schema)
@@ -1952,8 +2128,8 @@ def main() -> int:
         readme = (folder / "README.md").read_text(encoding="utf-8")
         problems += [f"{name}/README.md: {problem}" for problem in
                      named_versions(readme, major, minor)]
-        missing, listed = undispatched(readme, schema)
-        problems += [f"{name}/README.md: {problem}" for problem in missing]
+        for of_tables in (undispatched, unlisted, unmatched):
+            problems += [f"{name}/README.md: {problem}" for problem in of_tables(readme, schema)]
         examples = sorted((folder / "examples").glob("*.json"))
         if not examples:
             problems.append(f"{name}: no examples")
@@ -1968,15 +2144,16 @@ def main() -> int:
             problems += [] if shapes else check_examples(where, data, schema)
             problems += link_problems(where, data) if name == "app" and not shapes else []
             problems += session_problems(where, data) if name == "cloud" and not shapes else []
-        previous = previous_examples(name, major, minor)
+        previous = previous_examples(root, name, major, minor)
         if previous:
             tag, old = previous
             for file, data in old.items():
                 problems += check_examples(f"{tag} {file}, against {major}.{minor}", data, schema)
-        print(f"{name} {major}.{minor}: {listed} messages in its tables, {len(examples)} examples"
+        print(f"{name} {major}.{minor}: {len(listed_messages(readme))} messages in its tables, "
+              f"{len(examples)} examples"
               + (f", and those of {previous[0]}" if previous else ""))
     problems += [f"README.md: {problem}" for problem in
-                 listed_versions((ROOT / "README.md").read_text(encoding="utf-8"), versions)]
+                 listed_versions((root / "README.md").read_text(encoding="utf-8"), versions)]
     for problem in problems:
         print("PROBLEM:", problem)
     return 1 if problems else 0

@@ -50,12 +50,14 @@ A device reads its channel's file every `check_period`, and at once when the clo
     "size": 712507392, "sha256": "…", "notes": "https://github.com/trungnguyen278/ai-robot/releases/tag/v0.6.3"}]}
 ```
 
+The file's fields (`$defs/channel_file`):
+
 | Field | Meaning |
 |---|---|
 | `channel` | The channel that the file is, such as `stable` or `beta` |
 | `releases` | Its releases, in any order, up to 128 |
 
-A release:
+A release's (`$defs/release`):
 
 | Field | Meaning |
 |---|---|
@@ -132,7 +134,7 @@ It cannot make a device install a bundle that is unsigned, for another device, o
 
 ## Changing channel
 
-The owner moves a device to another channel on the device or from the app ([the cloud link](../cloud/README.md#update-requests)). The device reads the new channel's file at once and chooses from it as above, so it never downgrades (SEC-11): from `beta` back to `stable`, it keeps its beta version until `stable` offers one above it, as a managed Chromebook moved to a more stable channel "will update when your new, more stable software version matches the version that's already installed" ([Chromebook Help](https://support.google.com/chromebook/answer/1086915), read 2026-12-02), and as Home Assistant's and Sonos's betas leave ([ADR-0016](../../docs/decisions/0016-device-updates.md), decision 9).
+The owner moves a device to another channel on the device or from the app ([the cloud link](../cloud/README.md#update-requests)). The device reads the new channel's file at once and chooses from it as above, so it never downgrades (SEC-11): from `beta` back to `stable`, it keeps its beta version until `stable` offers one above it, as a managed Chromebook moved to a more stable channel "will update when your new, more stable software version matches the version that's already installed" ([Chromebook Help](https://support.google.com/chromebook/answer/1086915), read 2026-12-22; on any other Chromebook, the switch itself "will delete everything from your Chromebook"), and as Home Assistant's and Sonos's betas leave ([ADR-0016](../../docs/decisions/0016-device-updates.md), decision 9).
 
 ## Versions
 

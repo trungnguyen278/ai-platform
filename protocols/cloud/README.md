@@ -20,7 +20,7 @@ Version **3.12**:
 - [`schema.json`](schema.json) defines every message, in JSON Schema 2020-12, and [`examples/`](examples/) holds whole exchanges.
 
 **Version notes:**
-- **3.12** gives a device that lost its data its owner's update choices back. Each report of `update` names in `defaults` the choices that the device holds only as its defaults, and the cloud keeps, for each choice, what the device last reported without naming it, which its `hello` gives back, in `choices`, to a device whose `hello` names it ([A device that lost its data](#a-device-that-lost-its-data), [ADR-0023](../../docs/decisions/0023-a-device-that-lost-its-data.md)). Until it has read a cloud's `hello`, or a time that its own configuration sets has passed, a device that holds a default chooses no install by itself. A report of a session below 3.12 names nothing, so each of its choices is the owner's, as in 3.11. `rolled_back` also reports a fallback: a version that stopped starting after the device had committed it ([Updates](#updates)). A device of 3.11 gets no `choices`, a cloud of 3.11 keeps none and ends a device's wait with its `hello`, and a cloud or an app of before shows a fallback as a failure, as it shows any `rolled_back`.
+- **3.12** gives a device that lost its data its owner's update choices back. Each report of `update` names in `defaults` the choices that the device holds only as its defaults, and the cloud keeps, for each choice, what the device last reported without naming it, which its `hello` gives back, in `choices`, to a device whose `hello` names it ([A device that lost its data](#a-device-that-lost-its-data), [ADR-0023](../../docs/decisions/0023-a-device-that-lost-its-data.md)). Until it has read a cloud's `hello`, or a time that its own configuration sets has passed, a device that holds a default chooses no install by itself. A report of a session below 3.12 names nothing, so each of its choices is the owner's, as in 3.11, but for a device's `hello` of 3.12, which comes before the session's version is agreed. `rolled_back` also reports a fallback: a version that stopped starting after the device had committed it ([Updates](#updates)). A device of 3.11 gets no `choices`, a cloud of 3.11 keeps none and ends a device's wait with its `hello`, and a cloud or an app of before shows a fallback as a failure, as it shows any `rolled_back`.
 - **3.11** has only the device send WebSocket's Pings: the cloud sends neither Pings nor unsolicited Pongs, and answers the device's, as only an MQTT client sends PINGREQ ([MQTT 5.0](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html), §3.12), so that no device counts them. The cloud lets a device's through at once up to what two `ping_interval`s hold back, each rounded up, and one more, 41 at the starting point, or more ([Frames](#messages)). 3.4 to 3.10 had each side let twice `ping_interval` through, 40. That was one short of what a device's stall holds back at the starting point, and two at an interval whose fraction is above 0 and at most a half, such as 3.25 s, and a device that counted the cloud's Pings could meet more after a stall that its connection survived, since the cloud times no round trip, and close with 1008, which ends the session. A device sends its Pings only from when it reads the cloud's `hello`, and only while it times its `ping`s. The device times its `ping`s, and the cloud the silence, from the `hello`s, and the cloud waits its `hello_timeout` longer for the first message after them ([Staying connected](#staying-connected)). 3.11 narrows only what each side sends, and widens what the cloud lets through and waits for, so a side of 3.10 meets it as before; a cloud of 3.10 or before still lets 40 through.
 - **3.10** settles what a connection that stops carrying anything does to a session, which 3.9 left open ([Resuming a session](#resuming-a-session)). The device sees such a loss first: the cloud waits three intervals of silence, not two, and the device, which sees it within two intervals of the last message that reached the cloud, has one more to connect again ([Staying connected](#staying-connected)). A side that gives a connection up waits for nothing on it, WebSocket's closing handshake included, and of a device's closes, the cloud reads only 1002, 1007, 1008 and 1009 as the end of its session, as before, 1000 and 1001 not. While a device knows that its connection is down, until it sends its next `hello`, it sends no `conversation.end`: a conversation that ends then, as when `idle` passes, ends on the device only, its next `hello` names none, and the cloud then ends the conversation that it still holds, without a message ([`hello`](#hello)). One that ends after that `hello` named it gets its `conversation.end` once the `hello` exchange is complete. The cloud sends no `lost` for a conversation that a `hello` names when its own `conversation.end` of it is among what it sends again. A `conversation.start` that answers a request that the device gave up so gets `conversation.end` `no_answer` ([Opening one](#opening-one)). The device does both in a session of 3.10 or later only, since a cloud of 3.9 would hold such a conversation. A cloud of 3.10 does the rest in every session: a device of 3.9 names only a conversation that it holds, and its `conversation.end`, which it sends after its `hello`, the cloud then takes as a crossing. A cloud of 3.9 waits two intervals, and a device of 3.9 may wait for the closing handshake: either way the session still resumes, later.
 - **3.9** lets the cloud tell a device of a release on its channel, with `update.notice`, so that the device reads its channel's file at once rather than at its next check ([Update notices](#update-notices)). It also relays its owner's requests from the app: install an update now, with `update.install`, cancel it while it waits, with `update.cancel`, and turn automatic updates on or off, or follow another channel, with `update.configure`. The device answers each with a `device.changed` that carries the request's `seq` in `reply_to`, or with an `error` ([Update requests](#update-requests), [ADR-0017](../../docs/decisions/0017-update-channels.md)). `update` gains `channels`, those that the device can follow, and an install that waits, its `waiting_for`. The cloud sends the new messages only in a session of 3.9 or later, so a device of 3.8 meets none, and a cloud of 3.8 ignores the new fields. 3.9 also says that a required update installs by itself, whether or not its owner allows automatic updates, and how long a refused device waits before each attempt to connect again: a random time between half of `reconnect_max` and `reconnect_max`, which 3.8 called the longest backoff ([Update required](#update-required)).
@@ -193,7 +193,7 @@ A session outlives a short loss of its connection (SES-5), as a session of Disco
   - **What the device sent before it knew,** numbered, it sends again as any message, a `conversation.end` among them, which the cloud then takes as a crossing ([Turns and responses](#turns-and-responses)).
   - Since 3.10, in a session of 3.10 or later: a cloud of 3.9 does not end a conversation that a `hello` leaves out.
 
-Four examples follow a session through a loss: [`resume.json`](examples/resume.json), a lost connection, then a `reconnect`; [`takeover.json`](examples/takeover.json), a resume while the cloud still holds the older connection; [`resume-in-conversation.json`](examples/resume-in-conversation.json), a loss in a conversation, step by step, with each timer as it runs; and [`resume-after-idle.json`](examples/resume-after-idle.json), a conversation that `idle` ends while the connection is down, and a resume that names none.
+Five examples follow a session through a loss: [`resume.json`](examples/resume.json), a lost connection, then a `reconnect`; [`takeover.json`](examples/takeover.json), a resume while the cloud still holds the older connection; [`resume-in-conversation.json`](examples/resume-in-conversation.json), a loss in a conversation, step by step, with each timer as it runs; [`resume-after-idle.json`](examples/resume-after-idle.json), a conversation that `idle` ends while the connection is down, and a resume that names none; and [`resume-older-version.json`](examples/resume-older-version.json), a device of 3.12 that resumes a session of 3.11.
 
 ## Messages
 
@@ -276,6 +276,8 @@ The device speaks first, as soon as the connection is open, and the cloud sends 
              "schema": {"type": "object", "properties": {"x": {"type": "number"}, "y": {"type": "number"}}}}]}
 ```
 
+Its fields (`$defs/device_hello`):
+
 | Field | Meaning |
 |---|---|
 | `protocol` | The version the device speaks, as `major.minor`. The major is the path's. |
@@ -298,6 +300,8 @@ The cloud answers:
  "resumed": false, "time": "2026-10-28T03:20:00.310Z", "ping_interval": 20,
  "conversations": true, "events": ["screen.touched"]}
 ```
+
+Its fields (`$defs/cloud_hello`):
 
 | Field | Meaning |
 |---|---|
@@ -461,6 +465,8 @@ Only in a session with conversations (see [`hello`](#hello)).
  "listen": true, "media": {"livekit": {"url": "wss://media.cloud.example", "token": "eyJhbGciOiJIUzI1NiIs..."}}}
 ```
 
+Its fields (`$defs/conversation_start`):
+
 | Field | Meaning |
 |---|---|
 | `conversation` | The device's identifier, for one it asked for; the cloud's, for one it opens |
@@ -594,6 +600,8 @@ A device that updates itself reports its updates in `update`: in its `hello`, an
             "install": {"version": "0.8.0", "state": "installing", "progress": 42}}}
 ```
 
+The fields of `update` (`$defs/update`):
+
 | Field | Meaning |
 |---|---|
 | `channel` | The update channel that the device follows, such as `stable` or `beta` |
@@ -634,6 +642,8 @@ The cloud tells a device of a release on its channel once it learns of it, so th
 ```json
 {"type": "update.notice", "seq": 21, "channel": "stable", "version": "0.8.0"}
 ```
+
+Its fields (`$defs/update_notice`):
 
 | Field | Meaning |
 |---|---|
@@ -693,8 +703,8 @@ A device that lost its data, as the robot does when it recreates its data partit
  "conversations": true, "events": [], "choices": {"update": {"channel": "beta", "automatic": false}}}
 ```
 
-- **The device names its defaults:** each report of its `update`, in its `hello` and in each `device.changed`, names in `defaults` each of its owner's choices that it holds none of: a `channel` or an `automatic` that it holds only as its default, because it lost its data or was never given it ([Updates](#updates)). A choice that its owner made, on the device or with `update.configure`, and one that it took back from the cloud, it holds as its owner's, and leaves out of `defaults`.
-- **What the cloud keeps:** for each choice, the value that the device last reported without naming it in `defaults`, in any session. It never takes a value so named as the owner's choice. A report of a session below 3.12 names nothing, so each of its choices is the owner's, as in 3.11: a device that loses its data while it speaks 3.11 starts from its defaults, which the cloud then keeps, and none of the choices before comes back at its first session of 3.12. The app reads the device's `update` as the device reports it: its defaults, until it has taken the choices back.
+- **The device names its defaults:** each report of its `update`, in its `hello` and in each `device.changed` of a session of 3.12 or later, names in `defaults` each of its owner's choices that it holds none of: a `channel` or an `automatic` that it holds only as its default, because it lost its data or was never given it ([Updates](#updates)). A choice that its owner made, on the device or with `update.configure`, and one that it took back from the cloud, it holds as its owner's, and leaves out of `defaults`.
+- **What the cloud keeps:** for each choice, the value that the device last reported without naming it in `defaults`, in any session. It never takes a value so named as the owner's choice. A report of a session below 3.12 names nothing, so each of its choices is the owner's, as in 3.11: a device that loses its data while it speaks 3.11 starts from its defaults, which the cloud then keeps, and none of the choices before comes back at its first session of 3.12. A device's `hello` comes before the session's version is agreed, so it counts by the version that it speaks, and a `device.changed` by its session's: a `hello` of 3.12 that resumes a session of 3.11, which a cloud of 3.11 began, names its defaults, which the cloud never takes as its owner's choices, while each `device.changed` of the session names nothing, whether it carries `defaults` or not, so that each choice that it reports is the owner's, and the cloud's `hello` gives no `choices` ([`resume-older-version.json`](examples/resume-older-version.json)). The app reads the device's `update` as the device reports it: its defaults, until it has taken the choices back.
 - **When it gives them:** in its `hello`, in a session of 3.12 or later, a resumed one included, as `choices`: for each choice that the device's `hello` names in `defaults`, the value that it keeps, if it keeps one. It gives no `choices` when it keeps none of them. The registration plays no part, so its order with the device's first `hello` does not matter: set-up lets a device reach its server before the app relays its registration ([set-up](../setup/README.md#the-registration)), and an app may die before it relays it at all.
 - **When it drops them:** with all that it keeps of the device, when its home removes it, as an IoT Hub twin is "implicitly created and deleted when a device identity is created or deleted". A home handed over whole, with the app API's `:transfer`, keeps its devices, which keep their choices, and so does the cloud.
 - **The device takes them back** as it reads the `hello`, before it sends anything else, and keeps them as any choice, across its restarts:
