@@ -6,6 +6,7 @@
   - [ADR-0016](0016-device-updates.md)'s decision 6: a required update installs by itself, whatever the automatic switch, and a refused device waits a random time between half of `reconnect_max` and `reconnect_max` before each attempt;
   - its decision 9's "verified update": the app offers what the device's channel offers, and the device verifies the bundle, its version included, before it installs it;
   - [ai-robot ADR-0014](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0014-updates.md)'s decision 7, where the server can "hold a release back, or roll it out to a few robots first": the publisher does both, with the release's phase in its channel file.
+- **Amended by:** [ADR-0023](0023-a-device-that-lost-its-data.md), in decision 5: the cloud keeps the owner's choices apart from the device's defaults, and gives them back in its `hello` to a device of the home that holds none of them.
 - **Revised:** 2026-12-06, for [the app API 1.13](../../protocols/app/README.md#updating-a-device): decision 5's `device_answer_timeout` is a limit of the protocol, 10 s at most, and a `5xx` of any kind, or no answer, leaves a request's outcome unknown.
 
 ## Context

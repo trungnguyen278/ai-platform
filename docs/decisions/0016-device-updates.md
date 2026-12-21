@@ -2,9 +2,11 @@
 
 - **Status:** Accepted, 2026-12-01: a technical decision, delegated to the assistant (2026-11-27). The owner had what the app may do about updates settled from large products' prior art (decision 9).
 - **Date:** 2026-12-01
-- **Amended by:** [ADR-0017](0017-update-channels.md):
-  - in decision 6: a required update installs by itself, whatever the automatic switch, and a refused device waits a random time between half of `reconnect_max` and `reconnect_max` before each attempt;
-  - in decision 9, its "verified update": the app offers what the device's channel offers, and the device verifies the bundle, its version included, before it installs it.
+- **Amended by:**
+  - [ADR-0017](0017-update-channels.md):
+    - in decision 6: a required update installs by itself, whatever the automatic switch, and a refused device waits a random time between half of `reconnect_max` and `reconnect_max` before each attempt;
+    - in decision 9, its "verified update": the app offers what the device's channel offers, and the device verifies the bundle, its version included, before it installs it;
+  - [ADR-0023](0023-a-device-that-lost-its-data.md), in decision 2: `rolled_back` also reports a fallback, a version that stopped starting after the device had committed it, and that the device left for the one before.
 
 ## Context
 
