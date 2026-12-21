@@ -1,0 +1,25 @@
+{
+  "description": "A device that lost its data, from version 3.12 (the README's A device that lost its data, ADR-0023): its hello names the choices that it holds only as defaults, the cloud gives its owner's back in its own, and the device takes them back and reports them.",
+  "messages": [
+    {"note": "The robot followed beta with its automatic updates off, as its owner had chosen, and its reports said so, naming no defaults: the cloud keeps beta and off as its owner's choices. Its boots kept failing, and it recreated its data partition: it lost its networks, its session and its update record, and kept its software and its identity, with its key in its TPM. It now holds its channel and its switch only as its defaults, so it chooses no install by itself until it has read a cloud's hello, or the time that its configuration sets has passed. Its owner sets it up again, and it reaches its server before the app has relayed its registration, as set-up allows: its home still holds its key, so the token endpoint gives it a token."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.12",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.9.0-beta.2"},
+      "time": "2026-12-19T04:00:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true,
+                 "defaults": ["channel", "automatic"]}
+    }},
+    {"note": "The hello names both choices as defaults, so the cloud keeps beta and off, and gives them back. The app reads the robot's defaults until the robot reports again. Whether the app's registration reaches the cloud before this hello or after it changes nothing."},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.12", "session": "01a28c74-e2a0-7c58-9d2e-6f1a3b5c8e40",
+      "resumed": false, "time": "2026-12-19T04:00:00.170Z", "ping_interval": 20,
+      "conversations": true, "events": [],
+      "choices": {"update": {"channel": "beta", "automatic": false}}
+    }},
+    {"note": "The robot has read the cloud's hello, so its hold on installs ends. Its owner has made no choice on it since its hello, so it takes both back before it sends anything else, and holds them as its owner's. It reports its update at once, naming no defaults, and the cloud keeps beta and off as before; a later hello names none, and gets no choices. Then it reads beta's file, as after any change of channel."},
+    {"from": "device", "message": {"type": "device.changed", "seq": 1,
+      "update": {"channel": "beta", "channels": ["stable", "beta"], "automatic": false}}}
+  ]
+}

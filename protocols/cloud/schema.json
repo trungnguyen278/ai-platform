@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Cloud link, version 3.11",
+  "title": "Cloud link, version 3.12",
   "description": "Every message of protocols/cloud/README.md. On the control channel, each is one WebSocket text message: validate a device's against #/$defs/from_device, the cloud's against #/$defs/from_cloud. In a conversation's room, each is one text stream: validate the agent's against #/$defs/from_agent, the device's against #/$defs/from_device_in_room. Unknown message types and fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {"type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
@@ -54,7 +54,8 @@
         "channels": {"type": "array", "items": {"$ref": "#/$defs/code"}, "maxItems": 16, "uniqueItems": true, "description": "The channels that the device can follow. Since 3.9."},
         "automatic": {"type": "boolean"},
         "available": {"$ref": "#/$defs/semver"},
-        "install": {"$ref": "#/$defs/install"}
+        "install": {"$ref": "#/$defs/install"},
+        "defaults": {"type": "array", "items": {"$ref": "#/$defs/code"}, "maxItems": 16, "uniqueItems": true, "description": "The owner's choices that the device holds only as its defaults: channel, automatic (README, A device that lost its data). Since 3.12."}
       }
     },
     "install": {
@@ -113,10 +114,19 @@
         "time": {"$ref": "#/$defs/instant"},
         "ping_interval": {"type": "number", "exclusiveMinimum": 0, "maximum": 3600, "description": "Seconds"},
         "conversations": {"type": "boolean", "description": "The cloud holds conversations with the device"},
-        "events": {"type": "array", "items": {"$ref": "#/$defs/name"}, "maxItems": 256, "uniqueItems": true}
+        "events": {"type": "array", "items": {"$ref": "#/$defs/name"}, "maxItems": 256, "uniqueItems": true},
+        "choices": {"$ref": "#/$defs/choices"}
       },
       "if": {"required": ["resumed"], "properties": {"resumed": {"const": true}}},
       "then": {"required": ["received"]}
+    },
+    "choices": {
+      "type": "object",
+      "description": "The owner's choices that the cloud keeps, of those that the device's hello names in its update's defaults (README, A device that lost its data). Since 3.12.",
+      "required": ["update"],
+      "properties": {
+        "update": {"$ref": "#/$defs/update_configure", "description": "Of each choice, the value that the device last reported without naming it in defaults"}
+      }
     },
     "received": {
       "type": "object",
