@@ -23,11 +23,11 @@ from unittest import mock
 import check
 
 
-def sends(kind: str, own: str) -> dict[str, Any]:
-    """The definition of a sender, whose messages of type `kind` are `own`'s."""
+def sends(**kinds: str) -> dict[str, Any]:
+    """The definition of a sender, whose messages of each type `kind` are `kinds[kind]`'s."""
     return {"type": "object", "required": ["type"], "allOf": [
         {"if": {"type": "object", "required": ["type"], "properties": {"type": {"const": kind}}},
-         "then": {"$ref": f"#/$defs/{own}"}}]}
+         "then": {"$ref": f"#/$defs/{own}"}} for kind, own in kinds.items()]}
 
 
 def readme(version: str, tables: str = "") -> str:
@@ -35,9 +35,10 @@ def readme(version: str, tables: str = "") -> str:
             + tables)
 
 
-# The planted repository: a cloud link whose `hello`s the README lists, the app API, and the
-# update channels, which the check of the vectors reads, each with one example; the vectors, one
-# whose result is the check's own reading, and one whose result is a schema's; and the catalogs.
+# The planted repository: a cloud link whose `hello`s and numbered `event`s the README lists,
+# the app API, and the update channels, which the check of the vectors reads, each with one
+# example; the vectors, one whose result is the check's own reading, and one whose result is a
+# schema's; and the catalogs.
 TEXT = {"type": "string"}
 FILES: dict[str, Any] = {
     "README.md": "| Protocol | Between | Version |\n|---|---|---|\n"
@@ -50,6 +51,7 @@ FILES: dict[str, Any] = {
 | Type | From | Purpose |
 |---|---|---|
 | `hello` | Device, cloud | The first message |
+| `event` | Device | Something that happened |
 
 Its fields (`$defs/device_hello`):
 
@@ -63,11 +65,14 @@ Its fields (`$defs/device_hello`):
             "time": TEXT, "resume": {"type": "object"}}},
         "cloud_hello": {"type": "object", "properties": {
             "session": TEXT, "resumed": {"type": "boolean"}, "time": TEXT}},
-        "from_device": sends("hello", "device_hello"),
-        "from_cloud": sends("hello", "cloud_hello")}},
+        "event": {"type": "object", "properties": {"seq": {"type": "integer"}}},
+        "from_device": sends(hello="device_hello", event="event"),
+        "from_cloud": sends(hello="cloud_hello")}},
     "protocols/cloud/examples/hello.json": {
-        "description": "A session opens.",
-        **check.planted_hellos("2026-12-19T04:00:00.100Z", "2026-12-19T04:00:00.200Z")},
+        "description": "A session opens, and the device sends two events.", "messages": [
+            *check.planted_hellos("2026-12-19T04:00:00.100Z",
+                                  "2026-12-19T04:00:00.200Z")["messages"],
+            check.said("device", seq=1), check.said("device", seq=2)]},
     "protocols/app/README.md": readme("1.2"),
     "protocols/app/schema.json": {"title": "The app API, version 1.2", "$defs": {
         "name": {"type": "string", "allOf": [
@@ -110,6 +115,13 @@ FAULTS: dict[str, tuple[dict[str, tuple[str, str] | None], str]] = {
     "a session made after its hello": (
         {f"{CLOUD}/examples/hello.json": ("04:00:00.200Z", "04:00:00.110Z")},
         "cloud/examples/hello.json: messages[2] gives a session made after its time"),
+    "a version above its protocol's": (
+        {f"{CLOUD}/examples/hello.json": ('"type": "hello", "time"',
+                                          '"type": "hello", "protocol": "3.10", "time"')},
+        "cloud/examples/hello.json: messages[0] names 3.10, above its protocol's 3.9"),
+    "a number used twice": (
+        {f"{CLOUD}/examples/hello.json": ('"seq": 2', '"seq": 1')},
+        "cloud/examples/hello.json: messages[4] has `seq` 1, not above 1"),
     "an update without its cloud link": (
         {f"{APP}/examples/device.json": ('"3.9"', '"3.8"')},
         "app/examples/device.json: d has `actions`, which the cloud link 3.8"),
