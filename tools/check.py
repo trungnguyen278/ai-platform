@@ -3,7 +3,8 @@
 each keyword of one type has its type declared as Ajv's strictTypes asks, and each
 uniqueItems has its bounds beside it; every example has its protocol's shape (each entry a
 note, a message, audio, or an HTTP request and its answer), follows its schema, whose patterns
-are read as ECMA-262 reads them, and holds only JSON that every side can hold (ADR-0014); each
+are read as ECMA-262 reads them, holds only JSON that every side can hold (ADR-0014), and
+gives an install's `progress` only as its cloud link reads it; each
 protocol's README names the version of its schema's title, as the root README's table does,
 each message of its tables has a definition of its own in its sender's, and its tables of
 fields list those of the schema; each session of the cloud link's examples was made when its
@@ -530,6 +531,153 @@ def check_numbering() -> list[str]:
         f"{messages}"
         for protocol, messages, valid in PLANTED_NUMBERS
         if bool(numbering_problems("planted", protocol, {"messages": messages})) == valid
+    ]
+
+
+# What an install's `progress` measures (protocols/cloud/README.md, Updates): from the cloud
+# link 3.13, how far the install's present state is, so that it comes with MEASURED_STATES only,
+# as 3.14 writes of 3.13's text; before, how far the install is, with any state. From 3.14, a
+# device's `hello`, which a cloud of 3.12 or before reads by its own version, carries it only as
+# each version since 3.8 reads it: with `installing`, from a device that does not download its
+# update first, as one that reports `downloading` does. The app API shows it as the device
+# reports it on the cloud link (protocols/app/README.md, Reading a home's devices).
+MEASURED_STATES = frozenset({"downloading", "installing"})
+MEASURED_FROM, HELLO_PROGRESS_FROM = (3, 13), (3, 14)
+
+
+def version_of(spoken: Any) -> tuple[int, int] | None:
+    """A version of the form `major.minor`, as numbers, or None for any other value."""
+    named = SPOKEN.fullmatch(spoken) if isinstance(spoken, str) else None
+    return (int(named[1]), int(named[2])) if named else None
+
+
+def install_of(update: Any) -> dict[str, Any]:
+    """The install of a device's `update`, or nothing."""
+    install = update.get("install") if isinstance(update, dict) else None
+    return install if isinstance(install, dict) else {}
+
+
+def progress_problems(where: str, protocol: str, examples: dict[str, Any]) -> list[str]:
+    """Problems with the `progress` of the installs in an example's messages. On the cloud link,
+    progress with a state that MEASURED_STATES does not hold, in a device's `hello` of 3.13 or
+    later, or after a cloud's `hello` that names it; and in a device's `hello` of 3.14 or later,
+    progress from a device that the example shows downloading. In the app API, progress with a
+    state that MEASURED_STATES does not hold, of a device whose `cloud_link` is 3.13 or later. A
+    version of another form is the other checks' to refuse."""
+    problems: list[str] = []
+    if protocol == "app":
+        links = examples.get("cloud_link")
+        links = links if isinstance(links, dict) else {}
+        for record in [record for step in examples.get("messages", [])
+                       for record in device_records(step.get("message"))]:
+            install, device = install_of(record["update"]), record["id"]
+            link, state = version_of(links.get(device)), install.get("state")
+            if "progress" in install and link and link >= MEASURED_FROM and (
+                    state not in MEASURED_STATES):
+                problems.append(f"{where}: {device} has `progress` with `{state}`, which the "
+                                f"cloud link {links[device]} does not measure")
+        return problems
+    if protocol != "cloud":
+        return problems
+    downloads = any(install_of(message.get("update")).get("state") == "downloading"
+                    for _, _, message in messages_of(examples))
+    # The version of the latest `hello`: the device's, by which a cloud reads it, and then the
+    # cloud's, the session's.
+    version: tuple[int, int] | None = None
+    for index, _, message in messages_of(examples):
+        opens = message.get("type") == "hello"
+        version = version_of(message.get("protocol")) if opens else version
+        install = install_of(message.get("update"))
+        state = install.get("state")
+        if "progress" not in install or version is None:  # only a device reports one
+            continue
+        if opens and version >= HELLO_PROGRESS_FROM and downloads:
+            problems.append(f"{where}: messages[{index}] has `progress` with `{state}`, which a "
+                            f"device's hello of {message['protocol']} leaves out, from a device "
+                            f"that downloads first")
+        elif version >= MEASURED_FROM and state not in MEASURED_STATES:
+            problems.append(f"{where}: messages[{index}] has `progress` with `{state}`, which "
+                            f"the cloud link {version[0]}.{version[1]} does not measure")
+    return problems
+
+
+def installs(state: str, **fields: Any) -> dict[str, Any]:
+    """A planted device's `update`, whose install is in `state`, with `fields`."""
+    return {"update": {"install": {"version": "1.0.0", "state": state, **fields}}}
+
+
+def reported(state: str, **fields: Any) -> dict[str, Any]:
+    """A planted `device.changed`, whose install is in `state`, with `fields`."""
+    return said("device", "device.changed", seq=1, **installs(state, **fields))
+
+
+def app_reading(links: Any, state: str, **fields: Any) -> dict[str, Any]:
+    """A planted app example: the cloud gives the device `d`, whose install is in `state`, with
+    `fields`, and `links` as its `cloud_link`."""
+    return {"cloud_link": links, "messages": [
+        {"from": "cloud", "message": {"id": "d", **installs(state, **fields)}}]}
+
+
+# Examples whose installs' `progress` the check must accept, and refuse. On the cloud link, it
+# accepts progress with `downloading` and `installing` in a session of 3.13; with any state in
+# one of 3.12, as the cloud's latest `hello` names it, compared as numbers, or in one of another
+# form; in a device's `hello` of 3.13, with `downloading`; in one of 3.14, with `installing`, and
+# none with `downloading`; and `failed` without progress. It refuses progress with each state
+# that it does not measure, `failed`, `waiting` and `restarting`, in a session of 3.13, and with
+# `failed` in a device's `hello` of 3.13 or 3.14; and in a device's `hello` of 3.14, from a
+# device that reports `downloading`, in that `hello` or another message. In the app API, it
+# refuses progress with each of them of a device on the cloud link 3.13, and accepts progress
+# with `failed` on 3.12, and with `downloading` on 3.13, `failed` without progress, and the
+# progress of a device that `cloud_link` does not name; another protocol leaves it nothing to
+# refuse.
+SESSION_OF_13 = (hello("device", "3.13"), hello("cloud", "3.13"))
+PLANTED_PROGRESS: tuple[tuple[str, dict[str, Any], bool], ...] = (
+    ("cloud", {"messages": [*SESSION_OF_13, reported("downloading", progress=40),
+                            reported("installing", progress=1), reported("failed")]}, True),
+    ("cloud", {"messages": [hello("device", "3.13"), hello("cloud", "3.12"),
+                            reported("failed", progress=40)]}, True),
+    ("cloud", {"messages": [*SESSION_OF_13, hello("device", "3.13"), hello("cloud", "3.12"),
+                            reported("waiting", progress=40)]}, True),
+    ("cloud", {"messages": [hello("device", "3.2"), hello("cloud", "3.2"),
+                            reported("failed", progress=40)]}, True),
+    ("cloud", {"messages": [hello("device", "3.13"), hello("cloud", "3.13.0"),
+                            reported("failed", progress=40)]}, True),
+    ("cloud", {"messages": [hello("device", "3.13", **installs("downloading", progress=40))]},
+     True),
+    ("cloud", {"messages": [hello("device", "3.14", **installs("installing", progress=5))]},
+     True),
+    ("cloud", {"messages": [hello("device", "3.14", **installs("downloading"))]}, True),
+    ("cloud", {"messages": [hello("device", "3.14.0", **installs("downloading", progress=5))]},
+     True),
+    ("updates", {"messages": [hello("device", "3.14", **installs("failed", progress=5))]}, True),
+    ("app", app_reading({"d": "3.12"}, "failed", progress=1), True),
+    ("app", app_reading({"d": "3.13"}, "downloading", progress=1), True),
+    ("app", app_reading({"d": "3.13"}, "failed"), True),
+    ("app", app_reading({"e": "3.13"}, "failed", progress=1), True),
+    ("cloud", {"messages": [*SESSION_OF_13, reported("failed", progress=40)]}, False),
+    ("cloud", {"messages": [*SESSION_OF_13, reported("waiting", progress=40)]}, False),
+    ("cloud", {"messages": [*SESSION_OF_13, reported("restarting", progress=100)]}, False),
+    ("cloud", {"messages": [hello("device", "3.13", **installs("failed", progress=40))]}, False),
+    ("cloud", {"messages": [hello("device", "3.14", **installs("failed", progress=5))]}, False),
+    ("cloud", {"messages": [hello("device", "3.14", **installs("downloading", progress=5))]},
+     False),
+    ("cloud", {"messages": [hello("device", "3.14"), hello("cloud", "3.14"),
+                            reported("downloading", progress=100),
+                            hello("device", "3.14", **installs("installing", progress=5))]},
+     False),
+    *(("app", app_reading({"d": "3.13"}, state, progress=1), False)
+      for state in ("failed", "waiting", "restarting")),
+)
+
+
+def check_progressing() -> list[str]:
+    """Problems with the check of the installs' `progress`: it must accept and refuse the
+    planted examples."""
+    return [
+        f"tools/check.py: {'refuses' if valid else 'accepts'} the planted {protocol} example "
+        f"{example}"
+        for protocol, example, valid in PLANTED_PROGRESS
+        if bool(progress_problems("planted", protocol, example)) == valid
     ]
 
 
@@ -2297,6 +2445,7 @@ def main(root: Path = ROOT) -> int:
     problems += check_speaking()
     problems += check_agreeing()
     problems += check_numbering()
+    problems += check_progressing()
     problems += check_shapes()
     problems += check_holding()
     problems += check_showing()
@@ -2345,6 +2494,7 @@ def main(root: Path = ROOT) -> int:
             problems += [] if shapes else check_examples(where, data, schema)
             problems += [] if shapes else spoken_problems(where, data, major, minor)
             problems += [] if shapes else numbering_problems(where, name, data)
+            problems += [] if shapes else progress_problems(where, name, data)
             problems += link_problems(where, data) if name == "app" and not shapes else []
             problems += session_problems(where, data) if name == "cloud" and not shapes else []
             problems += agreed_problems(where, data) if name == "cloud" and not shapes else []
