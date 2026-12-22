@@ -1,8 +1,8 @@
 {
-  "description": "The owner signs in on an iPhone with Google, then links Apple too; sees their sessions and ends the old phone's; cannot remove the last identity, nor delete an account that owns a home with other members; and signs out.",
+  "description": "The owner signs in on an iPhone with Google, then links Apple too, after a fresh sign-in with Google; signs out of their other phones; removes Google, after a fresh sign-in with Apple, which stays; cannot delete an account that owns a home with other members; and signs out.",
   "messages": [
     {
-      "note": "Signed in on the iPhone with Google, as in sign-in.json, with the session below."
+      "note": "Signed in on the iPhone with Google, as in sign-in.json, with the session below. To link Apple, the owner first signs in again with an identity that is already the account's, then with Apple, each with a nonce of its own."
     },
     {
       "from": "app",
@@ -12,59 +12,95 @@
       "from": "cloud",
       "status": 201,
       "message": {
-        "nonce": "HDFNt50gP1eCRom6JkVyzbnEa8zsEFkrfTVqtDf1-cw",
+        "nonce": "s67wOtx1tZqChJjsLoUthaIWUOWb9lTFsLpVQTtCyaU",
         "expires_in": 300
       }
     },
     {
-      "note": "The app gives the nonce to Sign in with Apple, which gives back Apple's ID token."
+      "note": "The app gives the nonce to Google's Credential Manager. The owner picks the work Google account on the phone, which is not the account's."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/nonces"
+    },
+    {
+      "from": "cloud",
+      "status": 201,
+      "message": {
+        "nonce": "Eg22O9VBkJECwPXixFOPNJPPcLjB4nB-iCL_qi_HGSc",
+        "expires_in": 300
+      }
+    },
+    {
+      "note": "The app gives this nonce to Sign in with Apple, which gives back Apple's ID token and its authorization code. Right before it links Apple, the app asks the phone's own lock, and the owner passes Face ID."
     },
     {
       "from": "app",
       "request": "POST /app/v1/account/identities",
       "message": {
-        "id_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImV4YW1wbGUiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2FwcGxlaWQuYXBwbGUuY29tIiwiYXVkIjoiaW8uZXhhbXBsZS5hcHAiLCJzdWIiOiIwMDAwMDAuMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYuMDAwMCIsImVtYWlsIjoieDdxMms5QHByaXZhdGVyZWxheS5hcHBsZWlkLmNvbSIsIm5vbmNlIjoiSERGTnQ1MGdQMWVDUm9tNkprVnl6Ym5FYTh6c0VGa3JmVFZxdERmMS1jdyIsImlhdCI6MTc5MzUxODE5MCwiZXhwIjoxNzkzNTE4NzkwfQ.bm90IGEgc2lnbmF0dXJlOiBhbiBleGFtcGxl",
-        "authorization_code": "ct0mpuD97RzOfkcn1_-d4Y4CRjw0goRy5"
+        "id_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImV4YW1wbGUiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2FwcGxlaWQuYXBwbGUuY29tIiwiYXVkIjoiaW8uZXhhbXBsZS5hcHAiLCJzdWIiOiIwMDAwMDAuMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYuMDAwMCIsImVtYWlsIjoieDdxMms5QHByaXZhdGVyZWxheS5hcHBsZWlkLmNvbSIsIm5vbmNlIjoiRWcyMk85VkJrSkVDd1BYaXhGT1BOSlBQY0xqQjRuQi1pQ0xfcWlfSEdTYyIsImlhdCI6MTc5MzUxODgxNSwiZXhwIjoxNzkzNTE5NDE1fQ.bm90IGEgc2lnbmF0dXJlOiBhbiBleGFtcGxl",
+        "authorization_code": "ct0mpuD97RzOfkcn1_-d4Y4CRjw0goRy5",
+        "account_id_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImV4YW1wbGUiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiIwMDAwMDAwMDAwMDAtZXhhbXBsZS5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsInN1YiI6IjEwMDAwMDAwMDAwMDAwMDAwMDAwMiIsImVtYWlsIjoibGluaC53b3JrQGV4YW1wbGUuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsIm5hbWUiOiJMaW5oIiwibm9uY2UiOiJzNjd3T3R4MXRacUNoSmpzTG9VdGhhSVdVT1diOWxURnNMcFZRVHRDeWFVIiwiaWF0IjoxNzkzNTE4ODA1LCJleHAiOjE3OTM1MjI0MDV9.bm90IGEgc2lnbmF0dXJlOiBhbiBleGFtcGxl"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 403,
+      "message": {
+        "type": "/app/v1/problems/recent_sign_in_required",
+        "title": "Recent sign-in required",
+        "status": 403,
+        "detail": "Sign in again with one of the account's identities."
+      }
+    },
+    {
+      "note": "The app asks again, with fresh nonces, for the Google account that the owner signs in with here, then for Apple, and then Face ID again."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/nonces"
+    },
+    {
+      "from": "cloud",
+      "status": 201,
+      "message": {
+        "nonce": "UT7fExYPrsA-URzZeb70aaaqSAjs0ZG8JICF_HeGKU8",
+        "expires_in": 300
+      }
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/nonces"
+    },
+    {
+      "from": "cloud",
+      "status": 201,
+      "message": {
+        "nonce": "JTXaFr-rRMd8xNCHoX0JBmOur50KhJMt3W8a1x9GEbY",
+        "expires_in": 300
+      }
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/account/identities",
+      "message": {
+        "id_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImV4YW1wbGUiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2FwcGxlaWQuYXBwbGUuY29tIiwiYXVkIjoiaW8uZXhhbXBsZS5hcHAiLCJzdWIiOiIwMDAwMDAuMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYuMDAwMCIsImVtYWlsIjoieDdxMms5QHByaXZhdGVyZWxheS5hcHBsZWlkLmNvbSIsIm5vbmNlIjoiSlRYYUZyLXJSTWQ4eE5DSG9YMEpCbU91cjUwS2hKTXQzVzhhMXg5R0ViWSIsImlhdCI6MTc5MzUxODg1NSwiZXhwIjoxNzkzNTE5NDU1fQ.bm90IGEgc2lnbmF0dXJlOiBhbiBleGFtcGxl",
+        "authorization_code": "qH7v2LmR0cXwT9sKd4NpB6yJf1aZeUoG3",
+        "account_id_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImV4YW1wbGUiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiIwMDAwMDAwMDAwMDAtZXhhbXBsZS5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsInN1YiI6IjEwMDAwMDAwMDAwMDAwMDAwMDAwMSIsImVtYWlsIjoibGluaEBleGFtcGxlLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlLCJuYW1lIjoiTGluaCIsIm5vbmNlIjoiVVQ3ZkV4WVByc0EtVVJ6WmViNzBhYWFxU0FqczBaRzhKSUNGX0hlR0tVOCIsImlhdCI6MTc5MzUxODg0MCwiZXhwIjoxNzkzNTIyNDQwfQ.bm90IGEgc2lnbmF0dXJlOiBhbiBleGFtcGxl"
       }
     },
     {
       "from": "cloud",
       "status": 201,
       "message": {
-        "id": "01a19603-e4ca-7e5a-9f6c-8b2d1e5f6a7b",
+        "id": "01a1960d-f6e0-712c-aced-2e45682e92c5",
         "provider": "apple",
         "email": "x7q2k9@privaterelay.appleid.com",
-        "create_time": "2026-11-01T07:30:00Z"
+        "create_time": "2026-11-01T07:41:00Z"
       }
     },
     {
-      "from": "app",
-      "request": "POST /app/v1/nonces"
-    },
-    {
-      "from": "cloud",
-      "status": 201,
-      "message": {
-        "nonce": "LXOFSdRCMSbGpO7uoiqv3D8RGHTwmutep8D4cV7Zdn0",
-        "expires_in": 300
-      }
-    },
-    {
-      "from": "app",
-      "request": "POST /app/v1/account/identities",
-      "message": {
-        "id_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImV4YW1wbGUiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJhdWQiOiIwMDAwMDAwMDAwMDAtZXhhbXBsZS5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsInN1YiI6IjEwMDAwMDAwMDAwMDAwMDAwMDAwMSIsImVtYWlsIjoibGluaEBleGFtcGxlLmNvbSIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlLCJuYW1lIjoiTGluaCIsIm5vbmNlIjoiTFhPRlNkUkNNU2JHcE83dW9pcXYzRDhSR0hUd211dGVwOEQ0Y1Y3WmRuMCIsImlhdCI6MTc5MzUxOTQ3MCwiZXhwIjoxNzkzNTIzMDcwfQ.bm90IGEgc2lnbmF0dXJlOiBhbiBleGFtcGxl"
-      }
-    },
-    {
-      "from": "cloud",
-      "status": 409,
-      "message": {
-        "type": "/app/v1/problems/identity_linked",
-        "title": "Identity linked",
-        "status": 409,
-        "detail": "This identity is already this account's."
-      }
+      "note": "A way to sign in changed, so the app offers to sign out of the account's other phones, and lists them."
     },
     {
       "from": "app",
@@ -79,7 +115,7 @@
             "id": "01a19603-e4c0-7d4f-be5b-7a1c9d4e5f6a",
             "label": "iPhone 16",
             "create_time": "2026-11-01T07:30:00Z",
-            "last_use_time": "2026-11-01T07:31:00Z",
+            "last_use_time": "2026-11-01T07:41:00Z",
             "current": true
           },
           {
@@ -95,36 +131,43 @@
     },
     {
       "from": "app",
-      "request": "DELETE /app/v1/account/sessions/01a190f9-0014-7c3e-ad4a-6f9b8c3d4e5f"
+      "request": "POST /app/v1/account/sessions:deleteOthers"
     },
     {
       "from": "cloud",
       "status": 204
     },
     {
-      "from": "app",
-      "request": "DELETE /app/v1/account/identities/01a190f9-000a-7b2d-8c3f-5e8a7b2c3d4e"
+      "note": "The Pixel 8's refresh token and its access token stop working at once, so the app tells the owner that the Pixel 8 is signed out."
     },
     {
-      "from": "cloud",
-      "status": 204
+      "note": "To remove Google, the owner signs in with Apple, which stays, and passes Face ID right before the app removes it. Google's own sign-in would not count."
     },
     {
       "from": "app",
-      "request": "DELETE /app/v1/account/identities/01a19603-e4ca-7e5a-9f6c-8b2d1e5f6a7b"
+      "request": "POST /app/v1/nonces"
     },
     {
       "from": "cloud",
-      "status": 409,
+      "status": 201,
       "message": {
-        "type": "/app/v1/problems/last_identity",
-        "title": "Last identity",
-        "status": 409,
-        "detail": "This is the account's only way to sign in."
+        "nonce": "N6i_fVDjPmHpRimG6JBXDWATdwnKMLTU2IkIdxXQR9U",
+        "expires_in": 300
       }
     },
     {
-      "note": "To delete the account, the owner signs in again with Apple, with a fresh nonce."
+      "from": "app",
+      "request": "POST /app/v1/account/identities/01a190f9-000a-7b2d-8c3f-5e8a7b2c3d4e:delete",
+      "message": {
+        "id_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6ImV4YW1wbGUiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2FwcGxlaWQuYXBwbGUuY29tIiwiYXVkIjoiaW8uZXhhbXBsZS5hcHAiLCJzdWIiOiIwMDAwMDAuMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYuMDAwMCIsImVtYWlsIjoieDdxMms5QHByaXZhdGVyZWxheS5hcHBsZWlkLmNvbSIsIm5vbmNlIjoiTjZpX2ZWRGpQbUhwUmltRzZKQlhEV0FUZHduS01MVFUySWtJZHhYUVI5VSIsImlhdCI6MTc5MzUxOTExMCwiZXhwIjoxNzkzNTE5NzEwfQ.bm90IGEgc2lnbmF0dXJlOiBhbiBleGFtcGxl"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 204
+    },
+    {
+      "note": "Apple is now the account's last identity, so the app offers no way to remove it: the cloud would answer 409 last_identity. To delete the account, the owner signs in again with Apple, with a fresh nonce."
     },
     {
       "from": "app",
