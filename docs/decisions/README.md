@@ -10,12 +10,12 @@ Each significant decision is a short file: context, decision, alternatives consi
 |---|---|---|---|
 | [0001](0001-repositories.md) | Repositories: a family of AI products, sharing one platform | Accepted; amended by 0018 | 2026-10-28 |
 | [0002](0002-languages.md) | Languages: Vietnamese first, any language added as data | Accepted | 2026-10-28 |
-| [0003](0003-compatibility.md) | Compatibility: every device in the field keeps working | Accepted | 2026-10-28 |
+| [0003](0003-compatibility.md) | Compatibility: every device in the field keeps working | Accepted; revised for the app API 1.16: a break may stay minor until an app is released | 2026-10-28 |
 | [0004](0004-conventions.md) | Conventions: one way to write identifiers, time, errors and APIs | Accepted; revised for the app API 1.7: its ETags in a change's body | 2026-10-28 |
 | [0005](0005-homes.md) | Homes: a device belongs to a home, and people are its members | Accepted | 2026-10-28 |
 | [0006](0006-two-channels.md) | The cloud link in two channels: control always on, media only to talk | Accepted | 2026-10-28 |
 | [0007](0007-catalogs.md) | Catalogs: Unicode MessageFormat 2, one JSON file per language | Accepted; decisions 3 and 4 amended by 0020: Python's library as published, and isolation set by the output | 2026-10-30 |
-| [0008](0008-sign-in.md) | Signing in: the cloud's own accounts, reached with Google or Apple | Accepted; amended by 0011 | 2026-10-31 |
+| [0008](0008-sign-in.md) | Signing in: the cloud's own accounts, reached with Google or Apple | Accepted; amended by 0011, and by 0024: a fresh sign-in and the phone's own lock to link or remove an identity, and the other sessions ended in one call, at once | 2026-10-31 |
 | [0009](0009-people-in-a-home.md) | People in a home: what roles allow, how people join, how a home changes hands | Accepted; revised for the page at `/join`: it opens the app with the app's own link; amended by 0022: the link that the cloud gives, on the house domain, and the app's scheme | 2026-11-03 |
 | [0010](0010-patterns.md) | Patterns: regular expressions that every engine reads alike | Accepted | 2026-11-03 |
 | [0011](0011-refreshing-again.md) | Refreshing again, after an answer was lost | Accepted | 2026-11-04 |
@@ -30,6 +30,7 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0021](0021-values-people-write.md) | Values that people write: the characters they never hold, and how every side shows them | Accepted; revised after #67's second review: CR LF one line break, and the order of the cloud's cleaning; and for the app API 1.15: names trimmed, and a sign-in without a name never fails | 2026-12-16 |
 | [0022](0022-hostnames.md) | The house domain's names: a host for each kind of client, the join link and the app's scheme | Accepted; amends 0009: the link that the cloud gives, and the app's scheme; revised after #70's second review: a quotation, and the admin page's OAuth client | 2026-12-17 |
 | [0023](0023-a-device-that-lost-its-data.md) | A device that lost its data: its owner's choices back from the cloud, and a fallback reported | Accepted; amends 0016: `rolled_back` also reports a fallback, and 0017: the cloud keeps the owner's choices apart from the device's defaults, and gives them back | 2026-12-18 |
+| [0024](0024-changing-how-one-signs-in.md) | Changing how one signs in: a fresh sign-in first, and the other sessions ended in one call | Accepted; amends 0008: a fresh sign-in and the phone's own lock to link or remove an identity, and every other session ended in one call, at once | 2026-12-22 |
 
 ## Earlier decisions, in ai-robot
 

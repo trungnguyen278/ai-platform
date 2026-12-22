@@ -113,7 +113,8 @@
         "invited_by": "Linh",
         "create_time": "2026-11-03T08:10:00Z",
         "expire_time": "2026-11-06T08:10:00Z",
-        "code": "_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4"
+        "code": "_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4",
+        "join_url": "https://pages.cloud.example/join#_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4"
       }
     },
     {
@@ -148,6 +149,7 @@
       "message": {
         "id": "01a1a079-cfa0-7c21-9d3e-bbbe497cdfe3",
         "code": "BQrTxSlguYQ1nxBqFMnSa-mOECnTAvAx763Lye7ZkeE",
+        "join_url": "https://pages.cloud.example/join#BQrTxSlguYQ1nxBqFMnSa-mOECnTAvAx763Lye7ZkeE",
         "invited_by": "Linh",
         "create_time": "2026-11-03T08:15:00Z",
         "expire_time": "2026-11-06T08:15:00Z"
@@ -162,7 +164,7 @@
       "status": 204
     },
     {
-      "note": "The owner shares https://cloud.example/join#_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4 in a chat. The second person opens it: the phone starts the app, which takes the code from the link's fragment. That person has signed in with an account of their own."
+      "note": "The owner shares the invitation's join_url, as the cloud gave it, in a chat. The second person opens it: the phone starts the app, which takes the code from the link's fragment. That person has signed in with an account of their own."
     },
     {
       "from": "app",

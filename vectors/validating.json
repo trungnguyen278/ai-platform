@@ -635,6 +635,59 @@
       "keyword": "pattern"
     },
     {
+      "id": "app-invitation-join-url",
+      "comment": "An invitation's link, in the answer that makes it. Since 1.16.",
+      "protocol": "app",
+      "definition": "invitation",
+      "text": "{\"id\": \"01a1a075-3bc0-7f24-afff-ec2f264278ac\", \"invited_by\": \"Linh\", \"create_time\": \"2026-11-03T08:10:00Z\", \"expire_time\": \"2026-11-06T08:10:00Z\", \"code\": \"_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4\", \"join_url\": \"https://pages.cloud.example/join#_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-invitation-join-url-final-line-feed",
+      "comment": "A link that ends with a line feed: ECMA-262's $ matches at the very end only.",
+      "protocol": "app",
+      "definition": "invitation",
+      "text": "{\"id\": \"01a1a075-3bc0-7f24-afff-ec2f264278ac\", \"invited_by\": \"Linh\", \"create_time\": \"2026-11-03T08:10:00Z\", \"expire_time\": \"2026-11-06T08:10:00Z\", \"code\": \"_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4\", \"join_url\": \"https://pages.cloud.example/join#_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4\\n\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-invitation-join-url-two-fragments",
+      "comment": "A link whose address already holds a fragment.",
+      "protocol": "app",
+      "definition": "invitation",
+      "text": "{\"id\": \"01a1a075-3bc0-7f24-afff-ec2f264278ac\", \"invited_by\": \"Linh\", \"create_time\": \"2026-11-03T08:10:00Z\", \"expire_time\": \"2026-11-06T08:10:00Z\", \"code\": \"_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4\", \"join_url\": \"https://pages.cloud.example/#/join#_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-invitation-join-url-without-code",
+      "comment": "A link without its code beside it.",
+      "protocol": "app",
+      "definition": "invitation",
+      "text": "{\"id\": \"01a1a075-3bc0-7f24-afff-ec2f264278ac\", \"invited_by\": \"Linh\", \"create_time\": \"2026-11-03T08:10:00Z\", \"expire_time\": \"2026-11-06T08:10:00Z\", \"join_url\": \"https://pages.cloud.example/join#_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4\"}",
+      "result": "invalid",
+      "keyword": "dependentRequired"
+    },
+    {
+      "id": "app-identity-link-without-account-token",
+      "comment": "A link without the fresh sign-in of an identity that is already the account's. Since 1.16.",
+      "protocol": "app",
+      "definition": "identity_link_request",
+      "text": "{\"id_token\": \"eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln\"}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "app-identity-link-account-token",
+      "comment": "A link whose account_id_token is no token: a body with one is a link's.",
+      "protocol": "app",
+      "definition": "from_app",
+      "text": "{\"id_token\": \"eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln\", \"account_id_token\": \"not a token\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
       "id": "app-session-label-override",
       "comment": "A session's label, in the exchange's form.",
       "protocol": "app",

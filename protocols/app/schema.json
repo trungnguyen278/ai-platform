@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "The app API, ai-app and ai-cloud, version 1.15",
+  "title": "The app API, ai-app and ai-cloud, version 1.16",
   "description": "Every request and response body of protocols/app/README.md. Validate the app's against #/$defs/from_app, the cloud's against #/$defs/from_cloud. The OAuth endpoints' form fields are written as a JSON object. Unknown fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {
@@ -364,7 +364,7 @@
       }
     },
     "id_token_request": {
-      "description": "An ID token just signed in: to link an identity (POST /app/v1/account/identities), to delete the account (POST /app/v1/account:delete), or to delete a home (POST /app/v1/homes/{home_id}:delete). README, Identities, Deleting it and Deleting a home",
+      "description": "An ID token just signed in: to remove an identity (POST /app/v1/account/identities/{identity_id}:delete, since 1.16), to delete the account (POST /app/v1/account:delete), or to delete a home (POST /app/v1/homes/{home_id}:delete). A link's body, which also has one, is an identity_link_request. README, Identities, Deleting it and Deleting a home",
       "type": "object",
       "required": [
         "id_token"
@@ -375,6 +375,25 @@
         },
         "authorization_code": {
           "$ref": "#/$defs/authorization_code"
+        }
+      }
+    },
+    "identity_link_request": {
+      "description": "POST /app/v1/account/identities: the identity to link, just signed in, and a fresh sign-in with one that is already the account's. Since 1.16 (README, Identities)",
+      "type": "object",
+      "required": [
+        "id_token",
+        "account_id_token"
+      ],
+      "properties": {
+        "id_token": {
+          "$ref": "#/$defs/token"
+        },
+        "authorization_code": {
+          "$ref": "#/$defs/authorization_code"
+        },
+        "account_id_token": {
+          "$ref": "#/$defs/token"
         }
       }
     },
@@ -890,7 +909,7 @@
       }
     },
     "invitation": {
-      "description": "An open invitation. Its code comes only in the answer that makes it (README, Invitations)",
+      "description": "An open invitation. Its code, and the link that holds it, come only in the answer that makes it (README, Invitations)",
       "type": "object",
       "required": [
         "id",
@@ -905,6 +924,12 @@
         "code": {
           "$ref": "#/$defs/invitation_code"
         },
+        "join_url": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^https?://[!-\"$-~]+/join#[A-Za-z0-9_-]{43}$",
+          "description": "The link that the app shares: the cloud's public pages' address, then /join#, then the code. Since 1.16."
+        },
         "invited_by": {
           "$ref": "#/$defs/name"
         },
@@ -914,6 +939,11 @@
         "expire_time": {
           "$ref": "#/$defs/instant"
         }
+      },
+      "dependentRequired": {
+        "join_url": [
+          "code"
+        ]
       }
     },
     "invitation_list": {
@@ -1136,6 +1166,16 @@
           },
           "then": {
             "$ref": "#/$defs/id_token_request"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "account_id_token"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/identity_link_request"
           }
         },
         {

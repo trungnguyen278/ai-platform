@@ -2,10 +2,12 @@
 
 How the owner's app talks to `ai-cloud`: signing in, the account and its sessions, homes and the people in them, and a home's devices, which set-up registers.
 
-Version **1.15**:
+Version **1.16**:
 - It builds on:
   - [ADR-0008](../../docs/decisions/0008-sign-in.md): the cloud's own accounts, reached with Google or Apple, and sessions of its own tokens, which [ADR-0011](../../docs/decisions/0011-refreshing-again.md) lets an app refresh again after a lost answer;
+  - [ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md): a fresh sign-in and the phone's own lock to link or remove an identity, and every other session ended in one call, at once;
   - [ADR-0005](../../docs/decisions/0005-homes.md) and [ADR-0009](../../docs/decisions/0009-people-in-a-home.md): homes, the people who are their members, what each may do, and how they join;
+  - [ADR-0022](../../docs/decisions/0022-hostnames.md): the link to join a home, which the cloud gives at its public pages' address, and the app's scheme;
   - [ADR-0012](../../docs/decisions/0012-registering-devices.md): a device registered into a home at set-up, with the cloud's challenge, which the device signs and the app relays;
   - [ADR-0013](../../docs/decisions/0013-setting-devices-up.md): the steps that set a device up, which name it in its home;
   - [ADR-0016](../../docs/decisions/0016-device-updates.md): a device's updates, which it reports, and whether the cloud requires one;
@@ -18,6 +20,9 @@ Version **1.15**:
 - [`schema.json`](schema.json) defines every request and response body, in JSON Schema 2020-12, and [`examples/`](examples/) holds whole exchanges. An exchange whose devices report their updates names in `cloud_link`, for each of them by its `id`, the version of the cloud link that it speaks, which says what the cloud's answers carry ([Reading a home's devices](#reading-a-homes-devices)), and the check holds it to that.
 
 **Version notes:**
+- **1.16** gives, with each invitation that the cloud makes, the link that the app shares, `join_url`, at the cloud's public pages' address, whose page opens the app with the app's identifier as its scheme ([Invitations](#invitations), [ADR-0022](../../docs/decisions/0022-hostnames.md), decisions 3 and 4). It asks a fresh sign-in to link an identity, with one that is already the account's, `account_id_token`, and to remove one, with one that stays, which `POST /app/v1/account/identities/{identity_id}:delete` carries, since a `DELETE` carries no body ([Identities](#identities)). The app asks the phone's own lock right before either, which nothing on the wire carries. And `POST /app/v1/account/sessions:deleteOthers` ends every session but the one that asks, which the app offers after an identity changes, with no fresh sign-in, as ending one needs none; an ended session's access tokens stop working at once, where 1.15 let them work until they expired ([Sessions](#sessions), [ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md)).
+  - **1.16 breaks an app of 1.15,** and stays a minor version only because no app of 1.15 has been released. Such an app would share links at the address that it calls, where the cloud no longer serves `/join`; link an identity without `account_id_token`, which gets `400`; and remove one with `DELETE`, which the cloud no longer serves. Once an app is released, such a change is a major version ([ADR-0003](../../docs/decisions/0003-compatibility.md), decision 5).
+  - The cloud gives `join_url`, and serves the page and its files at its public pages' address, before an app of 1.16 is released.
 - **1.15** has the cloud trim every name and label that it keeps, from a request or from its cleaning, as Mastodon and GitLab trim a display name ([Names](#names)): a space at a name's end shows in every sentence that holds it. And an account whose first sign-in gives no name, and no e-mail that shows something before the @, starts with the cloud's word for a person, as an account without an e-mail does, where 1.14 failed that sign-in with `invalid_grant`: RFC 6749 keeps that error for a grant that fails ([§5.2](https://www.rfc-editor.org/rfc/rfc6749#section-5.2)), and the app, which signs in again after it, would meet the same failure each time. An app of 1.14 needs no change: it shows the names that the cloud gives.
 - **1.14** gives every name, and a session's label, four rules ([Names](#names), [ADR-0021](../../docs/decisions/0021-values-people-write.md)). A name holds no line or paragraph separator and no character that sets the direction of text, as it held no control character: one of them could end the isolation that keeps the name apart from the text around it, and turn that text around. It shows something. A variation selector follows a character, one at most. Tag characters come only in a flag, since hidden tags can carry text that an AI reads. Every side shows a value as [`vectors/showing.json`](../../vectors/showing.json) has it. The account's name, a person's name in a home and an invitation's `invited_by`, which 1.13 left free in the cloud's answers and in `PATCH /app/v1/account`, follow the rules of a name too, as the account's text already had it.
   - **1.14 refuses names that 1.13 took,** and stays a minor version only because no app of 1.13 has been released. One would break: it refuses control characters before it sends a name, but lets the marks and the isolates through, so that the cloud's `400` would reach a person as a failure without its cause; and it forwards names that nobody typed in it, a device's own name from set-up and the phone's model as the session's label. Once an app is released, refusing what an earlier version took is a major version ([ADR-0003](../../docs/decisions/0003-compatibility.md), decision 5).
@@ -43,14 +48,13 @@ Version **1.15**:
 
 The app's configuration names the cloud, as `https://`; `http://` only to a developer's own machine (SEC-1). The app drops a trailing slash from it, and appends:
 - `/app/token` and `/app/revoke`: OAuth 2.0's token and revocation endpoints, without a version, as devices' `/device/token`;
-- `/app/v1/…`: the API, whose major version is in its path ([ADR-0004](../../docs/decisions/0004-conventions.md));
-- `/join`: the page that an invitation's link opens ([Invitations](#invitations)).
+- `/app/v1/…`: the API, whose major version is in its path ([ADR-0004](../../docs/decisions/0004-conventions.md)).
 
-Devices may reach the cloud at another address, which the cloud gives with each challenge to register one ([Adding a device](#adding-a-device)).
+Devices may reach the cloud at another address, which the cloud gives with each challenge to register one ([Adding a device](#adding-a-device)). An invitation's link opens a page at a third, the cloud's public pages', which the cloud gives in the link ([Invitations](#invitations)). Since 1.16; 1.15 served that page at the address that the app calls.
 
 Bodies are JSON (`application/json`) that every side can hold ([ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md)), except at the OAuth endpoints, which take form fields (`application/x-www-form-urlencoded`) as OAuth does. The schema and the examples write those fields as a JSON object. A body that the cloud cannot read or hold, or that breaks `schema.json`, gets `400`, `about:blank`.
 
-**A request's body holds up to 64 KiB,** 65,536 bytes as sent. The cloud reads every body up to that size, one of exactly 64 KiB included, and answers a larger one with `413`, `about:blank`, at every endpoint, OAuth's included, without reading the rest ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110), §15.5.14). It answers at once when `Content-Length` says so, and otherwise once the body passes the size. Every body of this API fits within it, each field at the longest that `schema.json` allows. The largest JSON body, an ID token with Apple's code, holds 61,609 bytes even with every character, names included, written as a six-byte escape. The largest form, the exchange of that ID token with that code, holds 16,120, under 16 KiB, even with every character that a form may percent-encode so encoded: a form leaves the characters of tokens as they are, ASCII letters, digits, `-`, `.` and `_` ([WHATWG URL](https://url.spec.whatwg.org/#application-x-www-form-urlencoded-percent-encode-set), read 2026-11-23), takes 3 bytes for any other printable ASCII character of the app's identifier or the code, and 12 at most for one of the session's label, 4 bytes of UTF-8 each percent-encoded.
+**A request's body holds up to 64 KiB,** 65,536 bytes as sent. The cloud reads every body up to that size, one of exactly 64 KiB included, and answers a larger one with `413`, `about:blank`, at every endpoint, OAuth's included, without reading the rest ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110), §15.5.14). It answers at once when `Content-Length` says so, and otherwise once the body passes the size. Every body of this API fits within it, each field at the longest that `schema.json` allows. A link's body, two ID tokens with Apple's code, holds 20,541 bytes even with each of the code's characters escaped, as the app writes it, with `JSON.stringify`, which escapes only `"`, `\`, control characters and lone surrogates ([ECMA-262](https://tc39.es/ecma262/#sec-quotejsonstring), QuoteJSONString). Written with every character as a six-byte escape, which JSON allows ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259), §7), it would hold 110,863, and get `413`. Every other JSON body fits even so: the largest, an ID token with Apple's code, holds 61,609 bytes with every character, names included, written as a six-byte escape. The largest form, the exchange of that ID token with that code, holds 16,120, under 16 KiB, even with every character that a form may percent-encode so encoded: a form leaves the characters of tokens as they are, ASCII letters, digits, `-`, `.` and `_` ([WHATWG URL](https://url.spec.whatwg.org/#application-x-www-form-urlencoded-percent-encode-set), read 2026-11-23), takes 3 bytes for any other printable ASCII character of the app's identifier or the code, and 12 at most for one of the session's label, 4 bytes of UTF-8 each percent-encoded.
 
 ## Signing in
 
@@ -82,7 +86,7 @@ Host: cloud.example
 {"nonce": "2r-tHb7O8xo1FwnwZIpA8aUlvSLV_mOprWQ3d70JXq0", "expires_in": 300}
 ```
 
-- **What it is:** 32 random bytes, base64url without padding. It is valid for one exchange, or one identity linked, within `expires_in` seconds.
+- **What it is:** 32 random bytes, base64url without padding. It is valid for one ID token, used once, within `expires_in` seconds.
 - **The app gives it to the provider as it is:** `setNonce` for Google's Credential Manager, and the request's `nonce` for Sign in with Apple. The provider puts it in its ID token's `nonce` claim.
 - **The cloud forgets a nonce** once it is used, or expired (SEC-12).
 - **No sign-in is needed to ask for one,** so the cloud limits how many each address gets (SEC-15).
@@ -255,11 +259,21 @@ Deleting is for good, and a phone left unlocked must not be enough for it. So th
 
 ### Identities
 
-- **Linking another provider:** the app gets a nonce and an ID token as for signing in, then `POST /app/v1/account/identities` with `{"id_token": "…"}`, and `authorization_code` with Apple's. The cloud verifies the token as for the exchange, and answers `201` with the new identity.
+Linking or removing an identity changes who can get into the account, so it takes a fresh sign-in first, as deleting the account does ([ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md), decisions 1 and 2). Since 1.16.
+
+- **The phone's own lock, too:** right before the app links or removes an identity, it asks the phone's lock, its biometrics or its passcode, with the system's own prompt, and goes no further unless the person passes it. A fresh sign-in alone would not stop a person who holds the phone unlocked: on Android, Google's sheet "supports Automatic Sign-In, which removes manual steps for returning users who have already authorized the app" ([Google](https://developer.android.com/identity/sign-in/credential-manager-siwg)), so a fresh ID token may come with one tap or none. A phone with no lock asks nothing more. Nothing of it goes to the cloud, which cannot check it ([ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md), decision 8).
+
+- **Linking another provider:** the person signs in again with an identity that is already the account's, then with the new provider, each with a nonce of its own, as for signing in. The app then sends `POST /app/v1/account/identities` with `{"id_token": "…", "account_id_token": "…"}`: `id_token` is the new provider's, with `authorization_code` beside Apple's, and `account_id_token` the account's own. The cloud verifies both as for the exchange, and answers `201` with the new identity.
+  - **`account_id_token`** must verify as for the exchange, name one of the account's identities, and be at most `recent_sign_in` old. Otherwise the cloud answers `403` `recent_sign_in_required`, before it reads the new identity. It needs no `authorization_code`: the cloud keeps Apple's refresh token for that identity already.
   - An identity already linked to another account gets `409` `identity_taken`.
   - One already linked to this account gets `409` `identity_linked`.
-  - An ID token that fails gets `403`.
-- **Removing one:** `DELETE /app/v1/account/identities/{id}`, which answers `204`. Removing Apple's revokes its tokens. The last identity gets `409` `last_identity`: the person deletes the account instead.
+  - An `id_token` that fails gets `403`.
+- **Removing one:** the person signs in again with an identity that stays, then `POST /app/v1/account/identities/{identity_id}:delete`, with `{"id_token": "…"}`, which answers `204`. Signing in with one that stays also proves that the person can still get in. The call is a custom method, as deleting the account is, since a `DELETE` carries no body: its content "has no generally defined semantics" ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#section-9.3.5), §9.3.5). 1.15 removed one with `DELETE /app/v1/account/identities/{id}`.
+  - **The last identity** gets `409` `last_identity`, before the cloud reads the ID token, which could name no identity that stays: the person deletes the account instead. The app, which reads the account's identities, offers no way to remove it.
+  - **The ID token** must verify as for the exchange, name one of the account's identities but the one removed, and be at most `recent_sign_in` old. Otherwise the cloud answers `403` `recent_sign_in_required`.
+  - **Both checks are made against the account as the cloud removes the identity,** with no other change to the account in between, so that two removals at once never leave it without one.
+  - **Removing Apple's** revokes its tokens, with the refresh token that the cloud keeps.
+- **Then the other sessions:** after either change, the app offers to sign out of the account's other phones, with `:deleteOthers` ([Sessions](#sessions)), as [ASVS 5.0](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x16-V7-Session-Management.md)'s 7.4.3 asks after a way to sign in changes.
 
 ### Sessions
 
@@ -274,7 +288,10 @@ Deleting is for good, and a phone left unlocked must not be enough for it. So th
 
 - **Paging:** `page_size`, from 1 to 50, 20 when absent; `page_token`, from the previous page. An empty `next_page_token` means there are no more.
 - **`current`** marks the session of the token that asks.
-- **Ending a session:** `DELETE /app/v1/account/sessions/{id}`, which answers `204`. Its refresh token stops working, and its access tokens expire within `access_lifetime`.
+- **Ending a session:** `DELETE /app/v1/account/sessions/{id}`, which answers `204`.
+- **Ending every other session:** `POST /app/v1/account/sessions:deleteOthers`, with no body, ends every session of the account but the one that asks, and answers `204`, also when there is none. The app offers it beside the list, and after an identity is linked or removed ([Identities](#identities)). Since 1.16.
+- **Neither asks a fresh sign-in:** ending a session only takes access away, and the person who needs it most has just lost a phone, to which a provider may send the code that a fresh sign-in asks ([ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md), decision 4).
+- **Another phone keeps nothing:** an ended session's refresh token and its access tokens stop working at once, as [ASVS 5.0](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x16-V7-Session-Management.md)'s 7.4.1 asks: "the application disallows any further use of the session". The cloud reads each access token's session at every request. The app tells the person that the other phones are signed out, with no time ([ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md), decision 5).
 
 ## Homes
 
@@ -367,6 +384,7 @@ People with accounts join with a code that works once.
 
 ```json
 {"id": "01a1a075-3bc0-7f24-afff-ec2f264278ac", "code": "_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4",
+ "join_url": "https://pages.cloud.example/join#_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4",
  "invited_by": "Linh", "create_time": "2026-11-03T08:10:00Z", "expire_time": "2026-11-06T08:10:00Z"}
 ```
 
@@ -374,11 +392,11 @@ People with accounts join with a code that works once.
 - **No `Idempotency-Key`,** since the cloud could not repeat a code it does not keep. A retry makes another invitation, and the first expires unused.
 - **A home with `invitations_per_home` open invitations** gets `409` `invitation_limit_reached`.
 
-**Sharing it:** the app shares a link with the code as its fragment, as text or as a QR code: the cloud's address, then `/join#`, then the code.
+**Sharing it:** the answer's `join_url` is the link that the app shares, as it comes, as text or as a QR code: the cloud's public pages' address, then `/join#`, then the code ([ADR-0022](../../docs/decisions/0022-hostnames.md), decision 3). The cloud builds it from its configuration, as it gives devices `server`, so that the app holds no address of the pages. Since 1.16; 1.15 had the app build the link on the address that it calls.
 - **The fragment stays out of every log.** A browser dereferences a link without it ([RFC 3986](https://www.rfc-editor.org/rfc/rfc3986), §3.5), so no server or tunnel sees the code.
-- **The cloud serves `/join`:** a page that says how to get the app. It also serves what lets a phone open the app for that path: [Android's App Links](https://developer.android.com/training/app-links) and [Apple's universal links](https://developer.apple.com/documentation/xcode/supporting-associated-domains). The app gets the whole link, fragment included.
-- **The page opens the app with the app's own link** when the person presses its button: the app's scheme, `aiapp`, then `://join#`, then the code. The page's script copies the code there from its own fragment, in the browser, and only a code that `$defs/invitation_code` accepts. The app takes the code from that fragment, as from the cloud's link, and only in that form, as Apple asks of a link in an app's own scheme. The code then goes only into the bodies of the requests below that look and join: into no address, and no log.
-- **Any app can claim the `aiapp` scheme,** as any other. Apple: "If multiple apps register the same scheme, the app the system targets is undefined"; on Android such a link is "subject to the system disambiguation dialog". An app that took the code could join the home with it, as a forwarded code can ([ADR-0009](../../docs/decisions/0009-people-in-a-home.md), Consequences). App Links and universal links close that: bound to the cloud's domain and to the app's signing key, they open the app from the cloud's own link, without the page. The page's button stays, for a phone that opens the page all the same.
+- **The cloud serves `/join` at its public pages' address:** a page that says how to get the app. It serves there too, and there alone, what lets a phone open the release app for that path: [Android's App Links](https://developer.android.com/training/app-links), `/.well-known/assetlinks.json`, and [Apple's universal links](https://developer.apple.com/documentation/xcode/supporting-associated-domains), `/.well-known/apple-app-site-association`, with the component `/join`. The address that the app calls serves neither. The app gets the whole link, fragment included.
+- **The page opens the app with the app's own link** when the person presses its button: the app's scheme, then `://join#`, then the code. The scheme is the app's identifier, which the cloud's configuration names: `vn.io.orbitai.app` for the release, and `vn.io.orbitai.app.dev` for the development app, so that a developer's cloud opens the development app ([ADR-0022](../../docs/decisions/0022-hostnames.md), decision 4). 1.15 had `aiapp`. The page's script copies the code there from its own fragment, in the browser, and only a code that `$defs/invitation_code` accepts. The app takes the code from that fragment, as from the cloud's link, and only in that form, as Apple asks of a link in an app's own scheme. The code then goes only into the bodies of the requests below that look and join: into no address, and no log.
+- **Any app can claim the app's scheme,** as any other. Apple: "If multiple apps register the same scheme, the app the system targets is undefined"; on Android such a link is "subject to the system disambiguation dialog". An app that took the code could join the home with it, as a forwarded code can ([ADR-0009](../../docs/decisions/0009-people-in-a-home.md), Consequences). App Links and universal links close that: bound to the domain of the cloud's public pages and to the app's signing key, they open the app from the cloud's own link, without the page. The page's button stays, for a phone that opens the page all the same.
 - **The app also takes the link** pasted, or from a QR code through its own scanner.
 
 **Seeing and revoking them:**
@@ -588,7 +606,7 @@ The owner and admins ask a device to install the update that it reports, cancel 
   | `identity_taken` | 409 | The identity belongs to another account |
   | `identity_linked` | 409 | The identity is already this account's |
   | `last_identity` | 409 | The identity is the account's last |
-  | `recent_sign_in_required` | 403 | Deleting the account or a home, or handing a home over, needs a fresh sign-in with one of the account's identities |
+  | `recent_sign_in_required` | 403 | Deleting the account or a home, handing a home over, or linking or removing an identity needs a fresh sign-in with one of the account's identities: to remove one, with one that stays. Identities since 1.16. |
   | `role_required` | 403 | The person's role in the home does not allow this |
   | `owner_cannot_leave` | 409 | The owner leaves only by handing the home over or deleting it |
   | `invitation_invalid` | 404 | The code is unknown, expired, revoked, or used by someone else |
@@ -628,16 +646,17 @@ How this version meets the [requirements](../cloud/requirements.md#9-security):
 - **SEC-12:**
   - nonces are single-use and expire;
   - so are challenges, and each belongs to one home and one account: a registration cannot be replayed, or used elsewhere;
-  - access tokens expire within `access_lifetime`;
+  - access tokens expire within `access_lifetime`, and stop working at once when their session ends ([ASVS 5.0](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x16-V7-Session-Management.md), 7.4.1);
   - refresh tokens rotate, and one presented again ends its session, but for a retry just after its first use, while its replacement is unused. A retry continues the same session, whose replacement then stops working, so that it never has two refresh tokens that work;
   - an invitation's code works once, expires, and is kept only as a hash. Removing or demoting the person who made it revokes it, so that nobody keeps a way back in.
+- **A fresh sign-in comes before each change of who can get in, or of what is the person's:** linking or removing an identity, deleting the account or a home, and handing a home over. The app also asks the phone's own lock before it links or removes an identity. Ending sessions asks none, since it only takes access away, and the app offers it after each change of the account's identities ([ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md)).
 - **SEC-14, SEC-15:** the cloud validates every body against `schema.json` and [ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md), refuses a body over 64 KiB, and limits rates, the nonces', the invitation codes' and the challenges' above all.
 - **PRIV-4:** the person deletes the account, and with it everything that is theirs, from the app or the web. A fresh sign-in comes first, so that a phone left unlocked cannot do it. Leaving a home, or being removed from it, deletes what belongs to the person there, and deleting a home deletes all it holds.
 - **PRIV-7:** accounts are for adults. The cloud keeps no birth date and has no child accounts. What the cloud may keep for a profile is settled with the law on personal data (ai-cloud ADR-0006), before the first real users.
 - **People in a home see each other's names, and nothing else.**
 - **A name cannot change the text around it, nor hide text:** no name holds a character that breaks a line or sets the direction of text, or tags outside a flag, and every side removes the first two from each value that it shows ([Names](#names)).
 - **PROV-4:** removing a device does not erase what the device keeps. A new owner gets it after a reset.
-- **Tokens are never logged.** Neither side logs an ID token, an access token, a refresh token, an authorization code, a nonce, an invitation's code, a challenge or a registration. The cloud keeps Apple's refresh tokens encrypted.
+- **Tokens are never logged.** Neither side logs an ID token, an access token, a refresh token, an authorization code, a nonce, an invitation's code or its `join_url`, which holds it, a challenge or a registration. The cloud keeps Apple's refresh tokens encrypted.
 
 ## Limits
 
@@ -658,7 +677,7 @@ The values below are starting points, not part of the protocol: the cloud sets i
 | `access_lifetime` | 600 s | How long an access token is valid |
 | `refresh_idle` | 90 days | How long a session lasts unused |
 | `refresh_reuse` | 60 s, Okta's most (ADR-0011) | How long after its first use a refresh token refreshes again, while its replacement is unused |
-| `recent_sign_in` | 300 s | How old an ID token may be, to delete the account or a home, or to hand a home over |
+| `recent_sign_in` | 300 s | How old an ID token may be, to delete the account or a home, to hand a home over, or to link or remove an identity |
 | `nonce_rate` | 10 a minute, for each address | How many nonces an address gets |
 | `idempotency_retention` | 24 hours | How long the cloud answers a retry with its first answer |
 | `homes_per_account` | 5, as Google Home | How many homes an account may be in |
@@ -675,6 +694,7 @@ The values below are starting points, not part of the protocol: the cloud sets i
 
 - **Minor version.** A new endpoint, or a new optional field, raises the minor version. The specification, the schema and the examples change together (CONTRIBUTING.md, rule 2). The cloud speaks a minor version before an app of it is released: the app learns no version from the cloud, and a cloud of an earlier minor ignores the fields that it does not know, such as 1.7's `etag` in a change's body.
 - **Major version.** Changing or removing anything the app relies on raises the major version, with a path of its own (`/app/v2/`). The cloud serves both majors side by side ([ADR-0003](../../docs/decisions/0003-compatibility.md)).
+- **Before an app is released.** Until an app is released, a change that breaks an app of the previous minor may stay minor: its version note says what breaks, and that no app holds it, as 1.14's and 1.16's do. No app in anyone's hands breaks, which is what a major version protects ([ADR-0003](../../docs/decisions/0003-compatibility.md), revised on 2026-12-22).
 
 ## References
 
@@ -685,7 +705,9 @@ The values below are starting points, not part of the protocol: the cloud sets i
   - Samsung: [SmartThings](https://www.samsung.com/ca/apps/smartthings), "300 per location".
 - [OpenID Connect Core 1.0](https://openid.net/specs/openid-connect-core-1_0.html): ID tokens and their nonce.
 - Google: [Sign in with Google with Credential Manager](https://developer.android.com/identity/sign-in/credential-manager-siwg-implementation). Apple: [Sign in with Apple](https://developer.apple.com/documentation/sign_in_with_apple).
-- Google's [API Improvement Proposals](https://google.aip.dev/): resources, paging (AIP-158), updates and ETags (AIP-134, AIP-154), custom methods such as `:accept` (AIP-136).
+- Google's [API Improvement Proposals](https://google.aip.dev/): resources, paging (AIP-158), updates and ETags (AIP-134, AIP-154), custom methods such as `:accept` (AIP-136), and a field that only holds a URL named `url` ([AIP-140](https://google.aip.dev/140), read 2026-12-22).
+- Changing how one signs in, read 2026-12-22 ([ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md) compares more): OWASP's [ASVS 5.0, V7](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x16-V7-Session-Management.md), 7.4.3, 7.5.1 and 7.5.2; Supabase's [`signOut`](https://supabase.com/docs/reference/javascript/auth-signout), whose scope `others` keeps "the current local session"; OpenAI's [active sessions](https://help.openai.com/en/articles/20001257); Apple's [two-factor authentication](https://support.apple.com/en-us/102660), whose code is "displayed on your trusted devices or sent to your trusted phone number".
+- JSON's escapes, read 2026-12-22: [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259), §7, "Any character may be escaped"; [ECMA-262](https://tc39.es/ecma262/#sec-quotejsonstring), QuoteJSONString.
 - Links that open the app, read 2026-11-03:
   - Android: [App Links](https://developer.android.com/training/app-links), and [`Uri`](https://developer.android.com/reference/android/net/Uri), which holds the fragment;
   - Apple: [`applinks` components](https://developer.apple.com/documentation/bundleresources/applinks/details-swift.dictionary/components-swift.dictionary), which match "the URL fragment component";
