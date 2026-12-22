@@ -142,16 +142,23 @@ Messages are JSON objects, in UTF-8, that every side can hold ([ADR-0014](../../
 
 ## Requests and answers
 
-The app sends one request at a time, and waits for its answer.
+The app sends one request at a time, and waits for its answer, which follows it here, or for an error:
 
-| Request | Fields | Answer |
+| From | Message | Fields |
 |---|---|---|
-| `info` | | `info`: `device`, `bound`, `network` |
-| `networks` | | `networks`: the networks the device sees, after a scan, the strongest first, at most 50 |
-| `join` | `ssid` or `ssid_hex`; `password`, for a protected network; `hidden` and `security`, for a network that does not announce itself | `joined`: `network`, once connected |
-| `configure` | `languages`, `time_zone`, either or both | `configured`: the languages and the time zone the device keeps |
-| `register` | `challenge`; `server` | `registration`: the device's signed registration |
-| `finish` | | `finished`. The device then ends the session and closes set-up. |
+| App | `info` | |
+| Device | `info` | `device`, `bound`, `network` |
+| App | `networks` | |
+| Device | `networks` | `networks`: the networks the device sees, after a scan, the strongest first, at most 50 |
+| App | `join` | `ssid` or `ssid_hex`; `password`, for a protected network; `hidden` and `security`, for a network that does not announce itself |
+| Device | `joined` | `network`, once connected |
+| App | `configure` | `languages`, `time_zone`, either or both |
+| Device | `configured` | `languages`, `time_zone`: those the device keeps |
+| App | `register` | `challenge`; `server` |
+| Device | `registration` | `registration`: the device's signed registration |
+| App | `finish` | |
+| Device | `finished` | None. The device then ends the session and closes set-up. |
+| Both | `error` | `code`; `message`: for people ([Errors](#errors)) |
 
 - **The device**, in `info`:
   - `id`, the identifier it made itself, a UUID ([ADR-0004](../../docs/decisions/0004-conventions.md));
@@ -255,7 +262,7 @@ A JWT ([RFC 7519](https://www.rfc-editor.org/rfc/rfc7519)), signed with ES256 by
 
 ## Limits
 
-| Field | Limit |
+| What | Limit |
 |---|---|
 | A message | 8192 bytes |
 | A fragment | The ATT MTU minus 3 bytes, and at most 512 |
