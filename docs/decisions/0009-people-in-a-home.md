@@ -4,7 +4,8 @@
 - **Date:** 2026-11-03
 - **Amended by:**
   - [ADR-0022](0022-hostnames.md), in the revision of 2026-12-16: the link that the app shares is the one that the cloud gives, `https://orbitai.io.vn/join#` then the code, and the page's button opens the app by its scheme, `vn.io.orbitai.app`;
-  - [ADR-0025](0025-phone-lock-before-deleting-or-handing-over.md), in decisions 6 and 7: handing a home over, and deleting it, take the phone's own lock in the app, besides the fresh sign-in.
+  - [ADR-0025](0025-phone-lock-before-deleting-or-handing-over.md), in decisions 6 and 7: handing a home over, and deleting it, take the phone's own lock in the app, besides the fresh sign-in;
+  - [ADR-0026](0026-voice-conversations-across-the-sides.md), in decision 2: turning a device's Drop In on is the owner's alone, with the phone's own lock in the app right before, and the owner or an admin turns it off.
 - **Revised:** 2026-11-03: redone from what large products do, at the owner's request. A home is deleted only by its last person with an account, handing it over takes one step, and a person's name is the home's. 2026-12-16, for the cloud's page at `/join` ([ai-cloud#56](https://github.com/trungnguyen278/ai-cloud/pull/56)): the page opens the app with the app's own link, `aiapp://join#` then the code, which keeps the code in the fragment, as the cloud's link does ([the app API, Invitations](../../protocols/app/README.md#invitations)). Any app can claim that scheme, and App Links and universal links, which need the project's domain, close that. The consequence that "a link needs the project's domain" now holds for opening the app straight from the cloud's link: without the domain, the page's button opens it.
 
 ## Context

@@ -6,6 +6,7 @@
   - [ai-robot ADR-0008](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0008-cloud-link-messages.md)'s point 1: the control channel's messages are numbered, so that a device can resume its session on a new connection (decision 3);
   - [ai-robot ADR-0009](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0009-cloud-link-webrtc.md): a LiveKit room only to talk, one for each conversation, beside a control channel always on, a WebSocket (decision 1);
   - [ai-robot ADR-0012](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0012-end-of-speech.md): the agent still takes each turn, and a conversation of many turns ends after `idle` seconds in which nobody speaks, not after one turn (decision 2).
+- **Amended by:** [ADR-0026](0026-voice-conversations-across-the-sides.md), in decision 1: a person's app talks with the cloud's agent in a room of its own too, which the app API opens, and a Drop In's media goes between the device and a person of the home; and in decision 2: in a Drop In no agent joins, and no silence ends it; speech that the cloud drops counts as silence for `idle`; and a conversation in the app has no `idle`, but a longest length of the cloud's.
 - **Revised:** 2026-10-28: a conversation's own messages stay in its room, with its audio; the control channel pings on its own, and its sessions resume.
 
 ## Context
