@@ -7,7 +7,11 @@ are read as ECMA-262 reads them, and holds only JSON that every side can hold (A
 protocol's README names the version of its schema's title, as the root README's table does,
 each message of its tables has a definition of its own in its sender's, and its tables of
 fields list those of the schema; each session of the cloud link's examples was made when its
-`hello`s say; and a new minor version still accepts the examples of the version before it.
+`hello`s say, and its cloud's `hello` names the major of the device's and no minor above its;
+no `hello` names a minor above its protocol's; each side numbers its messages upwards in a
+session, but on the cloud link, whose receiver ignores a duplicate; an app example's devices
+report their `update` as the cloud link that it names for each carries it; and a new minor
+version still accepts the examples of the version before it.
 Check the test vectors, against the check's own reading of ADR-0014, SemVer, the choice of a
 release, a phase's bucket and what a side shows of a value (ADR-0021), and against the
 schemas; and the catalogs: their schema, their examples, whose translations hold English's
@@ -445,7 +449,8 @@ PLANTED_SPOKEN: tuple[tuple[list[dict[str, Any]], bool], ...] = (
 # device's version, or a lower minor, compared as numbers; a cloud's `hello` without a device's
 # before it, or after one of another form; and versions outside a `hello`. It refuses a minor
 # above the device's, at the bound too; another major, below or above; and a `hello` above the
-# device's latest, or after the first, or after another of the device's messages.
+# device's latest, or after the first, or after another of the device's messages, or before a
+# session that agrees.
 PLANTED_AGREED: tuple[tuple[list[dict[str, Any]], bool], ...] = (
     ([hello("device", "3.9"), hello("cloud", "3.9")], True),
     ([hello("device", "3.10"), hello("cloud", "3.9")], True),
@@ -466,6 +471,8 @@ PLANTED_AGREED: tuple[tuple[list[dict[str, Any]], bool], ...] = (
       hello("cloud", "3.10")], False),
     ([hello("device", "3.9"), hello("cloud", "3.9"), hello("device", "3.9", resume={}),
       hello("cloud", "3.10", resumed=True)], False),
+    ([hello("device", "3.8"), hello("cloud", "3.9"), hello("device", "3.9"),
+      hello("cloud", "3.9")], False),
 )
 # Examples of each protocol whose numbers the check must accept, and refuse. In set-up, it
 # accepts numbers that grow, with gaps, before any `hello` too, each side's its own; the
