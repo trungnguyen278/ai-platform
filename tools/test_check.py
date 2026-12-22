@@ -35,17 +35,19 @@ def readme(version: str, tables: str = "") -> str:
             + tables)
 
 
-def spoken(entry: dict[str, Any], protocol: str) -> dict[str, Any]:
-    """A planted entry whose message names the version `protocol`."""
-    return {**entry, "message": {**entry["message"], "protocol": protocol}}
+def spoken(entry: dict[str, Any], protocol: str, **fields: Any) -> dict[str, Any]:
+    """A planted entry whose message names the version `protocol`, with `fields`."""
+    return {**entry, "message": {**entry["message"], "protocol": protocol, **fields}}
 
 
 # The planted repository: a cloud link whose `hello`s and numbered `event`s the README lists,
 # set-up, whose `hello`s and `event`s it numbers too, the app API, and the update channels,
 # which the check of the vectors reads, each with one example; the vectors, one whose result is
 # the check's own reading, and one whose result is a schema's; and the catalogs. The cloud
-# link's example sends a number twice, a duplicate that its receiver ignores.
+# link's example sends a number twice, a duplicate that its receiver ignores; its device and
+# the app API's failed an install, with its progress, as the cloud link 3.9 has it (FAILED).
 TEXT, NUMBER = {"type": "string"}, {"type": "integer"}
+FAILED = check.installs("failed", progress=1)
 OPENING = check.planted_hellos("2026-12-19T04:00:00.100Z", "2026-12-19T04:00:00.200Z")
 FILES: dict[str, Any] = {
     "README.md": "| Protocol | Between | Version |\n|---|---|---|\n"
@@ -81,8 +83,8 @@ Its fields (`$defs/device_hello`):
         "description": "A session opens, and the device sends two events, the second twice.",
         "messages": [
             {"note": "The device connects."},
-            *(spoken(entry, "3.9") if "message" in entry else entry
-              for entry in OPENING["messages"]),
+            *(spoken(entry, "3.9", **(FAILED if entry["from"] == "device" else {}))
+              if "message" in entry else entry for entry in OPENING["messages"]),
             check.said("device", seq=1), check.said("device", seq=2),
             check.said("device", seq=2)]},
     "protocols/setup/README.md": readme("2.2", """
@@ -113,7 +115,7 @@ Its fields (`$defs/device_hello`):
         "description": "The app reads a device.", "cloud_link": {"d": "3.9"}, "messages": [
             {"from": "app", "request": "GET /app/v1/homes/h/devices/d"},
             {"from": "cloud", "status": 200,
-             "message": {"id": "d", "update": check.PLANTED_ACTIONS}}]},
+             "message": {"id": "d", "update": {**check.PLANTED_ACTIONS, **FAILED["update"]}}}]},
     "protocols/updates/README.md": readme("1.0"),
     "protocols/updates/schema.json": {"title": "Update channels, version 1.0", "$defs": {
         "from_publisher": {"type": "object", "properties": {"releases": {
@@ -158,6 +160,16 @@ FAULTS: dict[str, tuple[dict[str, tuple[str, str] | None], str]] = {
     "an update without its cloud link": (
         {f"{APP}/examples/device.json": ('"3.9"', '"3.8"')},
         "app/examples/device.json: d has `actions`, which the cloud link 3.8"),
+    "a progress that the cloud link does not measure, in a device's hello": (
+        {"README.md": ("| 3.9 |", "| 3.13 |"),
+         f"{CLOUD}/README.md": (readme("3.9"), readme("3.13")),
+         f"{CLOUD}/schema.json": ("version 3.9", "version 3.13"),
+         f"{CLOUD}/examples/hello.json": ('"protocol": "3.9"', '"protocol": "3.13"')},
+        "cloud/examples/hello.json: messages[1] has `progress` with `failed`, which the cloud "
+        "link 3.13"),
+    "a progress that the cloud link does not measure, in the app API": (
+        {f"{APP}/examples/device.json": ('"3.9"', '"3.13"')},
+        "app/examples/device.json: d has `progress` with `failed`, which the cloud link 3.13"),
     "a message that its schema refuses": (
         {f"{CLOUD}/examples/hello.json": ('"resumed": false', '"resumed": "no"')},
         "cloud/examples/hello.json: 'no' is not of type 'boolean'"),

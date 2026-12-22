@@ -1,0 +1,48 @@
+{
+  "description": "A device that downloads its update first connects again in the middle of the download, in version 3.14 (the README's Updates, `progress`, and `hello`): its hello leaves progress out, since a cloud of 3.12 would read it as how far the whole install is, and in a session of 3.14 it reports its progress once it has read the cloud's hello. With a cloud of 3.12, it reports none.",
+  "messages": [
+    {"note": "The robot downloads 0.8.0, at 40 percent, when its connection is lost. It connects again and asks to resume its session, which the cloud no longer holds, so the cloud gives a new one. Its hello comes before the session's version is agreed, so it carries no progress: a cloud of 3.12 would read 40 as how far the install is, where the robot counts each state from 0."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.14",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.7.2"},
+      "time": "2026-12-23T03:00:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "downloading"}},
+      "resume": {"session": "01a2a0c5-ff00-7d42-b8e1-3c5a7f9e2b16", "received": 0}
+    }},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.14", "session": "01a2a0d7-6420-78e0-9133-2d6241ccd854",
+      "resumed": false, "time": "2026-12-23T03:00:00.170Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }},
+    {"note": "The new session is of 3.14, which counts progress in each state. The robot has read the cloud's hello, so it reports its update at once, with the 40 percent that it holds, as it would correct a resumed session, and then each whole percent as it gets it."},
+    {"from": "device", "message": {"type": "device.changed", "seq": 1,
+      "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "downloading", "progress": 40}}}},
+    {"from": "device", "message": {"type": "device.changed", "seq": 2,
+      "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "downloading", "progress": 41}}}},
+    {"note": "And so on, up to 55. The connection is lost again, and the robot asks to resume this session, having received none of the cloud's numbered messages, from a cloud that speaks 3.12, as one that its operators took back to the version before. That cloud gives a new session, since it does not speak the session's version, and the robot's hello still carries no progress."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.14",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.7.2"},
+      "time": "2026-12-23T03:12:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "downloading"}},
+      "resume": {"session": "01a2a0d7-6420-78e0-9133-2d6241ccd854", "received": 0}
+    }},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.12", "session": "01a2a0e2-60a0-74d1-9ede-0d1e5d4a7c21",
+      "resumed": false, "time": "2026-12-23T03:12:00.170Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }},
+    {"note": "The session is of 3.12, where a device that downloads first sends no progress: the app shows the download without a percentage. The robot reports its next state when it comes, without progress there too."},
+    {"from": "device", "message": {"type": "device.changed", "seq": 1,
+      "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true, "available": "0.8.0",
+                 "install": {"version": "0.8.0", "state": "installing"}}}}
+  ]
+}
