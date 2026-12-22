@@ -335,6 +335,145 @@ def check_sessioning() -> list[str]:
     ]
 
 
+# A version that a `hello` names, `major.minor` (the cloud link's and set-up's `$defs/version`).
+SPOKEN = re.compile(r"([0-9]+)\.([0-9]+)")
+
+
+def messages_of(examples: dict[str, Any]) -> Iterator[tuple[int, str, dict[str, Any]]]:
+    """Each message of an example, with its place in `messages` and its sender: the entries of
+    a message's form, which a request or an answer of the app API is not."""
+    for index, step in enumerate(examples.get("messages", [])):
+        if entry_form(step, ("message",)) and isinstance(step["message"], dict):
+            yield index, step["from"], step["message"]
+
+
+def spoken_problems(where: str, examples: dict[str, Any], major: int, minor: int) -> list[str]:
+    """Problems with the versions that an example's `hello`s name: a minor above its
+    protocol's, `major`.`minor`, which no side speaks, since no text says what it adds. Minors
+    compare as numbers. Another major is one that the other side refuses, the cloud link's
+    `unsupported_protocol` and set-up's `version`, which an example may show; a version of
+    another form is the schema's to refuse."""
+    problems: list[str] = []
+    for index, _, message in messages_of(examples):
+        spoken = message.get("protocol") if message.get("type") == "hello" else None
+        named = SPOKEN.fullmatch(spoken) if isinstance(spoken, str) else None
+        if named and int(named[1]) == major and int(named[2]) > minor:
+            problems.append(f"{where}: messages[{index}] names {spoken}, above its protocol's "
+                            f"{major}.{minor}")
+    return problems
+
+
+def count(value: Any) -> int:
+    """A number of messages, or 0 for any other value, which the schema refuses."""
+    return value if isinstance(value, int) else 0
+
+
+def numbering_problems(where: str, examples: dict[str, Any]) -> list[str]:
+    """Problems with the numbers of an example's messages, `seq`, which each side gives its
+    own, from 1, in a session (the cloud link's "Resuming a session"; set-up's "Before the
+    exchange, in the clear"): each side's grow, and may skip what the example leaves out. A
+    `hello` opens a new numbering, but for one that answers another, with `reply_to`, as
+    set-up's device does; and one that resumes a session, `"resumed": true`, goes on with it:
+    each side sends again what it sent after the `received` that the other gave, so that its
+    numbers have reached that one."""
+    problems: list[str] = []
+    reached: dict[str, int] = {}  # each side's last number in the session
+    asked: tuple[str, int] | None = None  # the side that asks to resume, and what it received
+    for index, sender, message in messages_of(examples):
+        if message.get("type") == "hello":
+            resume = message.get("resume")
+            if message.get("resumed") is True:
+                reached = ({sender: asked[1], asked[0]: count(message.get("received"))}
+                           if asked else {})
+            elif "reply_to" not in message:
+                reached = {}
+                asked = ((sender, count(resume.get("received"))) if isinstance(resume, dict)
+                         else None)
+        seq, last = message.get("seq"), reached.get(sender)
+        if isinstance(seq, int):
+            if last is not None and seq <= last:
+                problems.append(f"{where}: messages[{index}] has `seq` {seq}, not above {last}, "
+                                f"which the {sender}'s numbers in its session have reached")
+            reached[sender] = seq
+    return problems
+
+
+def said(sender: str, kind: str = "event", **fields: Any) -> dict[str, Any]:
+    """A planted entry: a message of `sender`, of type `kind`, with `fields`."""
+    return {"from": sender, "message": {"type": kind, **fields}}
+
+
+# Examples of a protocol of version 3.9 whose `hello`s the check must accept, and refuse. It
+# accepts 3.9 and below, a minor above in another major, versions of another form or type,
+# and a version outside a `hello`; it refuses a minor above 3.9, compared as a number, in any
+# `hello`.
+PLANTED_SPOKEN: tuple[tuple[list[dict[str, Any]], bool], ...] = (
+    ([said("device", "hello", protocol="3.9"), said("cloud", "hello", protocol="3.9")], True),
+    ([said("device", "hello", protocol="3.8")], True),
+    ([said("app", "hello", seq=1, protocol="4.10")], True),
+    ([said("device", "hello", protocol="2.10")], True),
+    ([said("device", "hello", protocol="3.x")], True),
+    ([said("device", "hello", protocol=310)], True),
+    ([said("device", protocol="3.10")], True),
+    ([said("device", "hello", protocol="3.10")], False),
+    ([said("cloud", "hello", protocol="3.10")], False),
+)
+# Examples whose numbers the check must accept, and refuse. It accepts numbers that grow, with
+# gaps, before any `hello` too; set-up's `hello`s, numbered; a session resumed, where each side
+# sends again what the other did not receive, also with a `received` that the schema refuses;
+# a new session, from 1; and an answer's body. It refuses a number used twice, or below the
+# one before; a number that a side sends again, after a resume, at or below what the other
+# received; and one used again after set-up's device's `hello`, which answers the app's.
+OPENED = (said("device", "hello"), said("cloud", "hello", resumed=False))
+ANSWER = {"from": "cloud", "status": 200, "message": {"type": "event", "seq": 1}}
+PLANTED_NUMBERS: tuple[tuple[list[dict[str, Any]], bool], ...] = (
+    ([*OPENED, said("device", seq=1), said("cloud", seq=1), said("device", seq=2)], True),
+    ([*OPENED, said("device", seq=1), said("device", seq=5)], True),
+    ([said("device", seq=1), said("device", seq=2)], True),
+    ([said("app", "hello", seq=1), said("device", "hello", seq=1, reply_to=1),
+      said("app", seq=2), said("device", seq=2)], True),
+    ([*OPENED, said("device", seq=1), said("cloud", seq=1), said("cloud", seq=2),
+      said("device", "hello", resume={"received": 1}),
+      said("cloud", "hello", resumed=True, received=1),
+      said("cloud", seq=2), said("device", seq=2)], True),
+    ([*OPENED, said("device", seq=2), *OPENED, said("device", seq=1)], True),
+    ([*OPENED, said("device", seq=1), said("device", "hello", resume={"received": "1"}),
+      said("cloud", "hello", resumed=True, received="1"), said("device", seq=1),
+      said("cloud", seq=1)], True),
+    ([said("device", seq=1), ANSWER, ANSWER], True),
+    ([*OPENED, said("device", seq=1), said("device", seq=1)], False),
+    ([*OPENED, said("device", seq=2), said("device", seq=1)], False),
+    ([*OPENED, said("device", seq=1), said("device", seq=2),
+      said("device", "hello", resume={"received": 0}),
+      said("cloud", "hello", resumed=True, received=2), said("device", seq=2)], False),
+    ([*OPENED, said("cloud", seq=1), said("cloud", seq=2),
+      said("device", "hello", resume={"received": 2}),
+      said("cloud", "hello", resumed=True, received=0), said("cloud", seq=2)], False),
+    ([said("app", "hello", seq=1), said("device", "hello", seq=1, reply_to=1),
+      said("app", seq=1)], False),
+)
+
+
+def check_speaking() -> list[str]:
+    """Problems with the check of the versions that `hello`s name: it must accept and refuse
+    the planted examples."""
+    return [
+        f"tools/check.py: {'refuses' if valid else 'accepts'} the planted example {messages}"
+        for messages, valid in PLANTED_SPOKEN
+        if bool(spoken_problems("planted", {"messages": messages}, 3, 9)) == valid
+    ]
+
+
+def check_numbering() -> list[str]:
+    """Problems with the check of the messages' numbers: it must accept and refuse the planted
+    examples."""
+    return [
+        f"tools/check.py: {'refuses' if valid else 'accepts'} the planted example {messages}"
+        for messages, valid in PLANTED_NUMBERS
+        if bool(numbering_problems("planted", {"messages": messages})) == valid
+    ]
+
+
 # The entries of an example's `messages`, each a form of fields that it must hold and may hold:
 # a note; a message from a sender of the schema; on the cloud link, what plays on a track; and
 # in the app API, a request, which its answer follows at once (shape_problems).
@@ -2096,6 +2235,8 @@ def main(root: Path = ROOT) -> int:
     problems += check_reading()
     problems += check_linking()
     problems += check_sessioning()
+    problems += check_speaking()
+    problems += check_numbering()
     problems += check_shapes()
     problems += check_holding()
     problems += check_showing()
@@ -2142,6 +2283,8 @@ def main(root: Path = ROOT) -> int:
             shapes = shape_problems(where, name, data, senders_of(schema))
             problems += shapes  # its messages are read in a file of the right shape only
             problems += [] if shapes else check_examples(where, data, schema)
+            problems += [] if shapes else spoken_problems(where, data, major, minor)
+            problems += [] if shapes else numbering_problems(where, data)
             problems += link_problems(where, data) if name == "app" and not shapes else []
             problems += session_problems(where, data) if name == "cloud" and not shapes else []
         previous = previous_examples(root, name, major, minor)
