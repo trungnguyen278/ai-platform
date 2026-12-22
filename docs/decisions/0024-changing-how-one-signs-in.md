@@ -3,6 +3,7 @@
 - **Status:** Accepted, 2026-12-22, by the coordinator after the review of #77, under the owner's delegation of technical choices. The review found decision 4 as Google, Apple, Microsoft, GitHub and Facebook have it; decision 8 is the coordinator's, after that review.
 - **Date:** 2026-12-22
 - **Amends:** [ADR-0008](0008-sign-in.md), decision 3: linking or removing an identity takes a fresh sign-in, with an identity that stays to remove one, and the phone's own lock, and one call ends every session but the one that asks, with no fresh sign-in, and at once. It weighs, for decision 4, a delay before an account is deleted, which it does not take.
+- **Amended by:** [ADR-0025](0025-phone-lock-before-deleting-or-handing-over.md), in decision 8: the app asks the phone's own lock right before it deletes the account or a home, or hands a home over, too, which the Consequences had left to the fresh sign-in alone.
 
 ## Context
 

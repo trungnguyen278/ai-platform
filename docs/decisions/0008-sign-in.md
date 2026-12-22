@@ -4,7 +4,8 @@
 - **Date:** 2026-10-31
 - **Amended by:**
   - [ADR-0011](0011-refreshing-again.md), in decision 3: a refresh token may refresh again just after its first use, while its replacement is unused;
-  - [ADR-0024](0024-changing-how-one-signs-in.md), in decision 3: linking or removing an identity takes a fresh sign-in, with an identity that stays to remove one, and the phone's own lock, and one call ends every session but the one that asks, with no fresh sign-in, and at once. It weighs, for decision 4, a delay before an account is deleted, which it does not take.
+  - [ADR-0024](0024-changing-how-one-signs-in.md), in decision 3: linking or removing an identity takes a fresh sign-in, with an identity that stays to remove one, and the phone's own lock, and one call ends every session but the one that asks, with no fresh sign-in, and at once. It weighs, for decision 4, a delay before an account is deleted, which it does not take;
+  - [ADR-0025](0025-phone-lock-before-deleting-or-handing-over.md), in decision 4: deleting the account in the app takes the phone's own lock, besides the fresh sign-in.
 
 ## Context
 
