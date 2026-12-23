@@ -39,8 +39,9 @@ Each protocol's version, and the decisions behind it, are in the [README](../REA
 
 ## What is built
 
-The protocols and this page describe the design; the code repositories build it in steps. Each protocol's "Implemented" line says which version each side speaks, and three parts of the design are not built yet, on 2026-12-23:
+The protocols and this page describe the design; the code repositories build it in steps. Each protocol's "Implemented" line says which version each side speaks, and four parts of the design are not built yet, on 2026-12-23:
 - **Conversations.** The cloud holds none: its conversation pipeline is decided ([ai-cloud ADR-0003](https://github.com/trungnguyen278/ai-cloud/blob/main/docs/decisions/0003-conversation-pipeline.md) and [ADR-0017](https://github.com/trungnguyen278/ai-cloud/blob/main/docs/decisions/0017-voice-models.md)), not built, and its session offers no conversation. A robot connects, but does not talk through the cloud.
+- **Drop In.** The cloud link 3.15 and the app API 1.17 carry it ([ADR-0027](decisions/0027-drop-in.md)), and no side builds it yet: the cloud's switch for the whole service starts off, and it rests on conversations' rooms.
 - **Signing in with Apple.** People sign in with Google, and test people in development; Apple comes next ([ai-cloud's README](https://github.com/trungnguyen278/ai-cloud#readme)).
 - **Installing an update.** The robot speaks the cloud link 3.14 (ai-robot 0e078e0): it takes its owner's install, cancel and channel, and chooses a release from its channel's file as every side does. But it simulates the files and the install: it reads no file over HTTPS, and installs nothing ([ai-robot's `config/base.toml`](https://github.com/trungnguyen278/ai-robot/blob/main/software/config/base.toml), `[ports.update_channels]` and `[ports.updater]`).
 
@@ -69,7 +70,7 @@ The cloud link's requirements set the model ([`requirements.md`](../protocols/cl
 - **Each device has its own key,** made on the device, which never leaves it (SEC-2): on the Pi, the robot keeps it in its TPM. The owner registers it through the app (SEC-3), and the device proves it at every connection, for short-lived tokens (SEC-4).
 - **Set-up** is secured by the code on the device's screen ([set-up](../protocols/setup/README.md)), so that a nearby phone without the code cannot join the session.
 - **People** sign in to the cloud's own accounts, reached with Google or Apple, which is not built yet ([ADR-0008](decisions/0008-sign-in.md)). Roles in a home say what each person may do ([ADR-0009](decisions/0009-people-in-a-home.md)), and the cloud confines each device to its own data (SEC-6).
-- **The device has the last word on safety.** It enforces each capability's safety class itself, whatever the cloud asks (SEC-8), and its physical safety never depends on the network (SEC-10).
+- **The device has the last word on safety.** It enforces each capability's safety class itself, whatever the cloud asks (SEC-8), and its physical safety never depends on the network (SEC-10). Its own class, its own setting and its mute each refuse a Drop In, which it chimes for and names on its face before anyone hears it ([ADR-0027](decisions/0027-drop-in.md)).
 - **Updates are signed,** and verified on the device before they install (SEC-11), once the robot installs them: its updater is simulated today. The channel files are not signed: they can only offer what the signing key allows ([Trusting an update](../protocols/updates/README.md#trusting-an-update)).
 - **Every message is validated** against its schema and its limits (SEC-14), as JSON that every side can hold ([ADR-0014](decisions/0014-json-every-side-can-hold.md)). No secret is ever logged (SEC-5).
 

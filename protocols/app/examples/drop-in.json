@@ -1,0 +1,173 @@
+{
+  "description": "An owner turns her robot's Drop In on, drops in on it and hangs up, reads the record, is refused once the robot is muted, and deletes the record, from version 1.17 (the README's Dropping in, ADR-0027), as the cloud link's drop-in.json has it.",
+  "cloud_link": {
+    "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5": "3.15"
+  },
+  "messages": [
+    {
+      "note": "Linh owns the home, and has signed in, as in sign-in.json. The service allows Drop In: its switch, on the cloud's admin page, is on. Her robot speaks the cloud link 3.15 and takes Drop Ins, and reports no updates of its own, as in the cloud link's drop-in.json, so the cloud gives its drop_in: its setting, which is off, and whether its owner allows its privacy class, which she does."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.9.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "drop_in": {
+          "on": false,
+          "allowed": true
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "She turns the robot's Drop In on. The app asks her phone's lock first, and the cloud relays the request, as the cloud link's drop-in.json has it."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:configureDropIn",
+      "message": {
+        "on": true
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.9.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "drop_in": {
+          "on": true,
+          "allowed": true
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "At 10:05, at work, she drops in on the robot. The cloud opens the Drop In on it, and answers once the robot has joined the room, with her own token for it, which neither side logs."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/drop-ins",
+      "headers": {
+        "Idempotency-Key": "\"01a2a25c-7b58-7c3e-8f0d-3a91c6b2e4d7\""
+      },
+      "message": {
+        "device_id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 201,
+      "message": {
+        "id": "01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7",
+        "device_id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "device_name": "Bi",
+        "member_id": "01a1a592-7000-7a3e-9b51-4c7d2e8f6a13",
+        "display_name": "Linh",
+        "start_time": "2026-12-23T10:05:00.400Z",
+        "media": {
+          "livekit": {
+            "url": "wss://media.cloud.example",
+            "token": "eyJhbGciOiJIUzI1NiIs..."
+          }
+        }
+      }
+    },
+    {
+      "note": "The app joins the room with the token: the robot has chimed, shows that Linh listens, and plays her voice. She hangs up."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/drop-ins/01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7:end"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7",
+        "device_id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "device_name": "Bi",
+        "member_id": "01a1a592-7000-7a3e-9b51-4c7d2e8f6a13",
+        "display_name": "Linh",
+        "start_time": "2026-12-23T10:05:00.400Z",
+        "end_time": "2026-12-23T10:07:12.000Z",
+        "end_reason": "user"
+      }
+    },
+    {
+      "note": "The home's Drop Ins, newest first: the owner and the admins read them all, and a member only their own. The record holds nothing heard or said."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/drop-ins"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "drop_ins": [
+          {
+            "id": "01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7",
+            "device_id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+            "device_name": "Bi",
+            "member_id": "01a1a592-7000-7a3e-9b51-4c7d2e8f6a13",
+            "display_name": "Linh",
+            "start_time": "2026-12-23T10:05:00.400Z",
+            "end_time": "2026-12-23T10:07:12.000Z",
+            "end_reason": "user"
+          }
+        ],
+        "next_page_token": ""
+      }
+    },
+    {
+      "note": "At 10:09, someone in the home has muted the robot, and Linh drops in again. The robot refuses it, so the cloud keeps no record, and its answer does not say why: the app says that the robot takes no Drop In now."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/drop-ins",
+      "headers": {
+        "Idempotency-Key": "\"01a2a260-24d8-7a51-9c2e-5f7b3d8e1a64\""
+      },
+      "message": {
+        "device_id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 409,
+      "message": {
+        "type": "/app/v1/problems/drop_in_not_allowed",
+        "title": "Drop In not allowed",
+        "status": 409,
+        "detail": "The device does not take a Drop In now."
+      }
+    },
+    {
+      "note": "Linh, the owner, deletes the record."
+    },
+    {
+      "from": "app",
+      "request": "DELETE /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/drop-ins/01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7"
+    },
+    {
+      "from": "cloud",
+      "status": 204
+    }
+  ]
+}

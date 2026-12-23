@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: MIT
 """Check the protocols: every schema is valid JSON Schema, its patterns keep to ADR-0010,
 each keyword of one type has its type declared as Ajv's strictTypes asks, and each
-uniqueItems has its bounds beside it; every example has its protocol's shape (each entry a
+uniqueItems has its bounds beside it, and the definitions that two schemas share are alike;
+every example has its protocol's shape (each entry a
 note, a message, audio, or an HTTP request and its answer), follows its schema, whose patterns
 are read as ECMA-262 reads them, holds only JSON that every side can hold (ADR-0014), and
-gives an install's `progress` only as its cloud link reads it; each
+gives an install's `progress` only as its cloud link reads it, and Drop In only from the
+cloud link 3.15; each
 protocol's README names the version of its schema's title, as the root README's table does,
 each message of its tables has a definition of its own in its sender's, and its tables of
 fields list those of the schema; each session of the cloud link's examples was made when its
@@ -678,6 +680,121 @@ def check_progressing() -> list[str]:
         f"{example}"
         for protocol, example, valid in PLANTED_PROGRESS
         if bool(progress_problems("planted", protocol, example)) == valid
+    ]
+
+
+# Drop In comes with the cloud link 3.15 (protocols/cloud/README.md, Drop In): a device's
+# `drop_in`, in its `hello` and its `device.changed`, the cloud's `drop_in.configure`, the
+# `drop_in` of its `conversation.start` and of its `hello`'s `choices`; and in the app API, a
+# device's `drop_in`, from a device whose `cloud_link` is 3.15 or later.
+DROP_IN_FROM = (3, 15)
+
+
+def drop_in_of(message: dict[str, Any]) -> str | None:
+    """What of Drop In a message of the cloud link carries, or None."""
+    choices = message.get("choices")
+    if message.get("type") == "drop_in.configure":
+        return "drop_in.configure"
+    if "drop_in" in message:
+        return "drop_in"
+    return "choices.drop_in" if isinstance(choices, dict) and "drop_in" in choices else None
+
+
+def drop_in_records(value: Any) -> Iterator[dict[str, Any]]:
+    """The devices, with their `drop_in`, anywhere in a message of the app API."""
+    if isinstance(value, dict):
+        if "id" in value and "drop_in" in value:
+            yield value
+        value = list(value.values())
+    for item in value if isinstance(value, list) else []:
+        yield from drop_in_records(item)
+
+
+def drop_in_problems(where: str, protocol: str, examples: dict[str, Any]) -> list[str]:
+    """Problems with Drop In in an example's messages. On the cloud link, Drop In in a device's
+    `hello` of a version below DROP_IN_FROM, or after a cloud's `hello` that names one; a
+    version of another form is the other checks' to refuse. In the app API, a device's
+    `drop_in` without a `cloud_link` of DROP_IN_FROM or later for it, in its form."""
+    problems: list[str] = []
+    if protocol == "app":
+        links = examples.get("cloud_link")
+        links = links if isinstance(links, dict) else {}
+        for record in [record for step in examples.get("messages", [])
+                       for record in drop_in_records(step.get("message"))]:
+            device = record["id"]
+            link = version_of(links.get(device))
+            if link is None:
+                problems.append(f"{where}: {device} has `drop_in`, but `cloud_link` names no "
+                                f"version for it")
+            elif link < DROP_IN_FROM:
+                problems.append(f"{where}: {device} has `drop_in`, which the cloud link "
+                                f"{links[device]} does not carry")
+        return problems
+    if protocol != "cloud":
+        return problems
+    # The version of the latest `hello`: the device's, by which a cloud reads it, and then the
+    # cloud's, the session's.
+    version: tuple[int, int] | None = None
+    for index, _, message in messages_of(examples):
+        if message.get("type") == "hello":
+            version = version_of(message.get("protocol"))
+        carried = drop_in_of(message)
+        if carried and version is not None and version < DROP_IN_FROM:
+            problems.append(f"{where}: messages[{index}] has the Drop In's `{carried}`, which "
+                            f"the cloud link {version[0]}.{version[1]} does not carry")
+    return problems
+
+
+def app_dropping_in(links: Any) -> dict[str, Any]:
+    """A planted app example: the cloud gives the device `d`, with its `drop_in`, and `links` as
+    its `cloud_link`."""
+    return {"cloud_link": links, "messages": [{"from": "cloud", "message": {
+        "devices": [{"id": "d", "drop_in": {"on": False, "allowed": True}}]}}]}
+
+
+# Examples whose Drop In the check must accept, and refuse. On the cloud link, it accepts each
+# of Drop In's messages and fields in a session of 3.15; a device's `hello` of 3.15 with
+# `drop_in` that a cloud of 3.14 answers; and a device's `hello` with `drop_in` of another form.
+# It refuses a device's `hello` of 3.14 with `drop_in`; a cloud's `hello` of 3.14 with it in its
+# `choices`; and in a session of 3.14, or of 3.2, which a comparison of texts puts after 3.15,
+# a `device.changed` with it, a `drop_in.configure` and a `conversation.start` with it. In the
+# app API, it accepts a device's `drop_in` on the cloud link 3.15, and refuses it on 3.14 and
+# 3.2, on one of another form, one that `cloud_link` names for another device only, and one
+# that it names as one version for all; another protocol leaves it nothing to refuse.
+DROP_IN = {"drop_in": {"on": False}}
+PERSON = {"drop_in": {"identity": "person", "name": "Linh"}}
+PLANTED_DROP_INS: tuple[tuple[str, dict[str, Any], bool], ...] = (
+    ("cloud", {"messages": [hello("device", "3.15", **DROP_IN),
+                            hello("cloud", "3.15", choices={"drop_in": {"on": True}}),
+                            said("cloud", "drop_in.configure", seq=1, on=True),
+                            said("device", "device.changed", seq=1, **DROP_IN),
+                            said("cloud", "conversation.start", seq=2, **PERSON)]}, True),
+    ("cloud", {"messages": [hello("device", "3.15", **DROP_IN), hello("cloud", "3.14")]}, True),
+    ("cloud", {"messages": [hello("device", "3.14.0", **DROP_IN)]}, True),
+    ("updates", {"messages": [hello("device", "3.14", **DROP_IN)]}, True),
+    ("app", app_dropping_in({"d": "3.15"}), True),
+    ("cloud", {"messages": [hello("device", "3.14", **DROP_IN)]}, False),
+    ("cloud", {"messages": [hello("device", "3.15"),
+                            hello("cloud", "3.14", choices={"drop_in": {"on": True}})]}, False),
+    *(("cloud", {"messages": [hello("device", version), hello("cloud", version), message]},
+       False)
+      for version in ("3.14", "3.2")
+      for message in (said("device", "device.changed", seq=1, **DROP_IN),
+                      said("cloud", "drop_in.configure", seq=1, on=True),
+                      said("cloud", "conversation.start", seq=1, **PERSON))),
+    *(("app", app_dropping_in(links), False)
+      for links in ({"d": "3.14"}, {"d": "3.2"}, {"d": "3.15.0"}, {"e": "3.15"}, "3.15")),
+)
+
+
+def check_dropping_in() -> list[str]:
+    """Problems with the check of Drop In's version: it must accept and refuse the planted
+    examples."""
+    return [
+        f"tools/check.py: {'refuses' if valid else 'accepts'} the planted {protocol} example "
+        f"{example}"
+        for protocol, example, valid in PLANTED_DROP_INS
+        if bool(drop_in_problems("planted", protocol, example)) == valid
     ]
 
 
@@ -2433,6 +2550,38 @@ def check_bounds(schemas: dict[str, Any]) -> list[str]:
     return problems
 
 
+# Definitions that two schemas hold alike, but for their descriptions: the name of the person
+# who drops in, on the cloud link, is a name of the app API (protocols/cloud/README.md, Drop In).
+SAME_DEFINITIONS = (
+    ("protocols/cloud/schema.json", "person_name", "protocols/app/schema.json", "name"),
+)
+
+
+def undescribed(value: Any) -> Any:
+    """A schema without its descriptions: each `description` that is a text, so that a property
+    of that name stays."""
+    if isinstance(value, dict):
+        return {key: undescribed(item) for key, item in value.items()
+                if not (key == "description" and isinstance(item, str))}
+    return [undescribed(item) for item in value] if isinstance(value, list) else value
+
+
+def check_same_definitions(schemas: dict[str, Any]) -> list[str]:
+    """Problems with the definitions that SAME_DEFINITIONS pairs: both are there, and alike but
+    for their descriptions."""
+    problems = []
+    for file, name, other_file, other in SAME_DEFINITIONS:
+        held = schemas.get(file, {}).get("$defs", {}).get(name)
+        model = schemas.get(other_file, {}).get("$defs", {}).get(other)
+        if held is None or model is None:
+            problems.append(f"{file}#/$defs/{name}: it or {other_file}#/$defs/{other}, "
+                            f"which it must equal, is missing")
+        elif undescribed(held) != undescribed(model):
+            problems.append(f"{file}#/$defs/{name}: not {other_file}#/$defs/{other}, but for "
+                            f"its descriptions")
+    return problems
+
+
 def main(root: Path = ROOT) -> int:
     """Check the repository at `root`: 1 if it has problems, which this prints, else 0. Each
     check that runs here has its case in tools/test_check.py."""
@@ -2446,6 +2595,7 @@ def main(root: Path = ROOT) -> int:
     problems += check_agreeing()
     problems += check_numbering()
     problems += check_progressing()
+    problems += check_dropping_in()
     problems += check_shapes()
     problems += check_holding()
     problems += check_showing()
@@ -2462,6 +2612,7 @@ def main(root: Path = ROOT) -> int:
     Draft202012Validator.check_schema(schemas["vectors/schema.json"])
     problems += check_patterns(schemas)
     problems += check_types(schemas)
+    problems += check_same_definitions(schemas)
     problems += check_bounds(schemas)
     problems += check_vectors(root / "vectors", schemas)
     versions: dict[str, str] = {}
@@ -2495,6 +2646,7 @@ def main(root: Path = ROOT) -> int:
             problems += [] if shapes else spoken_problems(where, data, major, minor)
             problems += [] if shapes else numbering_problems(where, name, data)
             problems += [] if shapes else progress_problems(where, name, data)
+            problems += [] if shapes else drop_in_problems(where, name, data)
             problems += link_problems(where, data) if name == "app" and not shapes else []
             problems += session_problems(where, data) if name == "cloud" and not shapes else []
             problems += agreed_problems(where, data) if name == "cloud" and not shapes else []

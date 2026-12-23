@@ -1,0 +1,43 @@
+{
+  "description": "A Drop In, from version 3.15 (the README's Drop In, ADR-0027): Linh, the home's owner, turns the robot's Drop In on from the app, then drops in on it from her phone, and hangs up; once the robot is muted, it refuses her next one. The robot's own messages travel on the control channel, and the room carries no message. An audio step tells what happens in the room at that point; it is not a message.",
+  "messages": [
+    {"note": "The robot was never given its Drop In setting, so it holds it only as its default, off. Its owner lets the cloud listen: its allowed classes hold privacy."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.15",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.9.0"},
+      "time": "2026-12-23T10:00:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "privacy", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "drop_in": {"on": false, "default": true}
+    }},
+    {"note": "The cloud keeps no value of this setting that the robot reported without default, so its hello gives none back in choices."},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.15", "session": "01a2a257-e982-7916-908b-eb4241a7d157",
+      "resumed": false, "time": "2026-12-23T10:00:00.160Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }},
+    {"note": "The service allows Drop In: its switch, on the cloud's admin page, is on. Linh turns the robot's Drop In on in the app, behind her phone's lock, and the cloud relays it."},
+    {"from": "cloud", "message": {"type": "drop_in.configure", "seq": 1, "on": true}},
+    {"from": "device", "message": {"type": "device.changed", "seq": 1, "reply_to": 1, "drop_in": {"on": true}}},
+    {"note": "At 10:05, Linh drops in from the app. The cloud makes a room with no agent, gives the robot its token, and gives her app the token of the identity that drop_in names."},
+    {"from": "cloud", "message": {
+      "type": "conversation.start", "seq": 2, "conversation": "01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7",
+      "listen": true, "media": {"livekit": {"url": "wss://media.cloud.example", "token": "eyJhbGciOiJIUzI1NiIs..."}},
+      "drop_in": {"identity": "person-01a1a592-7000-7a3e-9b51-4c7d2e8f6a13", "name": "Linh"}
+    }},
+    {"from": "device", "audio": "The robot joins the room, plays its chime, and shows its sign: a Drop In from Linh, which listens. Only then does it publish its microphone, which only person-01a1a592-7000-7a3e-9b51-4c7d2e8f6a13 may subscribe to, and it publishes no camera track"},
+    {"from": "device", "audio": "Linh's app joins and subscribes. The robot feeds its microphone live, with no pre-connect audio, and plays her voice; it ignores anyone else who joins"},
+    {"note": "Linh hangs up in the app. The cloud ends the Drop In, and keeps its record: the robot, Linh, its start and end, and why it ended, with nothing of what was said."},
+    {"from": "cloud", "message": {"type": "conversation.end", "seq": 3, "conversation": "01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7", "reason": "user"}},
+    {"note": "At 10:09, someone in the home has muted the robot, and Linh drops in again. The robot refuses it, and its message does not say which guard refused."},
+    {"from": "cloud", "message": {
+      "type": "conversation.start", "seq": 4, "conversation": "01a2a260-2660-7721-bfb9-791d899236e6",
+      "listen": true, "media": {"livekit": {"url": "wss://media.cloud.example", "token": "eyJhbGciOiJIUzI1NiIs..."}},
+      "drop_in": {"identity": "person-01a1a592-7000-7a3e-9b51-4c7d2e8f6a13", "name": "Linh"}
+    }},
+    {"from": "device", "message": {
+      "type": "error", "seq": 2, "reply_to": 4, "code": "not_allowed",
+      "message": "the device takes no Drop In now"
+    }}
+  ]
+}
