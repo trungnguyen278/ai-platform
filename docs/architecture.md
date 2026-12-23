@@ -39,11 +39,11 @@ Each protocol's version, and the decisions behind it, are in the [README](../REA
 
 ## What is built
 
-The protocols and this page describe the design; the code repositories build it in steps. Each protocol's "Implemented" line says which version each side speaks, and four parts of the design are not built yet, on 2026-12-23:
+The protocols and this page describe the design; the code repositories build it in steps. Each protocol's "Implemented" line says which version each side speaks, and four parts of the design are not built yet, or not whole, on 2026-12-24:
 - **Conversations.** The cloud holds none: its conversation pipeline is decided ([ai-cloud ADR-0003](https://github.com/trungnguyen278/ai-cloud/blob/main/docs/decisions/0003-conversation-pipeline.md) and [ADR-0017](https://github.com/trungnguyen278/ai-cloud/blob/main/docs/decisions/0017-voice-models.md)), not built, and its session offers no conversation. A robot connects, but does not talk through the cloud.
-- **Drop In.** The cloud link 3.15 and the app API 1.17 carry it ([ADR-0027](decisions/0027-drop-in.md)), and no side builds it yet: the cloud's switch for the whole service starts off, and it rests on conversations' rooms.
+- **Drop In.** The cloud link 3.15 and the app API 1.17 carry it ([ADR-0027](decisions/0027-drop-in.md)). The robot takes one (ai-robot cd170bc), and the cloud keeps each device's setting, which the app turns on and off, while the cloud's switch for the whole service, off at first, allows Drop In (ai-cloud 81bb545, ai-app 9e130e8). But no Drop In opens yet: the cloud makes no room for one, and the app starts none.
 - **Signing in with Apple.** People sign in with Google, and test people in development; Apple comes next ([ai-cloud's README](https://github.com/trungnguyen278/ai-cloud#readme)).
-- **Installing an update.** The robot speaks the cloud link 3.14 (ai-robot 0e078e0): it takes its owner's install, cancel and channel, and chooses a release from its channel's file as every side does. But it simulates the files and the install: it reads no file over HTTPS, and installs nothing ([ai-robot's `config/base.toml`](https://github.com/trungnguyen278/ai-robot/blob/main/software/config/base.toml), `[ports.update_channels]` and `[ports.updater]`).
+- **Installing an update.** The robot speaks the cloud link 3.15 (ai-robot cd170bc): it takes its owner's install, cancel and channel, and chooses a release from its channel's file as every side does. But it simulates the files and the install: it reads no file over HTTPS, and installs nothing ([ai-robot's `config/base.toml`](https://github.com/trungnguyen278/ai-robot/blob/main/software/config/base.toml), `[ports.update_channels]` and `[ports.updater]`).
 
 Below, a part that is not built yet is marked *(not built yet)*.
 

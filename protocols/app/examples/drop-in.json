@@ -5,7 +5,7 @@
   },
   "messages": [
     {
-      "note": "Linh owns the home, and has signed in, as in sign-in.json. The service allows Drop In: its switch, on the cloud's admin page, is on. Her robot speaks the cloud link 3.15 and takes Drop Ins, and reports no updates of its own, as in the cloud link's drop-in.json, so the cloud gives its drop_in: its setting, which is off, and whether its owner allows its privacy class, which she does."
+      "note": "Linh owns the home, and has signed in, as in sign-in.json. The service allows Drop In: its switch, on the cloud's admin page, is on. Her robot speaks the cloud link 3.15 and takes Drop Ins, and reports no updates of its own, as in the cloud link's drop-in.json, so the cloud gives its update with only whether it must update, which it need not, and its drop_in: its setting, which is off, and whether its owner allows its privacy class, which she does."
     },
     {
       "from": "app",
@@ -22,6 +22,9 @@
         "software": "0.9.0",
         "connected": true,
         "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
         "drop_in": {
           "on": false,
           "allowed": true
@@ -50,6 +53,9 @@
         "software": "0.9.0",
         "connected": true,
         "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
         "drop_in": {
           "on": true,
           "allowed": true

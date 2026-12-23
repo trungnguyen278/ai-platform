@@ -45,7 +45,8 @@ def spoken(entry: dict[str, Any], protocol: str, **fields: Any) -> dict[str, Any
 # which the check of the vectors reads, each with one example; the vectors, one whose result is
 # the check's own reading, and one whose result is a schema's; and the catalogs. The cloud
 # link's example sends a number twice, a duplicate that its receiver ignores; its device and
-# the app API's failed an install, with its progress, as the cloud link 3.9 has it (FAILED).
+# the app API's failed an install, with its progress, as the cloud link 3.9 has it (FAILED), and
+# the app API's gives the fields of its first hello.
 TEXT, NUMBER = {"type": "string"}, {"type": "integer"}
 FAILED = check.installs("failed", progress=1)
 OPENING = check.planted_hellos("2026-12-19T04:00:00.100Z", "2026-12-19T04:00:00.200Z")
@@ -116,7 +117,9 @@ Its fields (`$defs/device_hello`):
         "description": "The app reads a device.", "cloud_link": {"d": "3.9"}, "messages": [
             {"from": "app", "request": "GET /app/v1/homes/h/devices/d"},
             {"from": "cloud", "status": 200,
-             "message": {"id": "d", "update": {**check.PLANTED_ACTIONS, **FAILED["update"]}}}]},
+             "message": {"id": "d", "kind": "robot", "model": "m", "software": "0.1.0",
+                         "connected": True,
+                         "update": {**check.PLANTED_ACTIONS, **FAILED["update"]}}}]},
     "protocols/updates/README.md": readme("1.0"),
     "protocols/updates/schema.json": {"title": "Update channels, version 1.0", "$defs": {
         "from_publisher": {"type": "object", "properties": {"releases": {
@@ -161,6 +164,10 @@ FAULTS: dict[str, tuple[dict[str, tuple[str, str] | None], str]] = {
     "an update without its cloud link": (
         {f"{APP}/examples/device.json": ('"3.9"', '"3.8"')},
         "app/examples/device.json: d has `actions`, which the cloud link 3.8"),
+    "a device's first hello without its update": (
+        {f"{APP}/examples/device.json": ('"update": {', '"updates": {')},
+        "app/examples/device.json: messages[1] gives d `kind`, `model` and `software` of its "
+        "first `hello`, but not `update`"),
     "a progress that the cloud link does not measure, in a device's hello": (
         {"README.md": ("| 3.9 |", "| 3.13 |"),
          f"{CLOUD}/README.md": (readme("3.9"), readme("3.13")),
