@@ -237,6 +237,77 @@ def check_linking() -> list[str]:
             for example in PLANTED_LINKS if not link_problems("planted", example)]
 
 
+# A device's `kind`, `model` and `software`, which its `hello` on the cloud link requires, and
+# its `update`, whose `required` the cloud knows from that `hello`, are absent until its first
+# `hello`, and given from it (protocols/app/README.md, Reading a home's devices). A message of
+# the app API is a device when it has `connected`, as `$defs/from_cloud` dispatches it.
+FIRST_HELLO_FIELDS = ("kind", "model", "software", "update")
+
+
+def devices_in(value: Any) -> Iterator[dict[str, Any]]:
+    """The devices anywhere in a message of the app API: each object with `connected`."""
+    if isinstance(value, dict):
+        if "connected" in value:
+            yield value
+        value = list(value.values())
+    for item in value if isinstance(value, list) else []:
+        yield from devices_in(item)
+
+
+def listed(fields: list[str]) -> str:
+    """`fields` as a sentence lists them: `a`, `b` and `c`."""
+    names = [f"`{field}`" for field in fields]
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+
+
+def first_hello_problems(where: str, examples: dict[str, Any]) -> list[str]:
+    """Problems with the fields of a device's first `hello` in an app example's messages: a
+    device that gives one of FIRST_HELLO_FIELDS gives them all."""
+    problems = []
+    for index, step in enumerate(examples.get("messages", [])):
+        for device in devices_in(step.get("message")):
+            given = [field for field in FIRST_HELLO_FIELDS if field in device]
+            missing = [field for field in FIRST_HELLO_FIELDS if field not in device]
+            if given and missing:
+                problems.append(f"{where}: messages[{index}] gives {device.get('id')} "
+                                f"{listed(given)} of its first `hello`, but not {listed(missing)}")
+    return problems
+
+
+# App examples whose devices' fields of their first `hello` the check must accept, and refuse.
+# It accepts a device that gives all four, alone or in a page; one that gives none, as a device
+# just registered does; and a member, whose `kind` is not a device's. It refuses a device that
+# lacks any one of them, as drop-in.json's lacked `update`, in a page too, and one that gives
+# its `update` alone.
+GREETED = {"id": "d", "kind": "robot", "model": "m", "software": "0.1.0", "connected": True,
+           "create_time": "2026-12-24T00:00:00Z", "update": {"required": False}}
+PLANTED_FIRST_HELLOS: tuple[tuple[dict[str, Any], bool], ...] = tuple(
+    ({"messages": [{"from": "cloud", "message": message}]}, valid)
+    for message, valid in (
+        (GREETED, True),
+        ({"devices": [GREETED, GREETED], "next_page_token": ""}, True),
+        ({field: value for field, value in GREETED.items() if field not in FIRST_HELLO_FIELDS},
+         True),
+        ({"id": "m", "kind": "account", "display_name": "Linh"}, True),
+        *(({field: value for field, value in GREETED.items() if field != left}, False)
+          for left in FIRST_HELLO_FIELDS),
+        ({"devices": [GREETED, {field: value for field, value in GREETED.items()
+                                if field != "update"}], "next_page_token": ""}, False),
+        ({field: value for field, value in GREETED.items()
+          if field not in FIRST_HELLO_FIELDS[:3]}, False),
+    ))
+
+
+def check_first_hellos() -> list[str]:
+    """Problems with the check of a device's fields of its first `hello`: it must accept and
+    refuse the planted examples."""
+    return [
+        f"tools/check.py: {'refuses' if valid else 'accepts'} the planted example {example}"
+        for example, valid in PLANTED_FIRST_HELLOS
+        if bool(first_hello_problems("planted", example)) == valid
+    ]
+
+
 # A session's ID is a UUID of version 7 (protocols/cloud/README.md, Conventions), which begins
 # with the instant it was made, in milliseconds of Unix time (RFC 9562, §5.7).
 UUID_V7 = re.compile(r"([0-9a-f]{8})-([0-9a-f]{4})-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
@@ -2630,6 +2701,7 @@ def main(root: Path = ROOT) -> int:
     problems += check_translating()
     problems += check_reading()
     problems += check_linking()
+    problems += check_first_hellos()
     problems += check_sessioning()
     problems += check_speaking()
     problems += check_agreeing()
@@ -2688,6 +2760,7 @@ def main(root: Path = ROOT) -> int:
             problems += [] if shapes else progress_problems(where, name, data)
             problems += [] if shapes else drop_in_problems(where, name, data)
             problems += link_problems(where, data) if name == "app" and not shapes else []
+            problems += first_hello_problems(where, data) if name == "app" and not shapes else []
             problems += session_problems(where, data) if name == "cloud" and not shapes else []
             problems += agreed_problems(where, data) if name == "cloud" and not shapes else []
         previous = previous_examples(root, name, major, minor)
