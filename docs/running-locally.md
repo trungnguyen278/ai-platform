@@ -82,7 +82,7 @@ Then build and start it with `npx expo run:android`. This makes a debug build, w
 
 Sign in with the development sign-in and the email that `provision` used. The home appears, with the robot in it, connected, with its software and its updates.
 
-**The owner's requests.** The robot speaks the cloud link 3.11 (ai-robot 40bc237), so the app takes its owner's requests ([Updating a device](../protocols/app/README.md#updating-a-device)). It shows the install that the robot queued by itself, waiting for its charger, with Cancel, beside automatic updates and the channel. Cancel it, or turn automatic updates off, and the app offers Install, which the robot starts once it is idle, with its simulated updater. Each protocol's "Implemented" line says what each side speaks.
+**The owner's requests.** The robot has spoken the cloud link 3.11 or later since ai-robot 97fec9b, so the app takes its owner's requests ([Updating a device](../protocols/app/README.md#updating-a-device)). It shows the install that the robot queued by itself, waiting for its charger, with Cancel, beside automatic updates and the channel. Cancel it, or turn automatic updates off, and the app offers Install, which the robot starts once it is idle, with its simulated updater. Each protocol's "Implemented" line says what each side speaks.
 
 ## 4. An update that the cloud requires
 

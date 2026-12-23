@@ -7,7 +7,7 @@
   - its decision 9's "verified update": the app offers what the device's channel offers, and the device verifies the bundle, its version included, before it installs it;
   - [ai-robot ADR-0014](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0014-updates.md)'s decision 7, where the server can "hold a release back, or roll it out to a few robots first": the publisher does both, with the release's phase in its channel file.
 - **Amended by:** [ADR-0023](0023-a-device-that-lost-its-data.md), in decision 5: the cloud keeps the owner's choices apart from the device's defaults, and gives them back in its `hello` to a device of the home that holds none of them.
-- **Revised:** 2026-12-06, for [the app API 1.13](../../protocols/app/README.md#updating-a-device): decision 5's `device_answer_timeout` is a limit of the protocol, 10 s at most, and a `5xx` of any kind, or no answer, leaves a request's outcome unknown.
+- **Revised:** 2026-12-06, for [the app API 1.13](../../protocols/app/README.md#updating-a-device): decision 5's `device_answer_timeout` is a limit of the protocol, 10 s at most, and a `5xx` of any kind, or no answer, leaves a request's outcome unknown. 2026-12-23, for [the cloud link 3.14](../../protocols/cloud/README.md#update-required): decision 8's "The app sees progress at most `reconnect_max` late" holds of the install's state, and of its progress only from a device that does not download first, while it installs. A device that downloads first, as the robot does, reports its progress once it has read the cloud's `hello`, which a refused device never reads, so the app sees no percentage from it until its software has changed.
 
 ## Context
 
