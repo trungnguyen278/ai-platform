@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Cloud link, version 3.14",
+  "title": "Cloud link, version 3.15",
   "description": "Every message of protocols/cloud/README.md. On the control channel, each is one WebSocket text message: validate a device's against #/$defs/from_device, the cloud's against #/$defs/from_cloud. In a conversation's room, each is one text stream: validate the agent's against #/$defs/from_agent, the device's against #/$defs/from_device_in_room. Unknown message types and fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {"type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
@@ -95,6 +95,7 @@
         "media": {"type": "array", "items": {"$ref": "#/$defs/code"}, "maxItems": 8, "uniqueItems": true, "description": "livekit"},
         "events": {"type": "array", "items": {"$ref": "#/$defs/event_kind"}, "maxItems": 256},
         "update": {"$ref": "#/$defs/update"},
+        "drop_in": {"$ref": "#/$defs/drop_in"},
         "resume": {
           "type": "object",
           "required": ["session", "received"],
@@ -122,11 +123,12 @@
     },
     "choices": {
       "type": "object",
-      "description": "The owner's choices that the cloud keeps, of those that the device's hello names in its update's defaults (README, A device that lost its data). Since 3.12.",
-      "required": ["update"],
+      "description": "The owner's choices that the cloud keeps, of those that the device's hello names its defaults: in its update's defaults, and its Drop In setting with default (README, A device that lost its data; Drop In). Since 3.12; drop_in since 3.15.",
       "properties": {
-        "update": {"$ref": "#/$defs/update_configure", "description": "Of each choice, the value that the device last reported without naming it in defaults"}
-      }
+        "update": {"$ref": "#/$defs/update_configure", "description": "Of each choice, the value that the device last reported without naming it in defaults"},
+        "drop_in": {"$ref": "#/$defs/drop_in_configure", "description": "The setting that the device last reported without default"}
+      },
+      "anyOf": [{"required": ["update"]}, {"required": ["drop_in"]}]
     },
     "received": {
       "type": "object",
@@ -148,11 +150,12 @@
         "languages": {"$ref": "#/$defs/languages"},
         "time_zone": {"$ref": "#/$defs/time_zone"},
         "allowed_classes": {"$ref": "#/$defs/allowed_classes"},
-        "update": {"$ref": "#/$defs/update", "description": "Whole, in a session of 3.8 or later"}
+        "update": {"$ref": "#/$defs/update", "description": "Whole, in a session of 3.8 or later"},
+        "drop_in": {"$ref": "#/$defs/drop_in", "description": "In a session of 3.15 or later"}
       },
-      "anyOf": [{"required": ["languages"]}, {"required": ["time_zone"]}, {"required": ["allowed_classes"]}, {"required": ["update"]}],
+      "anyOf": [{"required": ["languages"]}, {"required": ["time_zone"]}, {"required": ["allowed_classes"]}, {"required": ["update"]}, {"required": ["drop_in"]}],
       "if": {"required": ["reply_to"]},
-      "then": {"required": ["update"], "description": "An answer to an update request carries the whole update (README, Update requests). Since 3.9."}
+      "then": {"anyOf": [{"required": ["update"]}, {"required": ["drop_in"]}], "description": "An answer to an update request carries the whole update, and one to drop_in.configure carries drop_in (README, Update requests; Drop In). Since 3.9; drop_in since 3.15."}
     },
     "leave": {"type": "object", "description": "The device leaves its home, before its factory reset: no field but its type and its number. Since 3.2."},
     "update_notice": {
@@ -188,6 +191,47 @@
         "channel": {"$ref": "#/$defs/code"}
       },
       "anyOf": [{"required": ["automatic"]}, {"required": ["channel"]}]
+    },
+    "drop_in": {
+      "type": "object",
+      "description": "The device's Drop In setting (README, Drop In). Since 3.15.",
+      "required": ["on"],
+      "properties": {
+        "on": {"type": "boolean"},
+        "default": {"type": "boolean", "description": "The device holds the setting only as its default, off, because it lost its data or was never given it"}
+      },
+      "if": {"required": ["default"], "properties": {"default": {"const": true}}},
+      "then": {"properties": {"on": {"const": false}}}
+    },
+    "drop_in_configure": {
+      "type": "object",
+      "description": "Its owner turns the device's Drop In on, or its owner or an admin turns it off (README, Drop In). Since 3.15.",
+      "required": ["on"],
+      "properties": {"on": {"type": "boolean"}}
+    },
+    "person_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "allOf": [
+        {
+          "pattern": "^[^\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]+$",
+          "description": "Without control characters, line and paragraph separators, or the characters that set the direction of text (protocols/app/README.md, Names)"
+        },
+        {
+          "pattern": "^[\t-\r \u0085\u00a0\u00ad\u034f\u061c\u115f-\u1160\u1680\u17b4-\u17b5\u180b-\u180f\u2000-\u200f\u2028-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufff8\ud82f\udca0-\ud82f\udca3\ud834\udd73-\ud834\udd7a\udb40\udc00-\udb43\udfff]*[^\t-\r \u0085\u00a0\u00ad\u034f\u061c\u115f-\u1160\u1680\u17b4-\u17b5\u180b-\u180f\u2000-\u200f\u2028-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufff8\ud82f\udca0-\ud82f\udca3\ud834\udd73-\ud834\udd7a\udb40\udc00-\udb43\udfff]",
+          "description": "With a character that shows: not spaces alone, nor characters that show nothing, which are Unicode 18.0's Default_Ignorable_Code_Point and U+2800 (protocols/app/README.md, Names)"
+        },
+        {
+          "pattern": "^([^\u180b-\u180d\u180f\ufe00-\ufe0f\udb40\udd00-\udb40\uddef][\u180b-\u180d\u180f\ufe00-\ufe0f\udb40\udd00-\udb40\uddef]?)*$",
+          "description": "With at most one variation selector after a character, and none first (protocols/app/README.md, Names)"
+        },
+        {
+          "pattern": "^([^\udb40\udc00-\udb40\udc7f\ud83c\udff4]|\ud83c\udff4([\udb40\udc30-\udb40\udc39\udb40\udc61-\udb40\udc7a]{3,7}\udb40\udc7f)?)*$",
+          "description": "With tag characters only in a flag: U+1F3F4, 3 to 7 tags of digits and small letters, then U+E007F (UTS #51, Annex C.1; protocols/app/README.md, Names)"
+        }
+      ],
+      "description": "The name of a person of the home, which follows the rules of the app API's name, the same patterns (protocols/app/README.md, Names; ADR-0021). Since 3.15."
     },
     "mcp": {
       "type": "object",
@@ -245,8 +289,19 @@
               }
             }
           }
+        },
+        "drop_in": {
+          "type": "object",
+          "description": "Only in a Drop In: the person who drops in (README, Drop In). Since 3.15.",
+          "required": ["identity", "name"],
+          "properties": {
+            "identity": {"$ref": "#/$defs/name", "description": "The person's identity in the room"},
+            "name": {"$ref": "#/$defs/person_name"}
+          }
         }
-      }
+      },
+      "if": {"required": ["drop_in"]},
+      "then": {"properties": {"listen": {"const": true}}, "description": "A Drop In listens (README, Drop In)"}
     },
     "conversation_end": {
       "type": "object",
@@ -330,6 +385,7 @@
         {"if": {"$ref": "#/$defs/is_update_install"}, "then": {"$ref": "#/$defs/update_install"}},
         {"if": {"$ref": "#/$defs/is_update_cancel"}, "then": {"$ref": "#/$defs/update_cancel"}},
         {"if": {"$ref": "#/$defs/is_update_configure"}, "then": {"$ref": "#/$defs/update_configure"}},
+        {"if": {"$ref": "#/$defs/is_drop_in_configure"}, "then": {"$ref": "#/$defs/drop_in_configure"}},
         {"if": {"$ref": "#/$defs/is_conversation_start"}, "then": {"$ref": "#/$defs/conversation_start"}},
         {"if": {"$ref": "#/$defs/is_conversation_end"}, "then": {"$ref": "#/$defs/conversation_end"}},
         {"if": {"$ref": "#/$defs/is_error"}, "then": {"$ref": "#/$defs/error"}}
@@ -365,6 +421,7 @@
     "is_update_install": {"type": "object", "required": ["type"], "properties": {"type": {"const": "update.install"}}},
     "is_update_cancel": {"type": "object", "required": ["type"], "properties": {"type": {"const": "update.cancel"}}},
     "is_update_configure": {"type": "object", "required": ["type"], "properties": {"type": {"const": "update.configure"}}},
+    "is_drop_in_configure": {"type": "object", "required": ["type"], "properties": {"type": {"const": "drop_in.configure"}}},
     "is_mcp": {"type": "object", "required": ["type"], "properties": {"type": {"const": "mcp"}}},
     "is_event": {"type": "object", "required": ["type"], "properties": {"type": {"const": "event"}}},
     "is_conversation_request": {"type": "object", "required": ["type"], "properties": {"type": {"const": "conversation.request"}}},

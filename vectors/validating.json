@@ -73,12 +73,12 @@
     },
     {
       "id": "cloud-hello-choices-nothing",
-      "comment": "Choices without the update's.",
+      "comment": "Choices with neither the update's nor the Drop In's (since 3.15).",
       "protocol": "cloud",
       "definition": "from_cloud",
       "text": "{\"type\": \"hello\", \"protocol\": \"3.12\", \"session\": \"01a28c74-e2a0-7c58-9d2e-6f1a3b5c8e40\", \"resumed\": false, \"time\": \"2026-12-19T04:00:00.170Z\", \"ping_interval\": 20, \"conversations\": true, \"events\": [], \"choices\": {}}",
       "result": "invalid",
-      "keyword": "required"
+      "keyword": "anyOf"
     },
     {
       "id": "cloud-hello-choices-update-nothing",
@@ -298,6 +298,91 @@
       "keyword": "anyOf"
     },
     {
+      "id": "cloud-drop-in-configure",
+      "comment": "Its owner turns the device's Drop In on, which 3.15 adds.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"drop_in.configure\", \"seq\": 40, \"on\": true}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-drop-in-configure-nothing",
+      "comment": "A Drop In request that sets nothing.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"drop_in.configure\", \"seq\": 40}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "cloud-drop-in-changed",
+      "comment": "The device's answer to it, with its setting.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 21, \"reply_to\": 40, \"drop_in\": {\"on\": true}}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-hello-drop-in-default",
+      "comment": "A device's hello whose Drop In setting is its default, off.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.15\", \"device\": {\"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.9.0\"}, \"time\": \"2026-12-23T10:00:00.100Z\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"], \"allowed_classes\": [\"informational\", \"privacy\", \"system\"], \"conversations\": true, \"media\": [\"livekit\"], \"events\": [], \"drop_in\": {\"on\": false, \"default\": true}}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-hello-drop-in-default-on",
+      "comment": "A Drop In setting on that says it is the default, which is off.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.15\", \"device\": {\"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.9.0\"}, \"time\": \"2026-12-23T10:00:00.100Z\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"], \"allowed_classes\": [\"informational\", \"privacy\", \"system\"], \"conversations\": true, \"media\": [\"livekit\"], \"events\": [], \"drop_in\": {\"on\": true, \"default\": true}}",
+      "result": "invalid",
+      "keyword": "const"
+    },
+    {
+      "id": "cloud-hello-choices-drop-in",
+      "comment": "The cloud's hello that gives a device back its Drop In setting alone.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"hello\", \"protocol\": \"3.15\", \"session\": \"01a2a257-e982-7916-908b-eb4241a7d157\", \"resumed\": false, \"time\": \"2026-12-23T10:00:00.160Z\", \"ping_interval\": 20, \"conversations\": true, \"events\": [], \"choices\": {\"drop_in\": {\"on\": true}}}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-drop-in-start",
+      "comment": "A Drop In, which names the person.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"conversation.start\", \"seq\": 41, \"conversation\": \"01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7\", \"listen\": true, \"media\": {\"livekit\": {\"url\": \"wss://media.cloud.example\", \"token\": \"eyJhbGciOiJIUzI1NiIs...\"}}, \"drop_in\": {\"identity\": \"person-01a1a592-7000-7a3e-9b51-4c7d2e8f6a13\", \"name\": \"Linh\"}}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-drop-in-start-not-listening",
+      "comment": "A Drop In that does not listen.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"conversation.start\", \"seq\": 41, \"conversation\": \"01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7\", \"listen\": false, \"media\": {\"livekit\": {\"url\": \"wss://media.cloud.example\", \"token\": \"eyJhbGciOiJIUzI1NiIs...\"}}, \"drop_in\": {\"identity\": \"person-01a1a592-7000-7a3e-9b51-4c7d2e8f6a13\", \"name\": \"Linh\"}}",
+      "result": "invalid",
+      "keyword": "const"
+    },
+    {
+      "id": "cloud-drop-in-start-name-bidi",
+      "comment": "A person's name with a character that sets the direction of text.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"conversation.start\", \"seq\": 41, \"conversation\": \"01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7\", \"listen\": true, \"media\": {\"livekit\": {\"url\": \"wss://media.cloud.example\", \"token\": \"eyJhbGciOiJIUzI1NiIs...\"}}, \"drop_in\": {\"identity\": \"person-01a1a592-7000-7a3e-9b51-4c7d2e8f6a13\", \"name\": \"Linh\u202e\"}}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "cloud-drop-in-start-no-identity",
+      "comment": "A Drop In that names no identity in the room.",
+      "protocol": "cloud",
+      "definition": "from_cloud",
+      "text": "{\"type\": \"conversation.start\", \"seq\": 41, \"conversation\": \"01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7\", \"listen\": true, \"media\": {\"livekit\": {\"url\": \"wss://media.cloud.example\", \"token\": \"eyJhbGciOiJIUzI1NiIs...\"}}, \"drop_in\": {\"name\": \"Linh\"}}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
       "id": "cloud-device-changed-answer",
       "comment": "The device's answer to a request, with its channels and why its install waits, which 3.9 adds.",
       "protocol": "cloud",
@@ -307,12 +392,12 @@
     },
     {
       "id": "cloud-device-changed-answer-without-update",
-      "comment": "An answer to an update request without the device's update, which every answer carries.",
+      "comment": "An answer with neither the device's update, which every answer to an update request carries, nor its Drop In setting, which one to drop_in.configure carries (since 3.15).",
       "protocol": "cloud",
       "definition": "from_device",
       "text": "{\"type\": \"device.changed\", \"seq\": 2, \"reply_to\": 2, \"time_zone\": \"Asia/Ho_Chi_Minh\"}",
       "result": "invalid",
-      "keyword": "required"
+      "keyword": "anyOf"
     },
     {
       "id": "cloud-device-changed-channels-repeated",
@@ -1119,6 +1204,40 @@
       "text": "{\"id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"name\": \"Bi\", \"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\", \"connected\": true, \"create_time\": \"2026-11-05T09:00:03Z\", \"update\": {\"required\": false, \"channel\": \"stable\", \"automatic\": true, \"available\": \"v0.8.0\"}, \"etag\": \"W/\\\"2\\\"\"}",
       "result": "invalid",
       "keyword": "pattern"
+    },
+    {
+      "id": "app-configure-drop-in",
+      "comment": "The owner turns a device's Drop In on, which 1.17 adds.",
+      "protocol": "app",
+      "definition": "from_app",
+      "text": "{\"on\": true}",
+      "result": "valid"
+    },
+    {
+      "id": "app-drop-in-started",
+      "comment": "A Drop In that has started, with the person's token for the room.",
+      "protocol": "app",
+      "definition": "from_cloud",
+      "text": "{\"id\": \"01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7\", \"device_id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"device_name\": \"Bi\", \"member_id\": \"01a1a592-7000-7a3e-9b51-4c7d2e8f6a13\", \"display_name\": \"Linh\", \"start_time\": \"2026-12-23T10:05:00.400Z\", \"media\": {\"livekit\": {\"url\": \"wss://media.cloud.example\", \"token\": \"eyJhbGciOiJIUzI1NiIs...\"}}}",
+      "result": "valid"
+    },
+    {
+      "id": "app-drop-in-ended-with-media",
+      "comment": "A Drop In that has ended, with a token still.",
+      "protocol": "app",
+      "definition": "from_cloud",
+      "text": "{\"id\": \"01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7\", \"device_id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"device_name\": \"Bi\", \"member_id\": \"01a1a592-7000-7a3e-9b51-4c7d2e8f6a13\", \"display_name\": \"Linh\", \"start_time\": \"2026-12-23T10:05:00.400Z\", \"end_time\": \"2026-12-23T10:07:12.000Z\", \"end_reason\": \"user\", \"media\": {\"livekit\": {\"url\": \"wss://media.cloud.example\", \"token\": \"eyJhbGciOiJIUzI1NiIs...\"}}}",
+      "result": "invalid",
+      "keyword": "not"
+    },
+    {
+      "id": "app-drop-in-ended-without-reason",
+      "comment": "A Drop In that has ended, without why.",
+      "protocol": "app",
+      "definition": "from_cloud",
+      "text": "{\"id\": \"01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7\", \"device_id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"device_name\": \"Bi\", \"member_id\": \"01a1a592-7000-7a3e-9b51-4c7d2e8f6a13\", \"display_name\": \"Linh\", \"start_time\": \"2026-12-23T10:05:00.400Z\", \"end_time\": \"2026-12-23T10:07:12.000Z\"}",
+      "result": "invalid",
+      "keyword": "dependentRequired"
     },
     {
       "id": "app-semver-65",

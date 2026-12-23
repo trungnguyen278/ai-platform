@@ -2,7 +2,7 @@
 
 How the owner's app talks to `ai-cloud`: signing in, the account and its sessions, homes and the people in them, and a home's devices, which set-up registers.
 
-Version **1.16**:
+Version **1.17**:
 - It builds on:
   - [ADR-0008](../../docs/decisions/0008-sign-in.md): the cloud's own accounts, reached with Google or Apple, and sessions of its own tokens, which [ADR-0011](../../docs/decisions/0011-refreshing-again.md) lets an app refresh again after a lost answer;
   - [ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md): a fresh sign-in and the phone's own lock to link or remove an identity, and every other session ended in one call, at once, and [ADR-0025](../../docs/decisions/0025-phone-lock-before-deleting-or-handing-over.md): the phone's own lock to delete the account or a home, or to hand a home over, too;
@@ -15,11 +15,13 @@ Version **1.16**:
   - [ADR-0003](../../docs/decisions/0003-compatibility.md) and [ADR-0004](../../docs/decisions/0004-conventions.md): compatibility and conventions;
   - [ADR-0010](../../docs/decisions/0010-patterns.md): patterns that every engine reads alike;
   - [ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md): JSON that every side can hold;
-  - [ADR-0021](../../docs/decisions/0021-values-people-write.md): the characters that no name holds, and that no side shows.
+  - [ADR-0021](../../docs/decisions/0021-values-people-write.md): the characters that no name holds, and that no side shows;
+  - [ADR-0026](../../docs/decisions/0026-voice-conversations-across-the-sides.md), decision 5, and [ADR-0027](../../docs/decisions/0027-drop-in.md): Drop In, which a person of the home starts on a device from the app, and its records.
 - It meets the [requirements](../cloud/requirements.md) that apply to the app and the cloud, whose identifiers (SEC-6, PRIV-4…) it cites.
 - [`schema.json`](schema.json) defines every request and response body, in JSON Schema 2020-12, and [`examples/`](examples/) holds whole exchanges. An exchange whose devices report their updates names in `cloud_link`, for each of them by its `id`, the version of the cloud link that it speaks, which says what the cloud's answers carry ([Reading a home's devices](#reading-a-homes-devices)), and the check holds it to that.
 
 **Version notes:**
+- **1.17** lets a person of the home drop in on a device, as on Alexa, while the service allows it ([Dropping in](#dropping-in), [ADR-0027](../../docs/decisions/0027-drop-in.md)). A device gains `drop_in`, its setting and whether its owner allows its `privacy` class; the owner turns the setting on, behind the phone's own lock, and the owner or an admin turns it off, as the device's own settings do, with `:configureDropIn`, which the cloud relays on the cloud link 3.15; `POST …/drop-ins` starts one, and answers with the person's own token for the room once the device has joined it; `:end` ends it; and the home's records of who dropped in, and when, are read and deleted, with nothing heard or said. New problems: `drop_in_unavailable`, `drop_in_not_allowed` and `device_busy`. An app of 1.16 ignores `drop_in` and sends none of these requests, so nothing breaks.
 - **1.16** gives, with each invitation that the cloud makes, the link that the app shares, `join_url`, at the cloud's public pages' address, whose page opens the app with the app's identifier as its scheme ([Invitations](#invitations), [ADR-0022](../../docs/decisions/0022-hostnames.md), decisions 3 and 4). It asks a fresh sign-in to link an identity, with one that is already the account's, `account_id_token`, and to remove one, with one that stays, which `POST /app/v1/account/identities/{identity_id}:delete` carries, since a `DELETE` carries no body ([Identities](#identities)). The app asks the phone's own lock right before either, and right before it deletes the account or a home, or hands a home over ([ADR-0025](../../docs/decisions/0025-phone-lock-before-deleting-or-handing-over.md)), which nothing on the wire carries. And `POST /app/v1/account/sessions:deleteOthers` ends every session but the one that asks, which the app offers after an identity changes, with no fresh sign-in, as ending one needs none; an ended session's access tokens stop working at once, where 1.15 let them work until they expired ([Sessions](#sessions), [ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md)).
   - **1.16 breaks an app of 1.15,** and stays a minor version only because no app of 1.15 has been released. Such an app would share links at the address that it calls, where the cloud no longer serves `/join`; link an identity without `account_id_token`, which gets `400`; and remove one with `DELETE`, which the cloud no longer serves. Once an app is released, such a change is a major version ([ADR-0003](../../docs/decisions/0003-compatibility.md), decision 5).
   - The cloud gives `join_url`, and serves the page and its files at its public pages' address, before an app of 1.16 is released.
@@ -306,6 +308,10 @@ A home owns devices, and people are its members ([ADR-0005](../../docs/decisions
 | Change the home's name, time zone and languages | ✓ | ✓ | |
 | Add, rename and remove devices | ✓ | ✓ | |
 | Ask a device to install an update, and change its automatic updates and its channel | ✓ | ✓ | |
+| Drop in on a device whose Drop In is on, and read and end their own Drop Ins | ✓ | ✓ | ✓ |
+| Turn a device's Drop In on | ✓ | | |
+| Turn a device's Drop In off, and read and end anyone's Drop Ins | ✓ | ✓ | |
+| Delete the records of Drop Ins | ✓ | | |
 | Invite people, and add profiles | ✓ | ✓ | |
 | Rename or remove members and profiles | ✓ | ✓ | |
 | Rename or remove an admin, and change a person's role | ✓ | | |
@@ -537,8 +543,9 @@ The cloud answers `201` with the device, now in the home:
   - **Only what the cloud knows:** the cloud gives the fields of `update` and `install` that it knows, and drops any other that the device sent.
   - **A `state` that the app does not know** it shows as an install under way, an `error` that it does not know as a failure, a `waiting_for` that it does not know as a wait, a `channel` that it does not know by its code, and an action that it does not know not at all.
   - **The app starts an install,** cancels one that waits, and changes the device's automatic updates and its channel, from 1.11 ([Updating a device](#updating-a-device)).
+- **`drop_in`** is the device's Drop In, from 1.17, from a device whose latest `hello` is of the cloud link 3.15 or later and carries `drop_in`, while the service allows Drop In ([Dropping in](#dropping-in)): `on`, its setting, and `allowed`, whether its owner allows its `privacy` class ([Capabilities](../cloud/README.md#capabilities-mcp)), as it last reported them.
 - **`create_time`** is when the device was registered into the home.
-- **`etag`** changes when the name does. The device's connections, its `hello`s and its `update` do not change it, so that a rename does not race the device. It validates no stored answer ([Requests](#requests)).
+- **`etag`** changes when the name does. The device's connections, its `hello`s, its `update` and its `drop_in` do not change it, so that a rename does not race the device. It validates no stored answer ([Requests](#requests)).
 
 ### Updating a device
 
@@ -572,11 +579,50 @@ The owner and admins ask a device to install the update that it reports, cancel 
   - `502`, `about:blank`: the device answered with an error that this API does not name, or the cloud could not keep its answer ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110), §15.6.3). The outcome is unknown, as after any `5xx` (above).
 - **Prior art:** Google's smart home devices answer a command that they cannot carry out with errors such as `deviceOffline`, `softwareUpdateNotAvailable` and `inSoftwareUpdate` ([Google](https://developers.home.google.com/cloud-to-cloud/intents/errors-exceptions), read 2026-12-02). Their `alreadyInState` is an error; here an install already asked answers as the first request did, so that a retry after a lost answer succeeds.
 
+### Dropping in
+
+A person of the home drops in on a device whose Drop In is on: the device chimes, shows who listens, and then each hears the other, with no one to accept, as on Alexa ([ADR-0027](../../docs/decisions/0027-drop-in.md); [ADR-0026](../../docs/decisions/0026-voice-conversations-across-the-sides.md), decision 5). The cloud opens it on the device as a conversation of the cloud link 3.15 with no agent, and keeps nothing heard or said ([Drop In](../cloud/README.md#drop-in)). [`drop-in.json`](examples/drop-in.json) shows one. Since 1.17.
+
+- **The service's switch,** on the cloud's admin page, starts off. While it is off, no device has `drop_in`, every request below but the records' gets `409` `drop_in_unavailable`, and the app offers no Drop In. Turning it off ends each Drop In under way. The records stay, and the devices keep their settings.
+- **A device's `drop_in`** ([Reading a home's devices](#reading-a-homes-devices)) says what the cloud knows: `on`, its setting, and `allowed`, whether its owner allows its `privacy` class. The app offers a Drop In on a device whose `on` and `allowed` are both true, and otherwise says which is off. It does not know whether the device is muted: a muted device refuses.
+
+**Its setting:** `POST /app/v1/homes/{home_id}/devices/{device_id}:configureDropIn`, with `{"on": true}` or `{"on": false}`, answers `200` with the device.
+- **On, for the owner alone,** since it lets everyone of the home hear the room that the device is in; **off, for the owner or an admin** ([What each role may do](#what-each-role-may-do)). Right before the app turns it on, it asks the phone's own lock, as to delete the account, and goes no further unless the person passes it.
+- **It starts off,** and it is turned off on the device too, among its own settings, but never on there, since anyone at the device can open them ([ADR-0027](../../docs/decisions/0027-drop-in.md), decision 1.2). It is the device's: a device set up again starts with it off ([Removing a device](#removing-a-device)), and one that lost its data takes it back from the cloud ([A device that lost its data](../cloud/README.md#a-device-that-lost-its-data)).
+- **Turning it off** ends a Drop In under way on the device.
+- **The cloud relays it as an update request** ([Updating a device](#updating-a-device)): it sends it on the cloud link, waits at most `device_answer_timeout`, and answers with the device as its answer leaves it. It is idempotent, with no `Idempotency-Key`. After a `5xx`, or no answer, the outcome is unknown, and the app reads the device again for a while.
+- **Problems,** besides the roles': `409` `drop_in_unavailable`, when the service's switch is off or the device takes no Drop In, which the cloud answers without asking the device, and also when the device answers `not_supported`; `409` `device_not_connected`; and `504` and `502`, as for an update request. The cloud answers the first that holds, in this order: the roles', `drop_in_unavailable`, `device_not_connected`, and then the device's answer.
+
+**Starting one:** `POST /app/v1/homes/{home_id}/drop-ins`, for anyone in the home, with an `Idempotency-Key` and `{"device_id": "…"}`, answers `201` with the Drop In:
+
+```json
+{"id": "01a2a25c-7ce0-7dcf-a230-f1a073f8a5f7", "device_id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5", "device_name": "Bi",
+ "member_id": "01a1a592-7000-7a3e-9b51-4c7d2e8f6a13", "display_name": "Linh", "start_time": "2026-12-23T10:05:00.400Z",
+ "media": {"livekit": {"url": "wss://media.cloud.example", "token": "eyJhbGciOiJIUzI1NiIs..."}}}
+```
+
+- **The cloud opens it** on the device with a `conversation.start` that names the person ([Drop In](../cloud/README.md#drop-in)), and answers once the device has joined the room, within `device_answer_timeout`. The Drop In's `id` is that conversation's.
+- **`media`** is the person's own way into the room: a token for that room alone, under the identity that the device lets alone hear it. The app joins the room with it at once, publishes the phone's microphone, and plays the device's. No side logs the token, and the cloud keeps none ([Security and privacy](#security-and-privacy)).
+- **A retry** with the same key gets the same Drop In: while it lasts, with a token made again, since the cloud keeps none; once it has ended, without `media`.
+- **The device decides:** it refuses a Drop In while its `privacy` class or its setting is off, or while it is muted, and the cloud then answers `409` `drop_in_not_allowed`, which does not tell them apart ([ADR-0027](../../docs/decisions/0027-drop-in.md), decision 5.2). The cloud answers so without asking the device when what it knows already says so.
+- **It lasts** until the person hangs up, someone at the device touches it, mutes it or turns its setting off, its `longest` passes, its owner disallows its `privacy` class, or the person leaves the home, is removed from it, or the session of their app ends. The cloud then closes the room, and the app reads the Drop In for why it ended.
+- **While the cloud waits** for the device to join, what allowed the Drop In can go: the service's switch is turned off, the person leaves the home, is removed from it or the session of their app ends, or the device is removed. The cloud then ends it on the cloud link, `not_allowed`, and answers the request as it would answer it then: `409` `drop_in_unavailable`, `404` (SEC-6) or `401`, with no record, since the device took none. What the cloud sees first decides: once the device has joined, the cloud answers `201`, and the Drop In ends as one under way.
+- **Problems:** `409` `drop_in_unavailable`, when the service's switch is off or the device takes none; `409` `drop_in_not_allowed`; `409` `device_busy`, when the device is in another conversation, a Drop In included; `409` `device_not_connected`; `504`, `about:blank`, when the device neither joined nor refused within `device_answer_timeout`, and the cloud ended the Drop In; and `502`, `about:blank`, when the device answered with an error that this API does not name. None of them leaves a record. The cloud answers the first that holds, in this order: the roles', `drop_in_unavailable`, `drop_in_not_allowed` from what it knows, `device_busy` from the conversations it knows, `device_not_connected`, and then the device's answer.
+
+**Ending one:** `POST /app/v1/homes/{home_id}/drop-ins/{drop_in_id}:end`, with no body, for the person who dropped in, the owner and the admins, answers `200` with the Drop In as it ended. The cloud ends it on the cloud link, `user`. It is idempotent: one that has ended answers as it is.
+
+**The records** are what the cloud keeps of each Drop In that a device took: the device, with its name then; the person, with their name in the home then; when it began, when it ended, and why, in `end_reason`, a reason of the cloud link's [`conversation.end`](../cloud/README.md#ending). Nothing heard or said, as Google keeps of a call only such facts as its duration ([ADR-0027](../../docs/decisions/0027-drop-in.md), decision 7).
+- **Reading:** `GET /app/v1/homes/{home_id}/drop-ins`, in pages, the newest first, as `{"drop_ins": […], "next_page_token": ""}`, and `GET /app/v1/homes/{home_id}/drop-ins/{drop_in_id}`. The owner and the admins read all of the home's, and a member only their own: another's answers `404`, as if it did not exist (SEC-6).
+- **A Drop In under way** has no `end_time` and no `end_reason`. A reason that the app does not know, it shows as an end.
+- **Deleting:** `DELETE /app/v1/homes/{home_id}/drop-ins/{drop_in_id}`, for the owner alone, answers `204` (PRIV-4). It ends a Drop In under way first, `user`, as `:end` does, and then deletes its record.
+- **They are the home's audit trail:** a member cannot delete their own, as one can in Alexa's history, since the records protect the people at the device, who had no time to decline: the owner and the admins see who listened, and a person who dropped in cannot remove the trace of it ([ADR-0027](../../docs/decisions/0027-drop-in.md), decision 7.2).
+- **They belong to the home,** as its devices do: they stay when the person leaves the home or is removed from it, and when the device is removed, so that the home still sees who listened. A Drop In under way when its device is removed ends `not_allowed`, before the device's session ends ([Removing a device](#removing-a-device)), and its record keeps that reason. Each goes after `drop_in_retention` ([Settings](#settings)), and all go with the home.
+
 ### Removing a device
 
 `DELETE /app/v1/homes/{home_id}/devices/{device_id}`, for the owner and admins, answers `204`. It revokes the device's registration (SEC-3):
-- **The cloud** ends the device's session with `bye` `revoked`, refuses its tokens and its assertions from then on, and forgets its key. It deletes what it keeps of the device. What belongs to the home and its people stays ([ADR-0005](../../docs/decisions/0005-homes.md), decision 4).
-- **The device** offers set-up (PROV-3): at once if it is connected, otherwise when the token endpoint next answers it `invalid_client`. Set up again, it is a new device to the cloud, in any home, and its updates start from its defaults: it forgets its channel, its automatic switch, a cancelled version and an install asked that waits ([Update requests](../cloud/README.md#update-requests)).
+- **The cloud** ends a Drop In under way on the device, `not_allowed`, and then the device's session, with `bye` `revoked`. It refuses its tokens and its assertions from then on, and forgets its key. It deletes what it keeps of the device. What belongs to the home and its people stays ([ADR-0005](../../docs/decisions/0005-homes.md), decision 4).
+- **The device** offers set-up (PROV-3): at once if it is connected, otherwise when the token endpoint next answers it `invalid_client`. Set up again, it is a new device to the cloud, in any home, and its updates start from its defaults: it forgets its channel, its automatic switch, a cancelled version and an install asked that waits ([Update requests](../cloud/README.md#update-requests)), and its Drop In is off ([Drop In](../cloud/README.md#drop-in)). The home's records of Drop Ins on it stay ([Dropping in](#dropping-in)).
 - **Removing does not erase the device.** To give it to someone else, its owner resets it (PROV-4).
 - **A device also leaves by itself,** before its factory reset, when it reaches the cloud: the cloud removes it the same way, and the home's devices no longer list it ([the cloud link](../cloud/README.md#leave), from 3.2; [ADR-0015](../../docs/decisions/0015-factory-reset.md)). A device reset offline stays in the list, not connected, until someone removes it.
 - **Deleting the home,** or the account that takes it along, removes each of its devices the same way.
@@ -618,11 +664,14 @@ The owner and admins ask a device to install the update that it reports, cancel 
   | `device_taken` | 409 | The device is in another home, or its key or its identifier is another device's |
   | `device_limit_reached` | 409 | The home has as many devices as it may have |
   | `etag_mismatch` | 409 | The thing changed since the `etag` that the change brought: the app reads it again. Since 1.7. |
-  | `device_not_connected` | 409 | The device's control channel is not open, so it cannot take an update request now. Since 1.11. |
+  | `device_not_connected` | 409 | The device's control channel is not open, so it cannot take an update request now, nor a Drop In or its setting. Since 1.11; Drop In since 1.17. |
   | `device_unsupported` | 409 | The device takes no update request: it speaks the cloud link 3.8 or earlier, or does not update itself. Since 1.11. |
   | `update_unavailable` | 409 | The device's channel does not offer it the version asked, now. Since 1.11. |
   | `update_in_progress` | 409 | The device has started an install: of another version, for `:installUpdate`; of that version, which can no longer be cancelled, for `:cancelUpdate`. Since 1.11. |
   | `unknown_channel` | 409 | The device cannot follow the channel asked. Since 1.11. |
+  | `drop_in_unavailable` | 409 | The service does not allow Drop In now, or the device takes none. Since 1.17. |
+  | `drop_in_not_allowed` | 409 | The device takes no Drop In now: its setting or its `privacy` class is off, or it is muted, which the problem does not tell apart. Since 1.17. |
+  | `device_busy` | 409 | The device is in another conversation, a Drop In included. Since 1.17. |
 
 - **Limits:** a request over a limit gets `429`, with `Retry-After`. A body over 64 KiB gets `413` ([The cloud's address](#the-clouds-address)).
 - **Text:** `detail` and `error_description` are for logs, in English. The app shows people texts of its own catalogs, chosen by status and type.
@@ -657,7 +706,8 @@ How this version meets the [requirements](../cloud/requirements.md#9-security):
 - **People in a home see each other's names, and nothing else.**
 - **A name cannot change the text around it, nor hide text:** no name holds a character that breaks a line or sets the direction of text, or tags outside a flag, and every side removes the first two from each value that it shows ([Names](#names)).
 - **PROV-4:** removing a device does not erase what the device keeps. A new owner gets it after a reset.
-- **Tokens are never logged.** Neither side logs an ID token, an access token, a refresh token, an authorization code, a nonce, an invitation's code or its `join_url`, which holds it, a challenge or a registration. The cloud keeps Apple's refresh tokens encrypted.
+- **Drop In** ([ADR-0027](../../docs/decisions/0027-drop-in.md)): only the owner turns a device's Drop In on, behind the phone's own lock, and the device's own class, setting and mute each refuse one, whatever the cloud says. The device chimes, and shows who listens, before anything that it hears leaves it (PRIV-1). The person's token lets them alone hear the device. The cloud keeps who dropped in, on which device, and when, and nothing heard or said; the records belong to the home, so they stay when the person leaves it, until `drop_in_retention` (PRIV-4).
+- **Tokens are never logged.** Neither side logs an ID token, an access token, a refresh token, an authorization code, a nonce, an invitation's code or its `join_url`, which holds it, a challenge, a registration, or a Drop In's token for its room. The cloud keeps no Drop In's token either. The cloud keeps Apple's refresh tokens encrypted.
 
 ## Limits
 
@@ -666,7 +716,7 @@ The values below are part of the protocol, unlike the settings that follow, as t
 | Limit | Value | Meaning |
 |---|---|---|
 | A request's body | 64 KiB, 65,536 bytes as sent | The largest body that the cloud reads; a larger one gets `413` ([The cloud's address](#the-clouds-address)) |
-| `device_answer_timeout` | 10 s at most | How long the cloud waits for a device's answer to an update request that it relays, before it answers `504`; it may wait less. The app follows a request whose outcome may come later for at least this long, and waits longer than this for the cloud's answer ([Updating a device](#updating-a-device)). Since 1.13; 1.11 and 1.12 gave 10 s as a starting point of the cloud's settings. |
+| `device_answer_timeout` | 10 s at most | How long the cloud waits for a device's answer to an update request that it relays, or to a Drop In's setting, or for a device to join or refuse a Drop In (since 1.17), before it answers `504`; it may wait less. The app follows a request whose outcome may come later for at least this long, and waits longer than this for the cloud's answer ([Updating a device](#updating-a-device)). Since 1.13; 1.11 and 1.12 gave 10 s as a starting point of the cloud's settings. |
 
 ## Settings
 
@@ -689,7 +739,8 @@ The values below are starting points, not part of the protocol: the cloud sets i
 | `challenge_lifetime` | 300 s, as AWS IoT's claim certificates | How long a challenge to register a device is valid |
 | `challenge_rate` | 10 a minute, for each account | How many challenges an account gets |
 | `devices_per_home` | 300, as SmartThings | How many devices a home may have |
-| `device_answer_timeout` | 10 s, the most that its limit allows ([Limits](#limits)) | How long the cloud waits for a device's answer to an update request that it relays |
+| `device_answer_timeout` | 10 s, the most that its limit allows ([Limits](#limits)) | How long the cloud waits for a device's answer to an update request that it relays, to a Drop In's setting, or to a Drop In |
+| `drop_in_retention` | 90 days | How long the cloud keeps the record of a Drop In ([Dropping in](#dropping-in); [ADR-0027](../../docs/decisions/0027-drop-in.md), decision 7) |
 
 ## Changing the protocol
 
@@ -709,6 +760,7 @@ The values below are starting points, not part of the protocol: the cloud sets i
 - Google's [API Improvement Proposals](https://google.aip.dev/): resources, paging (AIP-158), updates and ETags (AIP-134, AIP-154), custom methods such as `:accept` (AIP-136), and a field that only holds a URL named `url` ([AIP-140](https://google.aip.dev/140), read 2026-12-22).
 - Changing how one signs in, read 2026-12-22 ([ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md) compares more): OWASP's [ASVS 5.0, V7](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x16-V7-Session-Management.md), 7.4.3, 7.5.1 and 7.5.2; Supabase's [`signOut`](https://supabase.com/docs/reference/javascript/auth-signout), whose scope `others` keeps "the current local session"; OpenAI's [active sessions](https://help.openai.com/en/articles/20001257); Apple's [two-factor authentication](https://support.apple.com/en-us/102660), whose code is "displayed on your trusted devices or sent to your trusted phone number".
 - JSON's escapes, read 2026-12-22: [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259), §7, "Any character may be escaped"; [ECMA-262](https://tc39.es/ecma262/#sec-quotejsonstring), QuoteJSONString.
+- Drop In, read 2026-12-23 ([ADR-0027](../../docs/decisions/0027-drop-in.md) compares more): Amazon's [how Drop In works](https://digprjsurvey.amazon.com/csad/help/node/GS3WRTSRKD2U6MCK) and [for a device](https://digprjsurvey.amazon.com/csad/help/node/GXEKQNFSP9QEWKAD), Google's [calls](https://support.google.com/googlenest/answer/14114319) on Nest devices, Apple's [Intercom](https://support.apple.com/en-us/101606), and LiveKit's [publishing tracks](https://docs.livekit.io/transport/media/publish/).
 - Links that open the app, read 2026-11-03:
   - Android: [App Links](https://developer.android.com/training/app-links), and [`Uri`](https://developer.android.com/reference/android/net/Uri), which holds the fragment;
   - Apple: [`applinks` components](https://developer.apple.com/documentation/bundleresources/applinks/details-swift.dictionary/components-swift.dictionary), which match "the URL fragment component";

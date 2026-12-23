@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "The app API, ai-app and ai-cloud, version 1.16",
+  "title": "The app API, ai-app and ai-cloud, version 1.17",
   "description": "Every request and response body of protocols/app/README.md. Validate the app's against #/$defs/from_app, the cloud's against #/$defs/from_cloud. The OAuth endpoints' form fields are written as a JSON object. Unknown fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {
@@ -1014,7 +1014,7 @@
       }
     },
     "device": {
-      "description": "A device in a home (README, Devices). kind, model, software and update come with its first hello on the cloud link, update from 1.10. name and etag come from 1.5: name is absent only for a device that an app of 1.4 registered, until someone names it.",
+      "description": "A device in a home (README, Devices). kind, model, software and update come with its first hello on the cloud link, update from 1.10. name and etag come from 1.5: name is absent only for a device that an app of 1.4 registered, until someone names it. drop_in comes from 1.17, from a device that takes Drop Ins, while the service allows them.",
       "type": "object",
       "required": [
         "id",
@@ -1039,6 +1039,9 @@
         },
         "update": {
           "$ref": "#/$defs/update_state"
+        },
+        "drop_in": {
+          "$ref": "#/$defs/device_drop_in"
         },
         "connected": {
           "type": "boolean",
@@ -1111,6 +1114,155 @@
       "properties": {
         "id_token": {
           "$ref": "#/$defs/token"
+        }
+      }
+    },
+    "device_drop_in": {
+      "description": "A device's Drop In, from a device whose latest hello is of the cloud link 3.15 or later and carries drop_in, while the service allows Drop In (README, Dropping in). Since 1.17.",
+      "type": "object",
+      "required": [
+        "on",
+        "allowed"
+      ],
+      "properties": {
+        "on": {
+          "type": "boolean",
+          "description": "The device's setting, as it last reported it"
+        },
+        "allowed": {
+          "type": "boolean",
+          "description": "Whether the device's owner allows its privacy class, as it last reported it"
+        }
+      }
+    },
+    "drop_in_configure_request": {
+      "description": "POST /app/v1/homes/{home_id}/devices/{device_id}:configureDropIn: the device's Drop In on, for the owner, or off, for the owner or an admin (README, Dropping in). Since 1.17.",
+      "type": "object",
+      "required": [
+        "on"
+      ],
+      "properties": {
+        "on": {
+          "type": "boolean"
+        }
+      }
+    },
+    "drop_in_start_request": {
+      "description": "POST /app/v1/homes/{home_id}/drop-ins: the device to drop in on (README, Dropping in). Since 1.17.",
+      "type": "object",
+      "required": [
+        "device_id"
+      ],
+      "properties": {
+        "device_id": {
+          "$ref": "#/$defs/uuid"
+        }
+      }
+    },
+    "drop_in": {
+      "description": "A Drop In, under way or ended: what the cloud keeps of it, which holds nothing heard or said (README, Dropping in). media comes only in the answer that starts it, or in that of a retry while it lasts. Since 1.17.",
+      "type": "object",
+      "required": [
+        "id",
+        "device_id",
+        "member_id",
+        "display_name",
+        "start_time"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "device_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "device_name": {
+          "$ref": "#/$defs/name",
+          "description": "The device's name when the Drop In began, absent if it had none"
+        },
+        "member_id": {
+          "$ref": "#/$defs/uuid",
+          "description": "The person who dropped in"
+        },
+        "display_name": {
+          "$ref": "#/$defs/name",
+          "description": "Their name in the home when the Drop In began"
+        },
+        "start_time": {
+          "$ref": "#/$defs/instant",
+          "description": "When the device joined the room"
+        },
+        "end_time": {
+          "$ref": "#/$defs/instant"
+        },
+        "end_reason": {
+          "$ref": "#/$defs/code",
+          "description": "Why it ended: a reason of the cloud link's conversation.end"
+        },
+        "media": {
+          "description": "The person's own way into the room: a token that no side logs or keeps (README, Security and privacy)",
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "properties": {
+            "livekit": {
+              "type": "object",
+              "required": [
+                "url",
+                "token"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "pattern": "^wss?://",
+                  "maxLength": 2048
+                },
+                "token": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192
+                }
+              }
+            }
+          }
+        }
+      },
+      "dependentRequired": {
+        "end_time": [
+          "end_reason"
+        ],
+        "end_reason": [
+          "end_time"
+        ]
+      },
+      "dependentSchemas": {
+        "end_time": {
+          "not": {
+            "required": [
+              "media"
+            ]
+          }
+        }
+      }
+    },
+    "drop_in_list": {
+      "description": "What GET /app/v1/homes/{home_id}/drop-ins answers: a page, the newest first (README, Dropping in). Since 1.17.",
+      "type": "object",
+      "required": [
+        "drop_ins",
+        "next_page_token"
+      ],
+      "properties": {
+        "drop_ins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/drop_in"
+          },
+          "maxItems": 50
+        },
+        "next_page_token": {
+          "type": "string",
+          "maxLength": 1024
         }
       }
     },
@@ -1278,6 +1430,26 @@
         },
         {
           "if": {
+            "required": [
+              "on"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/drop_in_configure_request"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "device_id"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/drop_in_start_request"
+          }
+        },
+        {
+          "if": {
             "not": {
               "anyOf": [
                 {
@@ -1338,6 +1510,16 @@
                 {
                   "required": [
                     "channel"
+                  ]
+                },
+                {
+                  "required": [
+                    "on"
+                  ]
+                },
+                {
+                  "required": [
+                    "device_id"
                   ]
                 }
               ]
@@ -1543,6 +1725,26 @@
           },
           "then": {
             "$ref": "#/$defs/device_list"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "start_time"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/drop_in"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "drop_ins"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/drop_in_list"
           }
         }
       ]

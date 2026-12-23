@@ -49,6 +49,8 @@ def spoken(entry: dict[str, Any], protocol: str, **fields: Any) -> dict[str, Any
 TEXT, NUMBER = {"type": "string"}, {"type": "integer"}
 FAILED = check.installs("failed", progress=1)
 OPENING = check.planted_hellos("2026-12-19T04:00:00.100Z", "2026-12-19T04:00:00.200Z")
+NAME = {"type": "string", "allOf": [
+    {"pattern": f"^[^{chr(0x2069)}]+$"}, {"pattern": f"^[ {chr(0x200B)}]*[^ {chr(0x200B)}]"}]}
 FILES: dict[str, Any] = {
     "README.md": "| Protocol | Between | Version |\n|---|---|---|\n"
                  "| [Cloud link](protocols/cloud/README.md) | A device and ai-cloud | 3.9 |\n"
@@ -77,6 +79,7 @@ Its fields (`$defs/device_hello`):
         "cloud_hello": {"type": "object", "properties": {
             "session": TEXT, "resumed": {"type": "boolean"}, "time": TEXT, "protocol": TEXT}},
         "event": {"type": "object", "properties": {"seq": NUMBER}},
+        "person_name": {**NAME, "description": "A name of the app API"},
         "from_device": sends(hello="device_hello", event="event"),
         "from_cloud": sends(hello="cloud_hello")}},
     "protocols/cloud/examples/hello.json": {
@@ -107,9 +110,7 @@ Its fields (`$defs/device_hello`):
                      check.said("app", seq=2)]},
     "protocols/app/README.md": readme("1.2"),
     "protocols/app/schema.json": {"title": "The app API, version 1.2", "$defs": {
-        "name": {"type": "string", "allOf": [
-            {"pattern": f"^[^{chr(0x2069)}]+$"},
-            {"pattern": f"^[ {chr(0x200B)}]*[^ {chr(0x200B)}]"}]},
+        "name": NAME,
         "from_app": {"type": "object"}, "from_cloud": {"type": "object"}}},
     "protocols/app/examples/device.json": {
         "description": "The app reads a device.", "cloud_link": {"d": "3.9"}, "messages": [
@@ -170,6 +171,22 @@ FAULTS: dict[str, tuple[dict[str, tuple[str, str] | None], str]] = {
     "a progress that the cloud link does not measure, in the app API": (
         {f"{APP}/examples/device.json": ('"3.9"', '"3.13"')},
         "app/examples/device.json: d has `progress` with `failed`, which the cloud link 3.13"),
+    "a Drop In that the cloud link does not carry, in a device's hello": (
+        {f"{CLOUD}/examples/hello.json": ('"protocol": "3.9"',
+                                          '"protocol": "3.9", "drop_in": {"on": false}')},
+        "cloud/examples/hello.json: messages[1] has the Drop In's `drop_in`, which the cloud "
+        "link 3.9"),
+    "a Drop In that the cloud link does not carry, in the app API": (
+        {f"{APP}/examples/device.json": ('"message": {"id": "d"',
+                                         '"message": {"id": "d", "drop_in": {"on": false}')},
+        "app/examples/device.json: d has `drop_in`, which the cloud link 3.9"),
+    "a person's name unlike the app's": (
+        {f"{CLOUD}/schema.json": ('"person_name": {"type": "string"',
+                                  '"person_name": {"type": "string", "maxLength": 1')},
+        "protocols/cloud/schema.json#/$defs/person_name: not "),
+    "a person's name that the cloud link lacks": (
+        {f"{CLOUD}/schema.json": ('"person_name": {', '"person_named": {')},
+        "protocols/cloud/schema.json#/$defs/person_name: it or "),
     "a message that its schema refuses": (
         {f"{CLOUD}/examples/hello.json": ('"resumed": false', '"resumed": "no"')},
         "cloud/examples/hello.json: 'no' is not of type 'boolean'"),
