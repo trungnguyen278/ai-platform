@@ -2137,22 +2137,37 @@ PLANTED_TRANSLATING: tuple[tuple[dict[str, dict[str, str]], bool], ...] = (
        False) for name in PLANTED_CATALOGS["vi"]),
     ({**PLANTED_CATALOGS, "vi": {**PLANTED_CATALOGS["vi"], "home.name": "Tên nhà"}}, False),
     ({"vi": PLANTED_CATALOGS["vi"]}, False),  # no source
-    # A message that sets a time zone, in each language; and messages that name the zone that
-    # the value gives, or hold the option's name in their text.
+    # A message that sets a time zone, in each language, with spaces and marks before its `=`,
+    # each of MF2's spaces, LF, U+3000, tab and CR (MF2's `ws`, in CLDR 49); and messages that
+    # name the zone that the value gives, or hold the option's name in their text or at the
+    # end of a longer name.
     *(({**PLANTED_CATALOGS, tag: {**PLANTED_CATALOGS[tag], "devices.empty": message}}, valid)
       for tag, message, valid in (
           ("en", "{$time :time timeZone=|UTC|}", False),
           ("vi", "{$time :time timeZone = $zone}", False),
+          ("en", "{$time :time timeZone\n=|UTC|}", False),
+          ("vi", "{$time :time timeZone\u3000= $zone}", False),
+          ("en", "{$time :time timeZone\t=|UTC|}", False),
+          ("vi", "{$time :time timeZone\r= $zone}", False),
           *(("en", f"{{$time :time timeZone {mark} =|UTC|}}", False) for mark in PLANTED_MARKS),
           ("en", "At {$time :time timeZoneStyle=long}", True),
           ("vi", "Lúc {$time :time timeZoneStyle = short}", True),
           ("en", "Set timeZone in the code.", True),
+          ("vi", "{$time :x:time start_timeZone=|UTC|}", True),
           # A date with a time that `:datetime` joins, in each language, after a value and
-          # alone, then options, the `}` or marks after it; and the two placeholders, a
-          # namespace's function, the namespace `datetime`, another name and a literal.
+          # alone, then options, the `}` or marks after it, MF2's other spaces before and
+          # after it, LF, U+3000, tab and CR (MF2's `ws`, in CLDR 49); and the two
+          # placeholders, a namespace's function, the namespace `datetime`, another name and
+          # a literal.
           ("en", "Expires {$time :datetime}", False),
           ("vi", "Hết hạn {$time :datetime dateLength=long timePrecision=minute}", False),
           ("en", "{:datetime}", False),
+          ("en", "Expires {$time\n:datetime}", False),
+          ("vi", "Hết hạn {$time\u3000:datetime}", False),
+          ("en", "{$time :datetime\u3000dateLength=long}", False),
+          ("vi", "{$time :datetime\n}", False),
+          ("en", "{$time\t:datetime\r}", False),
+          ("vi", "{$time\r:datetime\t}", False),
           *(("en", f"{{$time {mark}:{mark}datetime{mark}}}", False) for mark in PLANTED_MARKS),
           ("en", "Expires on {$time :date length=long} at {$time :time}", True),
           ("en", "{$time :x:datetime}", True),
