@@ -18,8 +18,8 @@ version still accepts the examples of the version before it.
 Check the test vectors, against the check's own reading of ADR-0014, SemVer, the choice of a
 release, a phase's bucket and what a side shows of a value (ADR-0021), and against the
 schemas; and the catalogs: their schema, their examples, whose translations hold English's
-messages, none setting the `timeZone` option, each with the strings that it gives, and the
-copy of MF2's test suite.
+messages, none setting the `timeZone` option nor using `:datetime`, each with the strings that
+it gives, and the copy of MF2's test suite.
 
     python tools/check.py
 
@@ -2087,19 +2087,28 @@ def check_expecting() -> list[str]:
     ]
 
 
+# The marks and isolates that set a text's direction, which MF2 allows between its tokens and
+# around a name (MF2's grammar, `bidi`, `s`, `o` and `name`, in CLDR 49).
+MF2_BIDI = "\u061c\u200e\u200f\u2066\u2067\u2068\u2069"
 # An MF2 option `timeZone`, its name then `=`, with what MF2 allows between them: spaces, and
-# the marks and isolates that set a text's direction (MF2's grammar, `o` and `bidi`, in
-# CLDR 49). Not `timeZoneStyle`, which names the zone that the value gives (catalogs/README.md,
+# the marks. Not `timeZoneStyle`, which names the zone that the value gives (catalogs/README.md,
 # Messages).
-TIME_ZONE_OPTION = re.compile(r"\btimeZone[\s\u061c\u200e\u200f\u2066-\u2069]*=")
+TIME_ZONE_OPTION = re.compile(rf"\btimeZone[\s{MF2_BIDI}]*=")
+# MF2's function `:datetime`, which joins a date and a time by a pattern of CLDR's that the sides'
+# libraries choose apart (catalogs/README.md, Messages): its colon after the `{`, a space or a
+# mark, then its name, which a mark may open, then the end of the name (MF2's grammar,
+# `function`, `identifier` and `name`, in CLDR 49). Neither a namespace's function, such as
+# `:x:datetime`, nor the namespace `datetime`, nor another name, such as `:datetimes`.
+DATETIME_FUNCTION = re.compile(rf"(?<=[{{\s{MF2_BIDI}]):[{MF2_BIDI}]?datetime(?=[}}\s{MF2_BIDI}])")
 
 
 def translating_problems(examples: dict[str, dict[str, str]]) -> list[str]:
     """Problems with the example catalogs as a whole: English is the source, and each
     translation holds its messages and no other, since the examples are every side's fixtures,
-    and a message that goes takes its tests with it, unseen; and no message sets the `timeZone`
-    option, since an instant's zone is the code's, which gives it with the value
-    (catalogs/README.md, Messages)."""
+    and a message that goes takes its tests with it, unseen; no message sets the `timeZone`
+    option, since an instant's zone is the code's, which gives it with the value; and no message
+    uses `:datetime`, since a date with a time is two placeholders, which the message's own words
+    join (catalogs/README.md, Messages)."""
     source = examples.get("en")
     problems = [] if source is not None else ["catalogs/examples: no en.json, the source"]
     for tag, catalog in examples.items():
@@ -2112,9 +2121,14 @@ def translating_problems(examples: dict[str, dict[str, str]]) -> list[str]:
         problems += [f"{where}: {key} sets the timeZone option, which the code gives"
                      for key, message in sorted(catalog.items())
                      if TIME_ZONE_OPTION.search(message)]
+        problems += [f"{where}: {key} uses :datetime, where a date with a time is :date and :time"
+                     for key, message in sorted(catalog.items())
+                     if DATETIME_FUNCTION.search(message)]
     return problems
 
 
+# MF2's marks, written apart from MF2_BIDI, so that a mark that it leaves out fails a case.
+PLANTED_MARKS = "\u061c\u200e\u200f\u2066\u2067\u2068\u2069"
 # Example catalogs that the check of the examples as a whole must accept, and refuse.
 PLANTED_TRANSLATING: tuple[tuple[dict[str, dict[str, str]], bool], ...] = (
     (PLANTED_CATALOGS, True),
@@ -2129,11 +2143,22 @@ PLANTED_TRANSLATING: tuple[tuple[dict[str, dict[str, str]], bool], ...] = (
       for tag, message, valid in (
           ("en", "{$time :time timeZone=|UTC|}", False),
           ("vi", "{$time :time timeZone = $zone}", False),
-          *(("en", f"{{$time :time timeZone {mark} =|UTC|}}", False) for mark in
-            "\u061c\u200e\u200f\u2066\u2067\u2068\u2069"),
+          *(("en", f"{{$time :time timeZone {mark} =|UTC|}}", False) for mark in PLANTED_MARKS),
           ("en", "At {$time :time timeZoneStyle=long}", True),
           ("vi", "Lúc {$time :time timeZoneStyle = short}", True),
-          ("en", "Set timeZone in the code.", True))),
+          ("en", "Set timeZone in the code.", True),
+          # A date with a time that `:datetime` joins, in each language, after a value and
+          # alone, then options, the `}` or marks after it; and the two placeholders, a
+          # namespace's function, the namespace `datetime`, another name and a literal.
+          ("en", "Expires {$time :datetime}", False),
+          ("vi", "Hết hạn {$time :datetime dateLength=long timePrecision=minute}", False),
+          ("en", "{:datetime}", False),
+          *(("en", f"{{$time {mark}:{mark}datetime{mark}}}", False) for mark in PLANTED_MARKS),
+          ("en", "Expires on {$time :date length=long} at {$time :time}", True),
+          ("en", "{$time :x:datetime}", True),
+          ("en", "{$time :datetime:x}", True),
+          ("en", "{$time :datetimes}", True),
+          ("en", "{|:datetime|}", True))),
 )
 
 

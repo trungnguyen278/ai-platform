@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-28
-- **Revised:** 2026-12-22, for [the app API 1.16](../../protocols/app/README.md#changing-the-protocol), after the review of #77: until an app is released, a change that breaks an app of the previous minor may stay minor, as 1.14 and 1.16 did, since no app in anyone's hands breaks; its version note says what breaks, and that no app holds it. Decision 5 holds from the first release on.
 - **Amends:** [ai-robot ADR-0008](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0008-cloud-link-messages.md)'s point 5: the cloud speaks every major version that active devices still use, each for at least 24 months after its successor ships, and then tells a device on the old major to update (decision 1).
+- **Revised:** 2026-12-22, for [the app API 1.16](../../protocols/app/README.md#changing-the-protocol), after the review of #77: until an app is released, a change that breaks an app of the previous minor may stay minor, as 1.14 and 1.16 did, since no app in anyone's hands breaks; its version note says what breaks, and that no app holds it. Decision 5 holds from the first release on.
 
 ## Context
 
