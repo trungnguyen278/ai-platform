@@ -4,6 +4,22 @@
   "description": "The strings that the messages of examples/ give, with bidi isolation on and off. Each description is its message's ID, each locale its catalog's language.",
   "tests": [
     {
+      "description": "clock.date",
+      "locale": "en",
+      "src": "{$now :date fields=month-day-weekday}",
+      "params": [{"name": "now", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
+      "bidiIsolation": "default",
+      "exp": "Fri, Dec 18"
+    },
+    {
+      "description": "clock.date",
+      "locale": "en",
+      "src": "{$now :date fields=month-day-weekday}",
+      "params": [{"name": "now", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
+      "bidiIsolation": "none",
+      "exp": "Fri, Dec 18"
+    },
+    {
       "description": "devices.count",
       "locale": "en",
       "src": ".input {$count :number}\n.match $count\none {{{$count} device}}\n* {{{$count} devices}}",
@@ -128,6 +144,38 @@
       "params": [{"name": "expiry", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
       "bidiIsolation": "none",
       "exp": "Expires on December 18, 2026 at 3:35 AM"
+    },
+    {
+      "description": "invitation.expires_day",
+      "locale": "en",
+      "src": "Expires on {$expiry :date fields=month-day length=long}",
+      "params": [{"name": "expiry", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
+      "bidiIsolation": "default",
+      "exp": "Expires on December 18"
+    },
+    {
+      "description": "invitation.expires_day",
+      "locale": "en",
+      "src": "Expires on {$expiry :date fields=month-day length=long}",
+      "params": [{"name": "expiry", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
+      "bidiIsolation": "none",
+      "exp": "Expires on December 18"
+    },
+    {
+      "description": "clock.date",
+      "locale": "vi",
+      "src": "{$now :date fields=month-day-weekday}",
+      "params": [{"name": "now", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
+      "bidiIsolation": "default",
+      "exp": "Thứ 6, 18 thg 12"
+    },
+    {
+      "description": "clock.date",
+      "locale": "vi",
+      "src": "{$now :date fields=month-day-weekday}",
+      "params": [{"name": "now", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
+      "bidiIsolation": "none",
+      "exp": "Thứ 6, 18 thg 12"
     },
     {
       "description": "devices.count",
@@ -302,6 +350,22 @@
       "params": [{"name": "expiry", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
       "bidiIsolation": "none",
       "exp": "Hết hạn lúc 3:35 ngày 18 tháng 12, 2026"
+    },
+    {
+      "description": "invitation.expires_day",
+      "locale": "vi",
+      "src": "Hết hạn ngày {$expiry :date fields=month-day length=long}",
+      "params": [{"name": "expiry", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
+      "bidiIsolation": "default",
+      "exp": "Hết hạn ngày 18 tháng 12"
+    },
+    {
+      "description": "invitation.expires_day",
+      "locale": "vi",
+      "src": "Hết hạn ngày {$expiry :date fields=month-day length=long}",
+      "params": [{"name": "expiry", "type": "datetime", "value": "2026-12-17T20:35:00Z[Asia/Ho_Chi_Minh]"}],
+      "bidiIsolation": "none",
+      "exp": "Hết hạn ngày 18 tháng 12"
     }
   ]
 }

@@ -1,7 +1,9 @@
 {
+  "clock.date": "{$now :date fields=month-day-weekday}",
   "devices.count": ".input {$count :number}\n.match $count\none {{{$count} device}}\n* {{{$count} devices}}",
   "devices.empty": "No device yet.",
   "greeting.hello": ".input {$relation :string}\n{{Hello!}}",
   "home.title": "{$name}'s home",
-  "invitation.expires": "Expires on {$expiry :date length=long} at {$expiry :time}"
+  "invitation.expires": "Expires on {$expiry :date length=long} at {$expiry :time}",
+  "invitation.expires_day": "Expires on {$expiry :date fields=month-day length=long}"
 }
