@@ -2393,6 +2393,88 @@ def check_translating() -> list[str]:
     ]
 
 
+def bare_expression(name: str) -> re.Pattern[str]:
+    """An expression of the variable `name` that names no function: its `{`, spaces or marks,
+    the variable, whose name a mark may open, then spaces or marks, and an attribute or the `}`
+    (MF2's grammar, `variable-expression`, `variable` and `name`, in CLDR 49). Not a longer
+    name."""
+    return re.compile(rf"\{{[\s{MF2_BIDI}]*\$[{MF2_BIDI}]?{re.escape(name)}(?=[\s{MF2_BIDI}]*[@}}])")
+
+
+def declared_input(name: str) -> re.Pattern[str]:
+    """A `.input` of the variable `name` that names a function: `.input`, then its expression,
+    where a space comes before the function (MF2's grammar, `input-declaration`)."""
+    return re.compile(rf"\.input[\s{MF2_BIDI}]*\{{[\s{MF2_BIDI}]*\$[{MF2_BIDI}]?{re.escape(name)}"
+                      rf"[\s{MF2_BIDI}]+:")
+
+
+def dated_problems(examples: dict[str, dict[str, str]],
+                   tests: list[dict[str, Any]]) -> list[str]:
+    """Problems with the example messages that show a date: an argument that a test of the
+    message, in any language, gives as a `datetime` names a function in each expression of it,
+    or in its `.input`. `messageformat2` formats a date with none as `:datetime`, and
+    `messageformat` as `String(date)` (ADR-0031, decision 2). A catalog gives no argument's
+    type: only the tests tell a date."""
+    dated: dict[Any, set[str]] = {}
+    for test in tests:
+        for param in test.get("params", []):
+            if param.get("type") == "datetime":
+                dated.setdefault(test.get("description"), set()).add(param.get("name"))
+    return [
+        f"catalogs/examples/{tag}.json: {key} shows ${name} with no function, which "
+        "messageformat2 formats as :datetime"
+        for tag, catalog in sorted(examples.items())
+        for key, message in sorted(catalog.items())
+        for name in sorted(dated.get(key, set()))
+        if bare_expression(name).search(message) and not declared_input(name).search(message)
+    ]
+
+
+# A test of `devices.empty` in Vietnamese that gives `$time` as a date, so that a check that
+# reads only the tests of the message's own language fails a case in English.
+PLANTED_DATE = [{"description": "devices.empty", "locale": "vi",
+                 "params": [{"name": "time", "type": "datetime", "value": "2026-12-18T09:35:00Z"}]}]
+# English messages of `devices.empty` that the check of the dates must accept, and refuse: an
+# expression of `$time` with no function, alone, with an attribute, with LF and U+3000 around
+# it, and with each mark before and after its name; one after another of `$time` with a
+# function; one in a `.input`, also with an attribute, and one in a `.local`, whose later
+# function the rule does not follow; and the two placeholders, a `.input` with a function, a
+# longer name, a literal, and another argument with no function.
+PLANTED_DATED: tuple[tuple[str, bool], ...] = (
+    ("Expires {$time}", False),
+    ("Expires {$time @translate=no}", False),
+    (f"Expires {{\n$time{chr(0x3000)}}}", False),
+    *((f"Expires {{{mark}${mark}time{mark}}}", False) for mark in PLANTED_MARKS),
+    ("Expires on {$time :date length=long} at {$time}", False),
+    (".input {$time}\n{{Expires {$time}}}", False),
+    (".input {$time @translate=no}\n{{Expires {$time}}}", False),
+    (".local $when = {$time}\n{{Expires {$when :date}}}", False),
+    ("Expires on {$time :date length=long} at {$time :time}", True),
+    (".input {$time :date length=long}\n{{Expires {$time}}}", True),
+    ("Expires {$times}", True),
+    ("Expires {|$time|}", True),
+    ("Expires {$name}", True),
+)
+
+
+def check_dated() -> list[str]:
+    """Problems with the check of the example messages that show a date: it must accept and
+    refuse the planted messages, and accept one with no function whose tests give no date."""
+    problems = [
+        f"tools/check.py: {'refuses' if valid else 'accepts'} the planted message {message!r}, "
+        "whose test gives a date"
+        for message, valid in PLANTED_DATED
+        if bool(dated_problems(
+            {**PLANTED_CATALOGS, "en": {**PLANTED_CATALOGS["en"], "devices.empty": message}},
+            PLANTED_DATE)) == valid
+    ]
+    if dated_problems(
+            {**PLANTED_CATALOGS, "en": {**PLANTED_CATALOGS["en"], "devices.empty": "{$time}"}},
+            [{**PLANTED_DATE[0], "params": [{"name": "time", "value": "2026-12-18"}]}]):
+        problems.append("tools/check.py: refuses a value that no test gives as a date")
+    return problems
+
+
 def check_catalogs(folder: Path) -> list[str]:
     """Problems with the catalogs of `folder`: the example catalogs follow their schema, and each
     translation holds the English source's IDs and no other, the strings they give are whole and
@@ -2418,7 +2500,9 @@ def check_catalogs(folder: Path) -> list[str]:
              Draft202012Validator(with_ecma_ends(suite)).iter_errors(expecting)]
     if not wrong:  # its tests are read in a file of the suite's format only
         defaults = expecting.get("defaultTestProperties", {})
-        wrong = expecting_problems(examples, [{**defaults, **test} for test in expecting["tests"]])
+        merged = [{**defaults, **test} for test in expecting["tests"]]
+        wrong = expecting_problems(examples, merged)
+        problems += dated_problems(examples, merged)
     problems += [f"catalogs/example-tests.json: {problem}" for problem in wrong]
     tests = sorted((folder / "mf2-tests" / "tests").rglob("*.json"))
     for path in tests:
@@ -2833,6 +2917,7 @@ def main(root: Path = ROOT) -> int:
     problems: list[str] = check_catalogs(root / "catalogs")
     problems += check_expecting()
     problems += check_translating()
+    problems += check_dated()
     problems += check_reading()
     problems += check_linking()
     problems += check_first_hellos()
