@@ -1,0 +1,105 @@
+{
+  "description": "A robot that lost its data is set up from another home, and the owner of its own home confirms it, from version 1.21 (the README's Confirming a held device, ADR-0032), as the cloud link's Held for its home has the robot's requests for a token. The device's etag does not change.",
+  "cloud_link": {
+    "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5": "3.17"
+  },
+  "messages": [
+    {
+      "note": "Linh owns the home, and has signed in, as in sign-in.json. While she was away, her robot's boots kept failing, and it recreated its data partition: it kept its key, in its TPM, and lost its networks and the registration that it had signed for her home. Her son, who has a home of his own and is not in hers, was looking after her house, and set it up on her network from his app: his registration got 409 device_taken, and his app told him that the robot is in another home. The robot, on her network, asks its server for a token, naming the registration that it signed for his home, and gets 400 authorization_pending: the cloud holds it. It serves no one, and its screen says that it belongs to a home."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.11.0",
+        "connected": false,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
+        "held": true,
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "Linh comes home and finds the robot on her network. The app asks her whether the robot is with her, and she confirms it."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:confirm"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.11.0",
+        "connected": false,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "The answer was lost, and the app asks again. The robot is no longer held, so the cloud answers the same, and confirms nothing more."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:confirm"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.11.0",
+        "connected": false,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "The robot's next request for a token, within reconnect_max, names the registration that she confirmed, and gets one. It connects, and takes her update choices back (the cloud link's A device that lost its data). The app reads it until it is connected."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.11.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
+        "etag": "W/\"2\""
+      }
+    }
+  ]
+}

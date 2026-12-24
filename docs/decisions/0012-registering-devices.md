@@ -5,7 +5,8 @@
 - **Amended by:**
   - [ADR-0013](0013-setting-devices-up.md), which settles its follow-up on a device's name in a home: the app asks for it at the end of set-up, pre-filled;
   - [ADR-0015](0015-factory-reset.md): a device also leaves its home by itself, before its factory reset, which removes it as decision 6 does;
-  - [ADR-0028](0028-a-home-without-admins.md), in decisions 1, 5 and 6: the owner and the members ask for a challenge, and remove a device.
+  - [ADR-0028](0028-a-home-without-admins.md), in decisions 1, 5 and 6: the owner and the members ask for a challenge, and remove a device;
+  - [ADR-0032](0032-a-device-that-lost-its-data-set-up-again.md), in decision 3: the record also keeps the registration that bound the device, and the token endpoint holds a device that does not name it, until a person of its home sets it up again or confirms it.
 
 ## Context
 
