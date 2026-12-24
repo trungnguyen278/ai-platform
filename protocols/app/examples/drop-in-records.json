@@ -1,0 +1,102 @@
+{
+  "description": "An owner deletes at once the records of her home's Drop Ins that have ended, as Alexa's \"Remove all\" of its history, while a member's Drop In goes on with its record; the answer is lost, and the retry deletes nothing more; and the member cannot delete them, from version 1.20 (the README's Dropping in, ADR-0030).",
+  "messages": [
+    {
+      "note": "Linh owns the home, and Minh is one of its members; both have signed in, as in sign-in.json. The robot's Drop In is on, as in drop-in.json. Linh dropped in on it this morning and hung up; Minh drops in on it from work at 18:30, and is still talking with the people near it."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/drop-ins"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "drop_ins": [
+          {
+            "id": "01a2a951-3040-7c8d-a6e9-b1f4d7a3c082",
+            "device_id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+            "device_name": "Bi",
+            "member_id": "01a1b24d-b700-7d29-9e8f-1c0b5a3d7e24",
+            "display_name": "Minh",
+            "start_time": "2026-12-24T18:30:00.400Z"
+          },
+          {
+            "id": "01a2a747-5680-74b9-b3d7-e8a2b5f60c19",
+            "device_id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+            "device_name": "Bi",
+            "member_id": "01a1a592-7000-7a3e-9b51-4c7d2e8f6a13",
+            "display_name": "Linh",
+            "start_time": "2026-12-24T09:00:00.400Z",
+            "end_time": "2026-12-24T09:02:40.000Z",
+            "end_reason": "user"
+          }
+        ],
+        "next_page_token": ""
+      }
+    },
+    {
+      "note": "At 18:40, Linh removes all of the home's Drop Ins from the menu of their page. The app says that a Drop In under way goes on. The cloud deletes the records of those that have ended, and answers once they are deleted. Minh's Drop In goes on, and keeps its record."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/drop-ins:deleteEnded"
+    },
+    {
+      "from": "cloud",
+      "status": 204
+    },
+    {
+      "note": "The answer is lost on the way, and the app asks again: no Drop In has ended since, so the cloud deletes nothing more, and answers the same."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/drop-ins:deleteEnded"
+    },
+    {
+      "from": "cloud",
+      "status": 204
+    },
+    {
+      "note": "The app reads the list again: only Minh's Drop In is left, under way."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/drop-ins"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "drop_ins": [
+          {
+            "id": "01a2a951-3040-7c8d-a6e9-b1f4d7a3c082",
+            "device_id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+            "device_name": "Bi",
+            "member_id": "01a1b24d-b700-7d29-9e8f-1c0b5a3d7e24",
+            "display_name": "Minh",
+            "start_time": "2026-12-24T18:30:00.400Z"
+          }
+        ],
+        "next_page_token": ""
+      }
+    },
+    {
+      "note": "Minh, a member, cannot delete the records, not even his own: they are the home's audit trail, which protects the people at the device (ADR-0027, decision 7.2). His app offers him no such request; were it to send one, the cloud would refuse it."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/drop-ins:deleteEnded"
+    },
+    {
+      "from": "cloud",
+      "status": 403,
+      "message": {
+        "type": "/app/v1/problems/role_required",
+        "title": "Role required",
+        "status": 403,
+        "detail": "Only the owner deletes a home's Drop In records."
+      }
+    }
+  ]
+}
