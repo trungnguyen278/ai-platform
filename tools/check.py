@@ -165,26 +165,41 @@ LINK_FIELDS = ("actions", "channels", "waiting_for")
 ACTIONS_FROM_LINK = (3, 9)
 
 
-def device_records(value: Any) -> Iterator[dict[str, Any]]:
-    """The devices, with their `update`, anywhere in a message of the app API."""
+def devices_in(value: Any) -> Iterator[dict[str, Any]]:
+    """The devices anywhere in a message of the app API: each object with `connected`, which
+    `$defs/device` requires, as `$defs/from_cloud` dispatches it. Every check of a device finds
+    it so."""
     if isinstance(value, dict):
-        if "id" in value and isinstance(value.get("update"), dict):
+        if "connected" in value:
             yield value
         value = list(value.values())
     for item in value if isinstance(value, list) else []:
-        yield from device_records(item)
+        yield from devices_in(item)
+
+
+def app_devices(examples: dict[str, Any]) -> Iterator[tuple[int, dict[str, Any]]]:
+    """The devices in an app example's messages, each with the index of its message."""
+    for index, step in enumerate(examples.get("messages", [])):
+        for device in devices_in(step.get("message")):
+            yield index, device
+
+
+def cloud_link_of(examples: dict[str, Any], device: dict[str, Any]) -> Any:
+    """The cloud link that an app example's `cloud_link` says `device` speaks, by its `id`, or
+    None when it names none."""
+    links, name = examples.get("cloud_link"), device.get("id")
+    return links.get(name) if isinstance(links, dict) and isinstance(name, str) else None
 
 
 def link_problems(where: str, examples: dict[str, Any]) -> list[str]:
     """Problems with the devices' `update` in an app example's messages, against the
     cloud link that its `cloud_link` says each device speaks, by its `id`, which it must name for
     each device that reports its updates."""
-    links = examples.get("cloud_link")
-    links = links if isinstance(links, dict) else {}
     problems = []
-    for record in [record for step in examples.get("messages", [])
-                   for record in device_records(step.get("message"))]:
-        update, device, link = record["update"], record["id"], links.get(record["id"])
+    for _, record in app_devices(examples):
+        if not isinstance(record.get("update"), dict):
+            continue
+        update, device, link = record["update"], record.get("id"), cloud_link_of(examples, record)
         install = update.get("install") if isinstance(update.get("install"), dict) else {}
         if not set(update) - CLOUD_UPDATE_FIELDS:
             problems += [f"{where}: {device} has `actions`, but reports no updates of its own"
@@ -201,6 +216,13 @@ def link_problems(where: str, examples: dict[str, Any]) -> list[str]:
     return problems
 
 
+def app_device(links: Any, **fields: Any) -> dict[str, Any]:
+    """A planted app example: the cloud gives the device `d`, with `fields`, in a page, and
+    `links` as its `cloud_link`."""
+    return {"cloud_link": links, "messages": [{"from": "cloud", "message": {
+        "devices": [{"id": "d", "connected": True, **fields}], "next_page_token": ""}}]}
+
+
 # App examples that the check of their devices' cloud link must refuse, on each side of 3.9: one
 # of 3.9 without `actions`, as updates.json was; one of 3.8 with `actions`, one with `channels`,
 # whose install is null, which the schema refuses, and one with an install's `waiting_for`; one
@@ -210,23 +232,17 @@ def link_problems(where: str, examples: dict[str, Any]) -> list[str]:
 PLANTED_DEVICE_UPDATE = {"required": False, "channel": "stable", "automatic": False}
 PLANTED_ACTIONS = {**PLANTED_DEVICE_UPDATE, "actions": ["install"]}
 PLANTED_LINKS: tuple[dict[str, Any], ...] = (
-    {"cloud_link": {"d": "3.9"}, "messages": [{"from": "cloud", "message": {
-        "devices": [{"id": "d", "update": PLANTED_DEVICE_UPDATE}]}}]},
-    {"cloud_link": {"d": "3.8"}, "messages": [{"from": "cloud", "message": {
-        "id": "d", "update": PLANTED_ACTIONS}}]},
-    {"cloud_link": {"d": "3.8"}, "messages": [{"from": "cloud", "message": {
-        "id": "d", "update": {**PLANTED_DEVICE_UPDATE, "channels": ["stable"], "install": None}}}]},
-    {"cloud_link": {"d": "3.8"}, "messages": [{"from": "cloud", "message": {"id": "d", "update": {
-        **PLANTED_DEVICE_UPDATE, "install": {"state": "waiting", "waiting_for": "idle"}}}}]},
-    {"messages": [{"from": "cloud", "message": {"id": "d", "update": PLANTED_ACTIONS}}]},
-    {"cloud_link": "3.9", "messages": [{"from": "cloud", "message": {
-        "id": "d", "update": PLANTED_ACTIONS}}]},
-    {"cloud_link": {"e": "3.9"}, "messages": [{"from": "cloud", "message": {
-        "id": "d", "update": PLANTED_ACTIONS}}]},
-    {"cloud_link": {"d": "3.9.0"}, "messages": [{"from": "cloud", "message": {
-        "id": "d", "update": PLANTED_ACTIONS}}]},
-    {"cloud_link": {"d": "3.9"}, "messages": [{"from": "cloud", "message": {
-        "id": "d", "update": {"required": True, "actions": ["install"]}}}]},
+    app_device({"d": "3.9"}, update=PLANTED_DEVICE_UPDATE),
+    app_device({"d": "3.8"}, update=PLANTED_ACTIONS),
+    app_device({"d": "3.8"}, update={**PLANTED_DEVICE_UPDATE, "channels": ["stable"],
+                                     "install": None}),
+    app_device({"d": "3.8"}, update={**PLANTED_DEVICE_UPDATE,
+                                     "install": {"state": "waiting", "waiting_for": "idle"}}),
+    {"messages": app_device({}, update=PLANTED_ACTIONS)["messages"]},
+    app_device("3.9", update=PLANTED_ACTIONS),
+    app_device({"e": "3.9"}, update=PLANTED_ACTIONS),
+    app_device({"d": "3.9.0"}, update=PLANTED_ACTIONS),
+    app_device({"d": "3.9"}, update={"required": True, "actions": ["install"]}),
 )
 
 
@@ -237,21 +253,36 @@ def check_linking() -> list[str]:
             for example in PLANTED_LINKS if not link_problems("planted", example)]
 
 
+class Feature(NamedTuple):
+    """A feature that a minor of the cloud link brings: whose its fields are, as its problems
+    name them; the version that brings it; the field of a device that carries it, in its `hello`
+    and its `device.changed`, in the `choices` of the cloud's `hello`, and in a device of the app
+    API; and the cloud's request of it."""
+    owner: str
+    since: tuple[int, int]
+    field: str
+    request: str
+
+
+# The features that come with a minor of the cloud link after 3.14, each in all of its messages
+# and fields, which LATER_FEATURES lists. Drop In comes with 3.15 (protocols/cloud/README.md,
+# Drop In): a device's `drop_in`, in its `hello` and its `device.changed`, the cloud's
+# `drop_in.configure`, the `drop_in` of its `conversation.start` and of its `hello`'s `choices`.
+# Set-up on request comes with 3.16 (Opening set-up): a device's `setup`, in its `hello` and its
+# `device.changed`, and the cloud's `setup.open`. In the app API, a device has each field only
+# from a device whose `cloud_link` is the feature's version or later.
+LATER_FEATURES = (
+    Feature("the Drop In's", (3, 15), "drop_in", "drop_in.configure"),
+    Feature("set-up's", (3, 16), "setup", "setup.open"),
+)
+
+
 # A device's `kind`, `model` and `software`, which its `hello` on the cloud link requires, and
 # its `update`, whose `required` the cloud knows from that `hello`, are absent until its first
-# `hello`, and given from it (protocols/app/README.md, Reading a home's devices). A message of
-# the app API is a device when it has `connected`, as `$defs/from_cloud` dispatches it.
+# `hello`, and given from it (protocols/app/README.md, Reading a home's devices). So is the field
+# of each later feature, such as `drop_in`, which only the device's `hello` or its later
+# messages bring (LATER_FEATURES, below): a device that has it has had its first `hello`.
 FIRST_HELLO_FIELDS = ("kind", "model", "software", "update")
-
-
-def devices_in(value: Any) -> Iterator[dict[str, Any]]:
-    """The devices anywhere in a message of the app API: each object with `connected`."""
-    if isinstance(value, dict):
-        if "connected" in value:
-            yield value
-        value = list(value.values())
-    for item in value if isinstance(value, list) else []:
-        yield from devices_in(item)
 
 
 def listed(fields: list[str]) -> str:
@@ -262,23 +293,25 @@ def listed(fields: list[str]) -> str:
 
 def first_hello_problems(where: str, examples: dict[str, Any]) -> list[str]:
     """Problems with the fields of a device's first `hello` in an app example's messages: a
-    device that gives one of FIRST_HELLO_FIELDS gives them all."""
+    device that gives one of FIRST_HELLO_FIELDS, or the field of a later feature, gives all of
+    FIRST_HELLO_FIELDS."""
     problems = []
-    for index, step in enumerate(examples.get("messages", [])):
-        for device in devices_in(step.get("message")):
-            given = [field for field in FIRST_HELLO_FIELDS if field in device]
-            missing = [field for field in FIRST_HELLO_FIELDS if field not in device]
-            if given and missing:
-                problems.append(f"{where}: messages[{index}] gives {device.get('id')} "
-                                f"{listed(given)} of its first `hello`, but not {listed(missing)}")
+    brought = (*FIRST_HELLO_FIELDS, *(feature.field for feature in LATER_FEATURES))
+    for index, device in app_devices(examples):
+        given = [field for field in brought if field in device]
+        missing = [field for field in FIRST_HELLO_FIELDS if field not in device]
+        if given and missing:
+            problems.append(f"{where}: messages[{index}] gives {device.get('id')} "
+                            f"{listed(given)} of its first `hello`, but not {listed(missing)}")
     return problems
 
 
 # App examples whose devices' fields of their first `hello` the check must accept, and refuse.
 # It accepts a device that gives all four, alone or in a page; one that gives none, as a device
 # just registered does; and a member, whose `kind` is not a device's. It refuses a device that
-# lacks any one of them, as drop-in.json's lacked `update`, in a page too, and one that gives
-# its `update` alone.
+# lacks any one of them, as drop-in.json's lacked `update`, in a page too; one that gives its
+# `update` alone; and one that gives none of them but the field of a later feature, such as
+# `drop_in`, which it accepts beside all four.
 GREETED = {"id": "d", "kind": "robot", "model": "m", "software": "0.1.0", "connected": True,
            "create_time": "2026-12-24T00:00:00Z", "update": {"required": False}}
 PLANTED_FIRST_HELLOS: tuple[tuple[dict[str, Any], bool], ...] = tuple(
@@ -289,12 +322,16 @@ PLANTED_FIRST_HELLOS: tuple[tuple[dict[str, Any], bool], ...] = tuple(
         ({field: value for field, value in GREETED.items() if field not in FIRST_HELLO_FIELDS},
          True),
         ({"id": "m", "kind": "account", "display_name": "Linh"}, True),
+        ({**GREETED, **{feature.field: {} for feature in LATER_FEATURES}}, True),
         *(({field: value for field, value in GREETED.items() if field != left}, False)
           for left in FIRST_HELLO_FIELDS),
         ({"devices": [GREETED, {field: value for field, value in GREETED.items()
                                 if field != "update"}], "next_page_token": ""}, False),
         ({field: value for field, value in GREETED.items()
           if field not in FIRST_HELLO_FIELDS[:3]}, False),
+        *(({**{field: value for field, value in GREETED.items()
+                if field not in FIRST_HELLO_FIELDS}, feature.field: {}}, False)
+          for feature in LATER_FEATURES),
     ))
 
 
@@ -639,16 +676,14 @@ def progress_problems(where: str, protocol: str, examples: dict[str, Any]) -> li
     version of another form is the other checks' to refuse."""
     problems: list[str] = []
     if protocol == "app":
-        links = examples.get("cloud_link")
-        links = links if isinstance(links, dict) else {}
-        for record in [record for step in examples.get("messages", [])
-                       for record in device_records(step.get("message"))]:
-            install, device = install_of(record["update"]), record["id"]
-            link, state = version_of(links.get(device)), install.get("state")
+        for _, record in app_devices(examples):
+            install, device = install_of(record.get("update")), record.get("id")
+            spoken = cloud_link_of(examples, record)
+            link, state = version_of(spoken), install.get("state")
             if "progress" in install and link and link >= MEASURED_FROM and (
                     state not in MEASURED_STATES):
                 problems.append(f"{where}: {device} has `progress` with `{state}`, which the "
-                                f"cloud link {links[device]} does not measure")
+                                f"cloud link {spoken} does not measure")
         return problems
     if protocol != "cloud":
         return problems
@@ -688,7 +723,7 @@ def app_reading(links: Any, state: str, **fields: Any) -> dict[str, Any]:
     """A planted app example: the cloud gives the device `d`, whose install is in `state`, with
     `fields`, and `links` as its `cloud_link`."""
     return {"cloud_link": links, "messages": [
-        {"from": "cloud", "message": {"id": "d", **installs(state, **fields)}}]}
+        {"from": "cloud", "message": {"id": "d", "connected": True, **installs(state, **fields)}}]}
 
 
 # Examples whose installs' `progress` the check must accept, and refuse. On the cloud link, it
@@ -754,52 +789,35 @@ def check_progressing() -> list[str]:
     ]
 
 
-# Drop In comes with the cloud link 3.15 (protocols/cloud/README.md, Drop In): a device's
-# `drop_in`, in its `hello` and its `device.changed`, the cloud's `drop_in.configure`, the
-# `drop_in` of its `conversation.start` and of its `hello`'s `choices`; and in the app API, a
-# device's `drop_in`, from a device whose `cloud_link` is 3.15 or later.
-DROP_IN_FROM = (3, 15)
-
-
-def drop_in_of(message: dict[str, Any]) -> str | None:
-    """What of Drop In a message of the cloud link carries, or None."""
+def carried_of(message: dict[str, Any], feature: Feature) -> str | None:
+    """What of `feature` a message of the cloud link carries, or None."""
     choices = message.get("choices")
-    if message.get("type") == "drop_in.configure":
-        return "drop_in.configure"
-    if "drop_in" in message:
-        return "drop_in"
-    return "choices.drop_in" if isinstance(choices, dict) and "drop_in" in choices else None
+    if message.get("type") == feature.request:
+        return feature.request
+    if feature.field in message:
+        return feature.field
+    return (f"choices.{feature.field}"
+            if isinstance(choices, dict) and feature.field in choices else None)
 
 
-def drop_in_records(value: Any) -> Iterator[dict[str, Any]]:
-    """The devices, with their `drop_in`, anywhere in a message of the app API."""
-    if isinstance(value, dict):
-        if "id" in value and "drop_in" in value:
-            yield value
-        value = list(value.values())
-    for item in value if isinstance(value, list) else []:
-        yield from drop_in_records(item)
-
-
-def drop_in_problems(where: str, protocol: str, examples: dict[str, Any]) -> list[str]:
-    """Problems with Drop In in an example's messages. On the cloud link, Drop In in a device's
-    `hello` of a version below DROP_IN_FROM, or after a cloud's `hello` that names one; a
-    version of another form is the other checks' to refuse. In the app API, a device's
-    `drop_in` without a `cloud_link` of DROP_IN_FROM or later for it, in its form."""
+def feature_problems(where: str, protocol: str, examples: dict[str, Any]) -> list[str]:
+    """Problems with the later features in an example's messages (LATER_FEATURES). On the cloud
+    link, a feature in a device's `hello` of a version below the feature's, or after a cloud's
+    `hello` that names one; a version of another form is the other checks' to refuse. In the app
+    API, a device's field of a feature without a `cloud_link` of the feature's version or later
+    for it, in its form."""
     problems: list[str] = []
     if protocol == "app":
-        links = examples.get("cloud_link")
-        links = links if isinstance(links, dict) else {}
-        for record in [record for step in examples.get("messages", [])
-                       for record in drop_in_records(step.get("message"))]:
-            device = record["id"]
-            link = version_of(links.get(device))
-            if link is None:
-                problems.append(f"{where}: {device} has `drop_in`, but `cloud_link` names no "
-                                f"version for it")
-            elif link < DROP_IN_FROM:
-                problems.append(f"{where}: {device} has `drop_in`, which the cloud link "
-                                f"{links[device]} does not carry")
+        for _, device in app_devices(examples):
+            spoken = cloud_link_of(examples, device)
+            link = version_of(spoken)
+            for feature in [feature for feature in LATER_FEATURES if feature.field in device]:
+                if link is None:
+                    problems.append(f"{where}: {device.get('id')} has `{feature.field}`, but "
+                                    f"`cloud_link` names no version for it")
+                elif link < feature.since:
+                    problems.append(f"{where}: {device.get('id')} has `{feature.field}`, which "
+                                    f"the cloud link {spoken} does not carry")
         return problems
     if protocol != "cloud":
         return problems
@@ -809,42 +827,46 @@ def drop_in_problems(where: str, protocol: str, examples: dict[str, Any]) -> lis
     for index, _, message in messages_of(examples):
         if message.get("type") == "hello":
             version = version_of(message.get("protocol"))
-        carried = drop_in_of(message)
-        if carried and version is not None and version < DROP_IN_FROM:
-            problems.append(f"{where}: messages[{index}] has the Drop In's `{carried}`, which "
-                            f"the cloud link {version[0]}.{version[1]} does not carry")
+        for feature in LATER_FEATURES:
+            carried = carried_of(message, feature)
+            if carried and version is not None and version < feature.since:
+                problems.append(f"{where}: messages[{index}] has {feature.owner} `{carried}`, "
+                                f"which the cloud link {version[0]}.{version[1]} does not carry")
     return problems
 
 
-def app_dropping_in(links: Any) -> dict[str, Any]:
-    """A planted app example: the cloud gives the device `d`, with its `drop_in`, and `links` as
-    its `cloud_link`."""
-    return {"cloud_link": links, "messages": [{"from": "cloud", "message": {
-        "devices": [{"id": "d", "drop_in": {"on": False, "allowed": True}}]}}]}
-
-
-# Examples whose Drop In the check must accept, and refuse. On the cloud link, it accepts each
-# of Drop In's messages and fields in a session of 3.15; a device's `hello` of 3.15 with
-# `drop_in` that a cloud of 3.14 answers; and a device's `hello` with `drop_in` of another form.
-# It refuses a device's `hello` of 3.14 with `drop_in`; a cloud's `hello` of 3.14 with it in its
-# `choices`; and in a session of 3.14, or of 3.2, which a comparison of texts puts after 3.15,
-# a `device.changed` with it, a `drop_in.configure` and a `conversation.start` with it. In the
-# app API, it accepts a device's `drop_in` on the cloud link 3.15, and refuses it on 3.14 and
-# 3.2, on one of another form, one that `cloud_link` names for another device only, and one
-# that it names as one version for all; another protocol leaves it nothing to refuse.
+# Examples whose later features the check must accept, and refuse. On the cloud link, it accepts
+# each of Drop In's messages and fields in a session of 3.15, and each of set-up's in one of
+# 3.16; a device's `hello` with a feature, of its version, that a cloud of the version before
+# answers; and a device's `hello` with `drop_in` of another form. It refuses a device's `hello`
+# of the version before with the feature; a cloud's `hello` of 3.14 with `drop_in` in its
+# `choices`; and in a session of the version before, or of 3.2, which a comparison of texts puts
+# after 3.15 and 3.16, a `device.changed` with the feature and the cloud's request, and a
+# `conversation.start` with `drop_in`. In the app API, it accepts a device's field on the
+# feature's version, and refuses it on the version before and on 3.2, on one of another form,
+# one that `cloud_link` names for another device only, and one that it names as one version for
+# all; another protocol leaves it nothing to refuse.
 DROP_IN = {"drop_in": {"on": False}}
 PERSON = {"drop_in": {"identity": "person", "name": "Linh"}}
-PLANTED_DROP_INS: tuple[tuple[str, dict[str, Any], bool], ...] = (
+SETUP = {"setup": {"open": False}}
+PLANTED_FEATURES: tuple[tuple[str, dict[str, Any], bool], ...] = (
     ("cloud", {"messages": [hello("device", "3.15", **DROP_IN),
                             hello("cloud", "3.15", choices={"drop_in": {"on": True}}),
                             said("cloud", "drop_in.configure", seq=1, on=True),
                             said("device", "device.changed", seq=1, **DROP_IN),
                             said("cloud", "conversation.start", seq=2, **PERSON)]}, True),
+    ("cloud", {"messages": [hello("device", "3.16", **SETUP), hello("cloud", "3.16"),
+                            said("cloud", "setup.open", seq=1),
+                            said("device", "device.changed", seq=1, reply_to=1,
+                                 setup={"open": True})]}, True),
     ("cloud", {"messages": [hello("device", "3.15", **DROP_IN), hello("cloud", "3.14")]}, True),
+    ("cloud", {"messages": [hello("device", "3.16", **SETUP), hello("cloud", "3.15")]}, True),
     ("cloud", {"messages": [hello("device", "3.14.0", **DROP_IN)]}, True),
-    ("updates", {"messages": [hello("device", "3.14", **DROP_IN)]}, True),
-    ("app", app_dropping_in({"d": "3.15"}), True),
+    ("updates", {"messages": [hello("device", "3.14", **DROP_IN, **SETUP)]}, True),
+    ("app", app_device({"d": "3.15"}, drop_in={"on": False, "allowed": True}), True),
+    ("app", app_device({"d": "3.16"}, **SETUP), True),
     ("cloud", {"messages": [hello("device", "3.14", **DROP_IN)]}, False),
+    ("cloud", {"messages": [hello("device", "3.15", **SETUP)]}, False),
     ("cloud", {"messages": [hello("device", "3.15"),
                             hello("cloud", "3.14", choices={"drop_in": {"on": True}})]}, False),
     *(("cloud", {"messages": [hello("device", version), hello("cloud", version), message]},
@@ -853,19 +875,28 @@ PLANTED_DROP_INS: tuple[tuple[str, dict[str, Any], bool], ...] = (
       for message in (said("device", "device.changed", seq=1, **DROP_IN),
                       said("cloud", "drop_in.configure", seq=1, on=True),
                       said("cloud", "conversation.start", seq=1, **PERSON))),
-    *(("app", app_dropping_in(links), False)
-      for links in ({"d": "3.14"}, {"d": "3.2"}, {"d": "3.15.0"}, {"e": "3.15"}, "3.15")),
+    *(("cloud", {"messages": [hello("device", version), hello("cloud", version), message]},
+       False)
+      for version in ("3.15", "3.2")
+      for message in (said("device", "device.changed", seq=1, **SETUP),
+                      said("cloud", "setup.open", seq=1))),
+    *(("app", app_device(links, **fields), False)
+      for fields, links in (
+          *((DROP_IN, links) for links in ({"d": "3.14"}, {"d": "3.2"}, {"d": "3.15.0"},
+                                           {"e": "3.15"}, "3.15")),
+          *((SETUP, links) for links in ({"d": "3.15"}, {"d": "3.2"}, {"d": "3.16.0"},
+                                         {"e": "3.16"}, "3.16")))),
 )
 
 
-def check_dropping_in() -> list[str]:
-    """Problems with the check of Drop In's version: it must accept and refuse the planted
-    examples."""
+def check_later_features() -> list[str]:
+    """Problems with the check of the later features' versions: it must accept and refuse the
+    planted examples."""
     return [
         f"tools/check.py: {'refuses' if valid else 'accepts'} the planted {protocol} example "
         f"{example}"
-        for protocol, example, valid in PLANTED_DROP_INS
-        if bool(drop_in_problems("planted", protocol, example)) == valid
+        for protocol, example, valid in PLANTED_FEATURES
+        if bool(feature_problems("planted", protocol, example)) == valid
     ]
 
 
@@ -2707,7 +2738,7 @@ def main(root: Path = ROOT) -> int:
     problems += check_agreeing()
     problems += check_numbering()
     problems += check_progressing()
-    problems += check_dropping_in()
+    problems += check_later_features()
     problems += check_shapes()
     problems += check_holding()
     problems += check_showing()
@@ -2758,7 +2789,7 @@ def main(root: Path = ROOT) -> int:
             problems += [] if shapes else spoken_problems(where, data, major, minor)
             problems += [] if shapes else numbering_problems(where, name, data)
             problems += [] if shapes else progress_problems(where, name, data)
-            problems += [] if shapes else drop_in_problems(where, name, data)
+            problems += [] if shapes else feature_problems(where, name, data)
             problems += link_problems(where, data) if name == "app" and not shapes else []
             problems += first_hello_problems(where, data) if name == "app" and not shapes else []
             problems += session_problems(where, data) if name == "cloud" and not shapes else []

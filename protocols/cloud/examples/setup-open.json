@@ -1,0 +1,27 @@
+{
+  "description": "A request to open set-up, from version 3.16 (the README's Opening set-up, ADR-0029): Linh, the home's owner, asks her robot from the app to open set-up, so that she can give it another network; her app asks again after a lost answer, and the robot, whose set-up is already open, answers the same; nobody runs set-up, and once its window has passed, the robot reports that set-up has closed.",
+  "messages": [
+    {"note": "The robot opens set-up on request, so its hello carries setup: set-up is closed. It reports no updates of its own."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.16",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.10.0"},
+      "time": "2026-12-24T09:00:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "setup": {"open": false}
+    }},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.16", "session": "01a2a747-5716-7b41-9c2e-5d7f1a3b8e60",
+      "resumed": false, "time": "2026-12-24T09:00:00.160Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }},
+    {"note": "Linh asks from the app, by the robot. The cloud relays the request; the robot opens set-up, as when someone asks on it, with a new code on its screen, and answers."},
+    {"from": "cloud", "message": {"type": "setup.open", "seq": 1}},
+    {"from": "device", "message": {"type": "device.changed", "seq": 1, "reply_to": 1, "setup": {"open": true}}},
+    {"note": "The app's answer was lost, and it asks again. Set-up is already open, so the robot keeps its code and its window, and answers with its set-up as it is."},
+    {"from": "cloud", "message": {"type": "setup.open", "seq": 2}},
+    {"from": "device", "message": {"type": "device.changed", "seq": 2, "reply_to": 2, "setup": {"open": true}}},
+    {"note": "Linh is called away, and nobody runs set-up. Once its window has passed (15 minutes on the robot), the robot closes set-up, and reports it: nothing asked for this report, so it has no reply_to."},
+    {"from": "device", "message": {"type": "device.changed", "seq": 3, "setup": {"open": false}}}
+  ]
+}

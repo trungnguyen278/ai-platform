@@ -5,7 +5,8 @@
 - **Amends:** [ADR-0012](0012-registering-devices.md), settling its follow-up on a device's name in a home: the app asks for it at the end of set-up, pre-filled.
 - **Amended by:**
   - [ADR-0021](0021-values-people-write.md), in decision 3: a device's name follows the rules of every name, and the app offers its own name in place of a set-up name that breaks them;
-  - [ADR-0028](0028-a-home-without-admins.md), in decisions 1, 3 and 8: the owner and the members add and rename a home's devices.
+  - [ADR-0028](0028-a-home-without-admins.md), in decisions 1, 3 and 8: the owner and the members add and rename a home's devices;
+  - [ADR-0029](0029-opening-set-up-again.md), in decision 4: a device already bound opens set-up when someone asks on it, and also when a person of its home asks from the app, its owner or one of its members, and by itself while it has lost its network.
 - **Revised:** 2026-11-23, for [the app API 1.7](../../protocols/app/README.md#requests): decision 3's renaming brings the device's `etag` in its body, not in `If-Match`, as every change does.
 
 ## Context

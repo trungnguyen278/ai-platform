@@ -1,0 +1,133 @@
+{
+  "description": "An owner asks her robot to open set-up, so that she gives it another network, and finds it, weeks later, no longer connected, from version 1.19 (the README's Opening set-up, ADR-0029), as the cloud link's setup-open.json has the request. The device's etag does not change.",
+  "cloud_link": {
+    "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5": "3.16"
+  },
+  "messages": [
+    {
+      "note": "Linh owns the home, and has signed in, as in sign-in.json. She moves her robot to a new Wi-Fi network, and stands by it. Her robot speaks the cloud link 3.16 and opens set-up on request, and reports no updates of its own, as in the cloud link's setup-open.json, so the cloud gives its update with only whether it must update, which it need not, and its setup: set-up is closed."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.10.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
+        "setup": {
+          "open": false
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "She asks the robot to open set-up. The cloud relays the request, and the robot opens set-up, with a new code on its screen."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:openSetup"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.10.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
+        "setup": {
+          "open": true
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "The answer was lost, and the app asks again. Set-up is already open, so the robot keeps its code, and the cloud answers the same."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:openSetup"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.10.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
+        "setup": {
+          "open": true
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "She reads the code on the robot's screen, and the app runs set-up over Bluetooth LE as on any device already bound (protocols/setup): it goes on once the session's info gives the robot's id, and gives it the new network. Nothing of it passes through the cloud. The robot finishes set-up, which closes, and reconnects through the new network."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.10.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
+        "setup": {
+          "open": false
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "Weeks later, her router is replaced, and the robot loses its network, while her app still shows it connected. A request cannot reach it. The app says that the robot opens set-up by itself once its network has been lost for a while, for as long as the loss lasts, and that set-up can be opened on the robot too."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:openSetup"
+    },
+    {
+      "from": "cloud",
+      "status": 409,
+      "message": {
+        "type": "/app/v1/problems/device_not_connected",
+        "title": "Device not connected",
+        "status": 409,
+        "detail": "The device is not connected."
+      }
+    }
+  ]
+}
