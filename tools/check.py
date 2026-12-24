@@ -1582,7 +1582,19 @@ def showing_problems(vector: dict[str, Any], characters: NameCharacters | None) 
                 "or none of those that show nothing"]
     shows = shown(vector["text"], characters)
     return [] if shows == vector["shows"] else [
-        f"shows {shows!r} by the app API's $defs/name, not {vector['shows']!r}"]
+        f"{legible(vector['text'], characters)} shows {legible(shows, characters)} by the app "
+        f"API's $defs/name, not {legible(vector['shows'], characters)}"]
+
+
+def legible(value: str | None, characters: NameCharacters) -> str:
+    """`value` as a problem names it: as Python writes a string, which escapes the characters
+    that a name refuses, and with each character that shows nothing escaped too, but the space,
+    so that a blank in the message is a space. Python leaves U+3164 and U+2800 as they are, which
+    look like the two spaces that a carriage return, U+200E and a line feed show as."""
+    return "".join(
+        (f"\\u{ord(character):04x}" if ord(character) <= 0xFFFF else f"\\U{ord(character):08x}")
+        if character != " " and characters.blank.fullmatch(character) else character
+        for character in repr(value))
 
 
 # The patterns of a name's `allOf`, each list with whether the check finds its two classes there.
@@ -1600,8 +1612,9 @@ PLANTED_NAMES: tuple[tuple[list[Any], bool], ...] = (
 
 
 def check_showing() -> list[str]:
-    """Problems with the check of showing.json: it must read the planted names as written, and
-    find a problem in every showing vector when the app API has no such classes."""
+    """Problems with the check of showing.json: it must read the planted names as written, find
+    a problem in every showing vector when the app API has no such classes, and name a value
+    with what shows nothing escaped, the space and the letters as they are."""
     problems = [
         f"tools/check.py: {'misses' if valid else 'finds'} the classes of a name in {patterns!r}"
         for patterns, valid in PLANTED_NAMES
@@ -1610,6 +1623,16 @@ def check_showing() -> list[str]:
     ]
     if not showing_problems({"text": "a", "shows": "a"}, None):
         problems.append("tools/check.py: checks showing.json without the app API's name classes")
+    # U+034F before a hex letter, which a shorter escape would join; a blank in what the vector
+    # says; and a letter that Python's ascii() would escape.
+    filler, selector, joiner, escape = chr(0x3164), chr(0xE0100), chr(0x034F), chr(92)
+    planted = NameCharacters(re.compile("[b]"), re.compile(f"[ {filler}{selector}{joiner}]"))
+    named = f"'Nh\u00e0{escape}u034fa{escape}u3164 {escape}U000e0100"
+    if showing_problems({"text": f"Nh\u00e0{joiner}a{filler} {selector}b",
+                         "shows": f"Nh\u00e0{filler}"}, planted) != [
+            f"{named}b' shows {named}' by the app API's $defs/name, not 'Nh\u00e0{escape}u3164'"]:
+        problems.append("tools/check.py: names a value with a character that shows nothing as it "
+                        "is, or a space or a letter escaped")
     return problems
 
 
