@@ -323,6 +323,23 @@
       "result": "valid"
     },
     {
+      "id": "cloud-device-changed-setup",
+      "comment": "A device's answer to setup.open, which 3.16 adds: set-up is open.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 22, \"reply_to\": 41, \"setup\": {\"open\": true}}",
+      "result": "valid"
+    },
+    {
+      "id": "cloud-device-changed-setup-empty",
+      "comment": "A device's set-up that does not say whether it is open.",
+      "protocol": "cloud",
+      "definition": "from_device",
+      "text": "{\"type\": \"device.changed\", \"seq\": 22, \"reply_to\": 41, \"setup\": {}}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
       "id": "cloud-hello-drop-in-default",
       "comment": "A device's hello whose Drop In setting is its default, off.",
       "protocol": "cloud",
@@ -1123,6 +1140,23 @@
       "protocol": "app",
       "definition": "device",
       "text": "{\"id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"name\": \"Bi\", \"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.7.2\", \"connected\": true, \"create_time\": \"2026-11-05T09:00:03Z\", \"update\": {\"channel\": \"stable\", \"automatic\": true}, \"etag\": \"W/\\\"2\\\"\"}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "app-device-setup",
+      "comment": "A device on which set-up is open, which 1.19 adds.",
+      "protocol": "app",
+      "definition": "device",
+      "text": "{\"id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"name\": \"Bi\", \"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.9.0\", \"connected\": true, \"create_time\": \"2026-11-05T09:00:03Z\", \"etag\": \"W/\\\"4\\\"\", \"setup\": {\"open\": true}}",
+      "result": "valid"
+    },
+    {
+      "id": "app-device-setup-empty",
+      "comment": "A device's set-up that does not say whether it is open.",
+      "protocol": "app",
+      "definition": "device",
+      "text": "{\"id\": \"4a4ce4bd-2853-43d8-98dc-3dc06daec6e5\", \"name\": \"Bi\", \"kind\": \"robot\", \"model\": \"concept-v0\", \"software\": \"0.9.0\", \"connected\": true, \"create_time\": \"2026-11-05T09:00:03Z\", \"etag\": \"W/\\\"4\\\"\", \"setup\": {}}",
       "result": "invalid",
       "keyword": "required"
     },

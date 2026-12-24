@@ -176,7 +176,7 @@ The checklists used are [ETSI EN 303 645](https://www.etsi.org/deliver/etsi_en/3
 | SEC-13 | The robot **SHOULD** keep a log of security events and of capability calls: name, outcome, origin. It keeps neither personal content nor secrets in it. |
 | SEC-14 | Both sides **MUST** validate every message they receive: its schema, its size, its numbers (finite), its strings (length). They refuse what fails, as the screen protocol already does (ETSI 5.13). |
 | SEC-15 | Both sides **MUST** limit message rates and sizes, and the robot **MUST** stay responsive under a flood (OWASP I2). |
-| SEC-16 | The robot **MUST NOT** expose services to the internet. Its local servers (the screen page) stay bound to the robot itself unless the owner opens them, and Bluetooth set-up is open only on request and for a limited time (ETSI 5.6; OWASP I2, I9). |
+| SEC-16 | The robot **MUST NOT** expose services to the internet. Its local servers (the screen page) stay bound to the robot itself unless the owner opens them, and Bluetooth set-up is open only on request (on the robot, or from the app of its home's owner or one of its members, through the cloud) and for a limited time, or while a bound robot has lost its network and can do nothing else, with `attempts` failed attempts in all, across those windows and restarts, until someone asks or a session succeeds; each session still needs the code on the robot's screen (ETSI 5.6; OWASP I2, I9; [ADR-0029](../../docs/decisions/0029-opening-set-up-again.md)). |
 | SEC-17 | The project **SHOULD** publish how to report a vulnerability (a `SECURITY.md`) before the first robot leaves the workshop (ETSI 5.2). |
 
 ### 9.3 Privacy

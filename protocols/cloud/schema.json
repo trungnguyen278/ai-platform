@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Cloud link, version 3.15",
+  "title": "Cloud link, version 3.16",
   "description": "Every message of protocols/cloud/README.md. On the control channel, each is one WebSocket text message: validate a device's against #/$defs/from_device, the cloud's against #/$defs/from_cloud. In a conversation's room, each is one text stream: validate the agent's against #/$defs/from_agent, the device's against #/$defs/from_device_in_room. Unknown message types and fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {"type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
@@ -96,6 +96,7 @@
         "events": {"type": "array", "items": {"$ref": "#/$defs/event_kind"}, "maxItems": 256},
         "update": {"$ref": "#/$defs/update"},
         "drop_in": {"$ref": "#/$defs/drop_in"},
+        "setup": {"$ref": "#/$defs/setup"},
         "resume": {
           "type": "object",
           "required": ["session", "received"],
@@ -151,11 +152,12 @@
         "time_zone": {"$ref": "#/$defs/time_zone"},
         "allowed_classes": {"$ref": "#/$defs/allowed_classes"},
         "update": {"$ref": "#/$defs/update", "description": "Whole, in a session of 3.8 or later"},
-        "drop_in": {"$ref": "#/$defs/drop_in", "description": "In a session of 3.15 or later"}
+        "drop_in": {"$ref": "#/$defs/drop_in", "description": "In a session of 3.15 or later"},
+        "setup": {"$ref": "#/$defs/setup", "description": "In a session of 3.16 or later"}
       },
-      "anyOf": [{"required": ["languages"]}, {"required": ["time_zone"]}, {"required": ["allowed_classes"]}, {"required": ["update"]}, {"required": ["drop_in"]}],
+      "anyOf": [{"required": ["languages"]}, {"required": ["time_zone"]}, {"required": ["allowed_classes"]}, {"required": ["update"]}, {"required": ["drop_in"]}, {"required": ["setup"]}],
       "if": {"required": ["reply_to"]},
-      "then": {"anyOf": [{"required": ["update"]}, {"required": ["drop_in"]}], "description": "An answer to an update request carries the whole update, and one to drop_in.configure carries drop_in (README, Update requests; Drop In). Since 3.9; drop_in since 3.15."}
+      "then": {"anyOf": [{"required": ["update"]}, {"required": ["drop_in"]}, {"required": ["setup"]}], "description": "An answer to an update request carries the whole update, one to drop_in.configure carries drop_in, and one to setup.open carries setup (README, Update requests; Drop In; Opening set-up). Since 3.9; drop_in since 3.15; setup since 3.16."}
     },
     "leave": {"type": "object", "description": "The device leaves its home, before its factory reset: no field but its type and its number. Since 3.2."},
     "update_notice": {
@@ -203,6 +205,15 @@
       "if": {"required": ["default"], "properties": {"default": {"const": true}}},
       "then": {"properties": {"on": {"const": false}}}
     },
+    "setup": {
+      "type": "object",
+      "description": "The device's set-up, from a device that opens set-up on request (README, Opening set-up). Since 3.16.",
+      "required": ["open"],
+      "properties": {
+        "open": {"type": "boolean", "description": "Whether set-up is open on the device, however it opened (set-up's README, When set-up is open)"}
+      }
+    },
+    "setup_open": {"type": "object", "description": "A person of its home asks the device to open set-up, to give it another network: no field but its type and its number (README, Opening set-up). Since 3.16."},
     "drop_in_configure": {
       "type": "object",
       "description": "A person of its home turns the device's Drop In on or off (README, Drop In). Since 3.15.",
@@ -386,6 +397,7 @@
         {"if": {"$ref": "#/$defs/is_update_cancel"}, "then": {"$ref": "#/$defs/update_cancel"}},
         {"if": {"$ref": "#/$defs/is_update_configure"}, "then": {"$ref": "#/$defs/update_configure"}},
         {"if": {"$ref": "#/$defs/is_drop_in_configure"}, "then": {"$ref": "#/$defs/drop_in_configure"}},
+        {"if": {"$ref": "#/$defs/is_setup_open"}, "then": {"$ref": "#/$defs/setup_open"}},
         {"if": {"$ref": "#/$defs/is_conversation_start"}, "then": {"$ref": "#/$defs/conversation_start"}},
         {"if": {"$ref": "#/$defs/is_conversation_end"}, "then": {"$ref": "#/$defs/conversation_end"}},
         {"if": {"$ref": "#/$defs/is_error"}, "then": {"$ref": "#/$defs/error"}}
@@ -422,6 +434,7 @@
     "is_update_cancel": {"type": "object", "required": ["type"], "properties": {"type": {"const": "update.cancel"}}},
     "is_update_configure": {"type": "object", "required": ["type"], "properties": {"type": {"const": "update.configure"}}},
     "is_drop_in_configure": {"type": "object", "required": ["type"], "properties": {"type": {"const": "drop_in.configure"}}},
+    "is_setup_open": {"type": "object", "required": ["type"], "properties": {"type": {"const": "setup.open"}}},
     "is_mcp": {"type": "object", "required": ["type"], "properties": {"type": {"const": "mcp"}}},
     "is_event": {"type": "object", "required": ["type"], "properties": {"type": {"const": "event"}}},
     "is_conversation_request": {"type": "object", "required": ["type"], "properties": {"type": {"const": "conversation.request"}}},

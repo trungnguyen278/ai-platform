@@ -4,22 +4,24 @@ How the owner's app sets up a device: its Wi-Fi network, its first settings, and
 - On the robot (ai-robot's `software/`), it is the `setup` module, with its `setup_link` and `network` ports.
 - In the app, [ai-app](https://github.com/trungnguyen278/ai-app), it is a client of the device's Bluetooth service, and the screens that add a device to a home.
 
-Version **2.2**:
+Version **2.3**:
 - It follows ai-robot's [ADR-0015](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0015-set-up.md), accepted, and registers the key of [ADR-0010](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0010-device-identity.md) into a home ([ADR-0005](../../docs/decisions/0005-homes.md)).
 - The app gets the challenge from the cloud, and relays the registration to it, through [the app API](../app/README.md#devices), from its version 1.4 ([ADR-0012](../../docs/decisions/0012-registering-devices.md)).
 - It meets the [requirements](../cloud/requirements.md) on set-up and ownership (PROV-1 to PROV-4), and SEC-3, SEC-5 and SEC-16.
 - The app runs it in the steps of [ADR-0013](../../docs/decisions/0013-setting-devices-up.md), which also give a device already bound another network, without registering it again ([How the app runs it](#how-the-app-runs-it)).
+- A device already bound opens set-up again by itself once it has lost its network, and when the home's owner or one of its members asks from the app, through the cloud link 3.16 ([ADR-0029](../../docs/decisions/0029-opening-set-up-again.md)).
 - Its messages are JSON that every side can hold ([ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md)).
 - [`schema.json`](schema.json) defines every message, in JSON Schema 2020-12.
 - [`examples/`](examples/) holds a whole session, in the clear, with what an app needs to replay its exchange byte for byte: the code, the salt, both sides' random scalars, the intermediate values and the session keys. It also holds a device already bound being given another network, from the end of its exchange, and the errors that end a session before it starts.
 
 **Version notes:**
+- **2.3** opens set-up again on a device already bound in two more ways ([When set-up is open](#when-set-up-is-open), [ADR-0029](../../docs/decisions/0029-opening-set-up-again.md)): by itself, once it has reached none of its networks for `network_lost`, as ESPHome's Improv starts once Wi-Fi has been lost for a while, and for as long as that lasts, with `attempts` failed attempts in all until someone asks or a session succeeds; and when the home's owner or one of its members asks from the app, as Matter's administrator opens a commissioning window, which the cloud relays on the cloud link 3.16. No message changes: a 2.2 app runs a 2.3 device's session as it is, and a 2.2 device opens set-up again only when someone asks on it.
 - **2.2** says what a device and an app found on Bluetooth and Wi-Fi, which applies to 2.0 and 2.1 sides too: a fragment holds 512 bytes at most, whatever the ATT MTU; a network's name that holds a NUL byte goes as `ssid_hex`; a device leaves out of `networks` each network that hides its name; and a `join` may name a network that `networks` did not list. A 2.1 side reads every 2.2 message.
 - 2.1 holds messages to [ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md), and says plainly what 2.0 left open, which applies to 2.0 sides too: a fragment that carries no bytes, how much a receiver holds, and each fragment that does not fit; `reply_to` on the errors of the exchange; `busy`, which answers a second app's `hello`, and reaches that app only; and an app that connects once set-up has closed. A 2.0 side reads every 2.1 message.
 - 2.0 speaks of devices: `device` in `info`, `device-registration+jwt`, and the labels `ai-platform/setup/2`. The challenge registers the device into a home ([ADR-0005](../../docs/decisions/0005-homes.md)). `configure` gives the device its first languages and time zone ([ADR-0002](../../docs/decisions/0002-languages.md)). Messages are numbered, `seq`, as in the cloud link 3.0 ([ADR-0004](../../docs/decisions/0004-conventions.md)).
 - 1.0 was the robot's, as ai-robot's ADR-0015 decided.
 
-> **Implemented:** version 2.2 by the robot, which moved its pin to it ([ai-robot#47](https://github.com/trungnguyen278/ai-robot/pull/47)) after speaking 2.1 ([ai-robot#44](https://github.com/trungnguyen278/ai-robot/pull/44)) and indicating `busy` to its app only, through `AcquireNotify` ([ai-robot#45](https://github.com/trungnguyen278/ai-robot/pull/45)). By the app too: its client ([ai-app#24](https://github.com/trungnguyen278/ai-app/pull/24)), its screens, which add a device to a home ([ai-app#27](https://github.com/trungnguyen278/ai-app/pull/27)), and the phone's Bluetooth LE ([ai-app#30](https://github.com/trungnguyen278/ai-app/pull/30)), tried on an Android 17 phone against the robot, but not yet on an iPhone, nor on Android 11 or earlier. The cloud's side, the registration, through the app API 1.4 ([ai-cloud#25](https://github.com/trungnguyen278/ai-cloud/pull/25)).
+> **Implemented:** version 2.2 by the robot, which moved its pin to it ([ai-robot#47](https://github.com/trungnguyen278/ai-robot/pull/47)) after speaking 2.1 ([ai-robot#44](https://github.com/trungnguyen278/ai-robot/pull/44)) and indicating `busy` to its app only, through `AcquireNotify` ([ai-robot#45](https://github.com/trungnguyen278/ai-robot/pull/45)). By the app too: its client ([ai-app#24](https://github.com/trungnguyen278/ai-app/pull/24)), its screens, which add a device to a home ([ai-app#27](https://github.com/trungnguyen278/ai-app/pull/27)), and the phone's Bluetooth LE ([ai-app#30](https://github.com/trungnguyen278/ai-app/pull/30)), tried on an Android 17 phone against the robot, but not yet on an iPhone, nor on Android 11 or earlier. The cloud's side, the registration, through the app API 1.4 ([ai-cloud#25](https://github.com/trungnguyen278/ai-cloud/pull/25)). No side opens set-up as 2.3 does yet: the robot opens it again only when someone asks on it.
 
 ## How it goes
 
@@ -47,17 +49,18 @@ token: once one comes, it is bound
 
 ## When set-up is open
 
-The device is open to set-up only on request, and for a limited time (SEC-16).
+The device is open to set-up only on request and for a limited time, or while a device already bound has lost its network and can do nothing else (SEC-16).
 
 | | |
 |---|---|
-| **Opens** | From start, while the device is not bound (PROV-3), and when the owner asks on the device. Each time, the device draws a new discriminator, code and salt. |
-| **Closes** | After `window` (15 minutes on the robot), on `finish`, when the owner cancels on the device, or after `attempts` failed attempts (20). An app that connects once set-up has closed gets no message: the device ends the connection, and the app meets an interruption ([How the app runs it](#how-the-app-runs-it)). |
+| **Opens** | From start, while the device is not bound (PROV-3), and when the owner asks on the device. A device already bound also opens it when the home's owner or one of its members asks from the app, which the cloud relays ([Opening set-up](../cloud/README.md#opening-set-up) on the cloud link), and by itself once it has reached none of its networks for `network_lost` (90 s on the robot), counted from when it started or lost them, while it keeps trying them. Each time, the device draws a new discriminator, code and salt. The app's request and a lost network since 2.3. |
+| **Closes** | After `window` (15 minutes on the robot), on `finish`, when the owner cancels on the device, or after `attempts` failed attempts (20). While a device already bound has lost its networks, `window` does not close set-up, however it opened: set-up stays open for as long as the loss lasts, and closes once the device is on one of its networks again, unless a request's `window` still runs. A session that runs then goes on, and set-up closes once it ends, since its person may be giving the device another network. An app that connects once set-up has closed gets no message: the device ends the connection, and the app meets an interruption ([How the app runs it](#how-the-app-runs-it)). |
+| **Opening again by itself** | After `attempts` failed attempts in the windows that a device opened by itself, counted across all of them and kept across restarts, it does not open set-up by itself again until someone asks, on the device or from the app, or a session ends in `finish`, which set the count back to zero, as Matter opens no new window after its limit until one is opened on purpose ([ADR-0029](../../docs/decisions/0029-opening-set-up-again.md)). After a cancel on the device, a device that has lost its networks does not open set-up by itself again until it has been on one of them and lost them again. After `finish`, it counts `network_lost` again from then. Since 2.3. |
 | **Advertising** | Only while set-up is open and no session runs. One session at a time: a second app gets the error `busy` ([Errors](#errors)). |
 | **A failed attempt** | A session that sent a `share` but did not confirm. The device then shows a new code, with a new salt. |
 | **An idle session** | The device ends a session that has sent no whole message for `idle` seconds (120): fragments alone do not keep it open. |
 
-These durations and counts are the device's settings; the values above are the robot's, in `[modules.setup]` of ai-robot's `software/config/base.toml`.
+These durations and counts are the device's settings; the values above are the robot's, in `[modules.setup]` of ai-robot's `software/config/base.toml`, but for `network_lost`, which is ESPHome's `wifi_timeout`, 90 s, as ai-robot's [ADR-0033](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0033-set-up-from-the-power-button.md) chose it (decision 1).
 
 ## Finding the device
 
@@ -71,7 +74,7 @@ These durations and counts are the device's settings; the values above are the r
 - **The QR code** holds the set-up string: `setup:2:<discriminator>:<code>`, for example `setup:2:3F7A:12345678`.
   - The `2` is this protocol's major version.
   - The device's setting `link` can wrap it in an address, so that a phone's camera opens the app. `{setup}` in `link` stands for the string, and `"{setup}"`, the robot's, is the string alone.
-- The code is a secret for the few minutes it lives. The device shows it only on its screen, never in its logs (SEC-5).
+- The code is a secret for as long as it lives: a window's few minutes, or as long as a loss of the network lasts. The device shows it only on its screen, never in its logs (SEC-5).
 
 ## The Bluetooth service
 
@@ -218,8 +221,9 @@ The steps that a person lives are [ADR-0013's](../../docs/decisions/0013-setting
 - **The requests, in order:** `info`; `networks` and `join`, unless the device is on a network already; `configure`, with the home's languages and time zone; `register`, with the cloud's challenge; and `finish`, once the cloud has answered the registration.
 - **The network is skipped** when `info` shows the device `connected` to a network that reaches the Internet, with `internet` `true`. While `internet` is `null`, the app asks for `info` again. Otherwise it offers the networks.
 - **The name** in `info` is the one that the device gives itself. The app sends it with the registration, and shows it, pre-filled, while the device connects ([the app API](../app/README.md#naming-a-device)).
-- **A device already bound,** `bound` in `info`, has opened set-up because someone asked on it, to give it another network. The app asks the cloud for no challenge, and sends neither `configure` nor `register`: it offers the networks, then sends `finish`. The device refuses `register` with `bound`, and serves the rest.
+- **A device already bound,** `bound` in `info`, has opened set-up to be given another network: because someone asked on it or from the app, or by itself, once it lost its network ([When set-up is open](#when-set-up-is-open)). The app asks the cloud for no challenge, and sends neither `configure` nor `register`: it offers the networks, then sends `finish`. The device refuses `register` with `bound`, and serves the rest.
   - **Who is at the other end:** anyone who reads the code on the device's screen. The session lets them do only what standing at the device lets them do: change its network and its settings, as its screen does. Nothing in it changes the device's home, its key or its server, and the device reaches its server over TLS, so that a network that someone else chose cannot pass for it (SEC-1).
+  - **From the app** (since 2.3): the owner or a member asks the device to open set-up from its page ([the app API](../app/README.md#opening-set-up)), and then reads the code on its screen. The app goes on only with a session whose `info` gives that device's `id`, so that the network goes to the device that the person chose.
   - **A new network does not register the device again:** its registration does not depend on its network. Once the device reaches its server over the new one, the app sees it `connected` in its home ([`wifi-change.json`](examples/wifi-change.json)).
   - **A device bound to another home** shows `bound` too. The app tells it apart by `info`'s `id`, which none of the person's homes holds: that home removes the device, or it is reset (PROV-4).
 - **What the person meets,** each told apart:
@@ -232,7 +236,7 @@ The steps that a person lives are [ADR-0013's](../../docs/decisions/0013-setting
   | A busy device | `busy` |
   | An interruption | The session ends, before `finished` |
 
-- **After an interruption,** the app first looks for the device in the home, by the `id` that `info` gave, if it kept it. Otherwise the person opens set-up on the device again, if it has closed, and the app starts a new session with the code shown then. `info` and the home's devices say where things stood:
+- **After an interruption,** the app first looks for the device in the home, by the `id` that `info` gave, if it kept it. Otherwise the person opens set-up again, on the device or, for a device already bound, from the app, if it has closed, and the app starts a new session with the code shown then. `info` and the home's devices say where things stood:
   - **joined, not registered:** the device is on its network, so the network is skipped, and its registration is a new one;
   - **registered, without `finish`:** the device may have reached its server since. It is then bound and in the home, and the app goes on to its name. Otherwise it is not bound yet, and its registration again gets `200`, with the device that the cloud holds. A `bound` error to `register` means that it was bound meanwhile;
   - **registered, its name not confirmed:** the device has, in the home, the name that its registration brought, which its page lets the people of the home change.

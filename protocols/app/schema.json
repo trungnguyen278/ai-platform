@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "The app API, ai-app and ai-cloud, version 1.18",
+  "title": "The app API, ai-app and ai-cloud, version 1.19",
   "description": "Every request and response body of protocols/app/README.md. Validate the app's against #/$defs/from_app, the cloud's against #/$defs/from_cloud. The OAuth endpoints' form fields are written as a JSON object. Unknown fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {
@@ -1008,7 +1008,7 @@
       }
     },
     "device": {
-      "description": "A device in a home (README, Devices). kind, model, software and update come with its first hello on the cloud link, update from 1.10. name and etag come from 1.5: name is absent only for a device that an app of 1.4 registered, until someone names it. drop_in comes from 1.17, from a device that takes Drop Ins, while the service allows them.",
+      "description": "A device in a home (README, Devices). kind, model, software and update come with its first hello on the cloud link, update from 1.10. name and etag come from 1.5: name is absent only for a device that an app of 1.4 registered, until someone names it. drop_in comes from 1.17, from a device that takes Drop Ins, while the service allows them, and setup from 1.19, from a device that opens set-up on request.",
       "type": "object",
       "required": [
         "id",
@@ -1036,6 +1036,9 @@
         },
         "drop_in": {
           "$ref": "#/$defs/device_drop_in"
+        },
+        "setup": {
+          "$ref": "#/$defs/device_setup"
         },
         "connected": {
           "type": "boolean",
@@ -1126,6 +1129,19 @@
         "allowed": {
           "type": "boolean",
           "description": "Whether the device's owner allows its privacy class, as it last reported it"
+        }
+      }
+    },
+    "device_setup": {
+      "description": "A device's set-up, from a device whose latest hello is of the cloud link 3.16 or later and carries setup (README, Opening set-up). POST /app/v1/homes/{home_id}/devices/{device_id}:openSetup, for the owner and the members, has no body, and answers with the device. Since 1.19.",
+      "type": "object",
+      "required": [
+        "open"
+      ],
+      "properties": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether set-up is open on the device, as it last reported it"
         }
       }
     },

@@ -187,6 +187,14 @@ FAULTS: dict[str, tuple[dict[str, tuple[str, str] | None], str]] = {
         {f"{APP}/examples/device.json": ('"message": {"id": "d"',
                                          '"message": {"id": "d", "drop_in": {"on": false}')},
         "app/examples/device.json: d has `drop_in`, which the cloud link 3.9"),
+    "a set-up that the cloud link does not carry, in a device's hello": (
+        {f"{CLOUD}/examples/hello.json": ('"protocol": "3.9"',
+                                          '"protocol": "3.9", "setup": {"open": false}')},
+        "cloud/examples/hello.json: messages[1] has set-up's `setup`, which the cloud link 3.9"),
+    "a set-up that the cloud link does not carry, in the app API": (
+        {f"{APP}/examples/device.json": ('"message": {"id": "d"',
+                                         '"message": {"id": "d", "setup": {"open": false}')},
+        "app/examples/device.json: d has `setup`, which the cloud link 3.9"),
     "a person's name unlike the app's": (
         {f"{CLOUD}/schema.json": ('"person_name": {"type": "string"',
                                   '"person_name": {"type": "string", "maxLength": 1')},
