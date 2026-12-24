@@ -4,7 +4,7 @@ How the owner's app sets up a device: its Wi-Fi network, its first settings, and
 - On the robot (ai-robot's `software/`), it is the `setup` module, with its `setup_link` and `network` ports.
 - In the app, [ai-app](https://github.com/trungnguyen278/ai-app), it is a client of the device's Bluetooth service, and the screens that add a device to a home.
 
-Version **2.3**:
+Version **2.4**:
 - It follows ai-robot's [ADR-0015](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0015-set-up.md), accepted, and registers the key of [ADR-0010](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0010-device-identity.md) into a home ([ADR-0005](../../docs/decisions/0005-homes.md)).
 - The app gets the challenge from the cloud, and relays the registration to it, through [the app API](../app/README.md#devices), from its version 1.4 ([ADR-0012](../../docs/decisions/0012-registering-devices.md)).
 - It meets the [requirements](../cloud/requirements.md) on set-up and ownership (PROV-1 to PROV-4), and SEC-3, SEC-5 and SEC-16.
@@ -15,13 +15,14 @@ Version **2.3**:
 - [`examples/`](examples/) holds a whole session, in the clear, with what an app needs to replay its exchange byte for byte: the code, the salt, both sides' random scalars, the intermediate values and the session keys. It also holds a device already bound being given another network, from the end of its exchange, and the errors that end a session before it starts.
 
 **Version notes:**
+- **2.4** makes `join_timeout`, which the `network` error named and nothing defined, a limit of the protocol, 60 s at most, from the device's reading `join` to its answer, and holds every other answer within it, so that the app knows how long to wait for each answer before it ends the session ([Limits](#limits)). Nothing on the wire changes: the robot gives up a join after 60 s, and the app waits 90 s for each answer.
 - **2.3** opens set-up again on a device already bound in two more ways ([When set-up is open](#when-set-up-is-open), [ADR-0029](../../docs/decisions/0029-opening-set-up-again.md)): by itself, once it has reached none of its networks for `network_lost`, as ESPHome's Improv starts once Wi-Fi has been lost for a while, and for as long as that lasts, with `attempts` failed attempts in all until someone asks or a session succeeds; and when the home's owner or one of its members asks from the app, as Matter's administrator opens a commissioning window, which the cloud relays on the cloud link 3.16. No message changes: a 2.2 app runs a 2.3 device's session as it is, and a 2.2 device opens set-up again only when someone asks on it.
 - **2.2** says what a device and an app found on Bluetooth and Wi-Fi, which applies to 2.0 and 2.1 sides too: a fragment holds 512 bytes at most, whatever the ATT MTU; a network's name that holds a NUL byte goes as `ssid_hex`; a device leaves out of `networks` each network that hides its name; and a `join` may name a network that `networks` did not list. A 2.1 side reads every 2.2 message.
 - 2.1 holds messages to [ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md), and says plainly what 2.0 left open, which applies to 2.0 sides too: a fragment that carries no bytes, how much a receiver holds, and each fragment that does not fit; `reply_to` on the errors of the exchange; `busy`, which answers a second app's `hello`, and reaches that app only; and an app that connects once set-up has closed. A 2.0 side reads every 2.1 message.
 - 2.0 speaks of devices: `device` in `info`, `device-registration+jwt`, and the labels `ai-platform/setup/2`. The challenge registers the device into a home ([ADR-0005](../../docs/decisions/0005-homes.md)). `configure` gives the device its first languages and time zone ([ADR-0002](../../docs/decisions/0002-languages.md)). Messages are numbered, `seq`, as in the cloud link 3.0 ([ADR-0004](../../docs/decisions/0004-conventions.md)).
 - 1.0 was the robot's, as ai-robot's ADR-0015 decided.
 
-> **Implemented:** version 2.2 by the robot, which moved its pin to it ([ai-robot#47](https://github.com/trungnguyen278/ai-robot/pull/47)) after speaking 2.1 ([ai-robot#44](https://github.com/trungnguyen278/ai-robot/pull/44)) and indicating `busy` to its app only, through `AcquireNotify` ([ai-robot#45](https://github.com/trungnguyen278/ai-robot/pull/45)). By the app too: its client ([ai-app#24](https://github.com/trungnguyen278/ai-app/pull/24)), its screens, which add a device to a home ([ai-app#27](https://github.com/trungnguyen278/ai-app/pull/27)), and the phone's Bluetooth LE ([ai-app#30](https://github.com/trungnguyen278/ai-app/pull/30)), tried on an Android 17 phone against the robot, but not yet on an iPhone, nor on Android 11 or earlier. The cloud's side, the registration, through the app API 1.4 ([ai-cloud#25](https://github.com/trungnguyen278/ai-cloud/pull/25)). No side opens set-up as 2.3 does yet: the robot opens it again only when someone asks on it.
+> **Implemented:** version 2.2 by the robot, which moved its pin to it ([ai-robot#47](https://github.com/trungnguyen278/ai-robot/pull/47)) after speaking 2.1 ([ai-robot#44](https://github.com/trungnguyen278/ai-robot/pull/44)) and indicating `busy` to its app only, through `AcquireNotify` ([ai-robot#45](https://github.com/trungnguyen278/ai-robot/pull/45)). By the app too: its client ([ai-app#24](https://github.com/trungnguyen278/ai-app/pull/24)), its screens, which add a device to a home ([ai-app#27](https://github.com/trungnguyen278/ai-app/pull/27)), and the phone's Bluetooth LE ([ai-app#30](https://github.com/trungnguyen278/ai-app/pull/30)), tried on an Android 17 phone against the robot, but not yet on an iPhone, nor on Android 11 or earlier. The cloud's side, the registration, through the app API 1.4 ([ai-cloud#25](https://github.com/trungnguyen278/ai-cloud/pull/25)). Version 2.3 by the robot ([ai-robot#93](https://github.com/trungnguyen278/ai-robot/pull/93)), which opens set-up again by itself once it has lost its network, and when the cloud asks; neither the cloud nor the app opens it from the app yet. Version 2.4 by no side yet: the robot gives up a join after 60 s, but times NetworkManager's activation only, and the app waits 90 s for each answer, but names the robot's setting rather than the limit.
 
 ## How it goes
 
@@ -180,6 +181,7 @@ The app sends one request at a time, and waits for its answer, which follows it 
   - `state`: `connected`, `connecting` or `disconnected`;
   - when connected, also `ssid` or `ssid_hex`, `address` (its IP address), and `internet` (whether it reaches the Internet, or `null` if not known yet).
 - **Joining** adds the network to those the device knows and keeps the others, so that a wrong password does not lose a network that worked. A saved network needs no `password`.
+  - **How long** (since 2.4): the device answers `join` within `join_timeout` of reading it, 60 s at most ([Limits](#limits)). A join that has not succeeded by then stops, and the device answers `network`; a device that must undo the attempt first, such as forget a network just added, does so within that time too.
 - **A network that `networks` did not list** may be joined too: the list is what the device saw at its scan.
   - Without `hidden`, the device joins the network of that name in reach, which tells it its security, or answers `not_found`.
   - With `hidden` true, it probes for the network by its name, and keeps it as hidden, to find it again: NetworkManager's `802-11-wireless.hidden` and wpa_supplicant's `scan_ssid` 1 do so. `security` then says what no beacon does. `not_found` means that no network answered.
@@ -208,7 +210,7 @@ An error is a message of type `error`, with a `code`, and a `message` for people
 | `wrong_password` | The network refused the password |
 | `not_found` | The network is out of reach |
 | `no_address` | Joined, but no IP address came |
-| `network` | Joining failed otherwise, or took more than `join_timeout` |
+| `network` | Joining failed otherwise, or took more than `join_timeout` ([Limits](#limits)) |
 | `time_zone` | `configure` named a time zone the device does not know |
 | `bound` | `register` on a device already bound |
 | `server` | `server` is not an address the device accepts |
@@ -219,6 +221,7 @@ An error is a message of type `error`, with a `code`, and a `message` for people
 The steps that a person lives are [ADR-0013's](../../docs/decisions/0013-setting-devices-up.md): "Add device" in a home, the code, a network, the home's settings, the device's name, and "Ready" once the device has connected to the cloud.
 
 - **The requests, in order:** `info`; `networks` and `join`, unless the device is on a network already; `configure`, with the home's languages and time zone; `register`, with the cloud's challenge; and `finish`, once the cloud has answered the registration.
+- **How long the app waits** for each answer (since 2.4): longer than `join_timeout`'s limit, within which every answer comes ([Limits](#limits)), so that an answer that comes in time reaches it; past that, it ends the session, an interruption to the person. Matter's commissioner waits alike, for the time that the device says that a join takes, plus the round trip (connectedhomeip's `AutoCommissioner::GetCommandTimeout`).
 - **The network is skipped** when `info` shows the device `connected` to a network that reaches the Internet, with `internet` `true`. While `internet` is `null`, the app asks for `info` again. Otherwise it offers the networks.
 - **The name** in `info` is the one that the device gives itself. The app sends it with the registration, and shows it, pre-filled, while the device connects ([the app API](../app/README.md#naming-a-device)).
 - **A device already bound,** `bound` in `info`, has opened set-up to be given another network: because someone asked on it or from the app, or by itself, once it lost its network ([When set-up is open](#when-set-up-is-open)). The app asks the cloud for no challenge, and sends neither `configure` nor `register`: it offers the networks, then sends `finish`. The device refuses `register` with `bound`, and serves the rest.
@@ -266,6 +269,8 @@ A JWT ([RFC 7519](https://www.rfc-editor.org/rfc/rfc7519)), signed with ES256 by
 
 ## Limits
 
+The values below are part of the protocol, unlike the device's settings ([When set-up is open](#when-set-up-is-open)): the code of each side that depends on one names it and points to this section.
+
 | What | Limit |
 |---|---|
 | A message | 8192 bytes |
@@ -278,3 +283,4 @@ A JWT ([RFC 7519](https://www.rfc-editor.org/rfc/rfc7519)), signed with ES256 by
 | `server` | Up to 2048 characters: `https://`, or `http://` to the device itself only, for development, as in the cloud link |
 | `seq`, `reply_to` | 1 to 2<sup>53</sup> − 1 |
 | An error's `message` | Up to 256 characters |
+| `join_timeout` | 60 s at most: how long the device takes to answer `join`, from reading it, before it answers `network` ([Joining](#requests-and-answers)); it may take less, and it answers every other message of the app within this time too. The app waits longer than this for each answer ([How the app runs it](#how-the-app-runs-it)). Since 2.4; 2.0 to 2.3 named it without bounding it, and the robot's is 60 s, in `[modules.setup]` of ai-robot's `software/config/base.toml`. |
