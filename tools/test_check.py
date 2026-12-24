@@ -265,6 +265,12 @@ FAULTS: dict[str, tuple[dict[str, tuple[str, str] | None], str]] = {
     "a translation without a message": (
         {"catalogs/examples/vi.json": ('"devices.empty"', '"devices.none"')},
         "catalogs/example"),
+    "a date shown with no function": (
+        {"catalogs/example-tests.json": (
+            '"locale": "en", "src": "{$name}\'s home"',
+            '"locale": "en", "params": [{"name": "name", "type": "datetime", '
+            '"value": "2026-12-18T09:35:00Z"}], "src": "{$name}\'s home"')},
+        "catalogs/examples/"),
     "a suite that is no JSON": (
         {"catalogs/mf2-tests/tests/syntax.json": ("}", "")},
         "catalogs/mf2-tests/tests/syntax.json: "),

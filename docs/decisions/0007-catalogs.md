@@ -2,7 +2,9 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-30
-- **Amended by:** [ADR-0020](0020-python-messageformat.md), in decisions 3 and 4 and the trade-off on Python's library: Python reads MF2 with `messageformat2` as published, which passes the working group's suite, and a gap a side needs is ours to fix first; each side sets bidi isolation by its output, and CI compares the sides' bytes.
+- **Amended by:**
+  - [ADR-0020](0020-python-messageformat.md), in decisions 3 and 4 and the trade-off on Python's library: Python reads MF2 with `messageformat2` as published, which passes the working group's suite, and a gap a side needs is ours to fix first; each side sets bidi isolation by its output, and CI compares the sides' bytes.
+  - [ADR-0031](0031-a-date-with-a-time.md), in decisions 1 and 4: a message gives a date with a time as two placeholders, `:date` and `:time`, which its own words join, in the order that its language needs, and never as one `:datetime`, which every side's CI refuses, nor as a date with no function, which `messageformat2` formats as `:datetime`.
 
 ## Context
 
