@@ -2,11 +2,11 @@
 
 How the owner's app talks to `ai-cloud`: signing in, the account and its sessions, homes and the people in them, and a home's devices, which set-up registers.
 
-Version **1.17**:
+Version **1.18**:
 - It builds on:
   - [ADR-0008](../../docs/decisions/0008-sign-in.md): the cloud's own accounts, reached with Google or Apple, and sessions of its own tokens, which [ADR-0011](../../docs/decisions/0011-refreshing-again.md) lets an app refresh again after a lost answer;
   - [ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md): a fresh sign-in and the phone's own lock to link or remove an identity, and every other session ended in one call, at once, and [ADR-0025](../../docs/decisions/0025-phone-lock-before-deleting-or-handing-over.md): the phone's own lock to delete the account or a home, or to hand a home over, too;
-  - [ADR-0005](../../docs/decisions/0005-homes.md) and [ADR-0009](../../docs/decisions/0009-people-in-a-home.md): homes, the people who are their members, what each may do, and how they join;
+  - [ADR-0005](../../docs/decisions/0005-homes.md) and [ADR-0009](../../docs/decisions/0009-people-in-a-home.md): homes, the people who are their members, what each may do, and how they join, and [ADR-0028](../../docs/decisions/0028-a-home-without-admins.md): one owner, and members who manage the devices, without admins;
   - [ADR-0022](../../docs/decisions/0022-hostnames.md): the link to join a home, which the cloud gives at its public pages' address, and the app's scheme;
   - [ADR-0012](../../docs/decisions/0012-registering-devices.md): a device registered into a home at set-up, with the cloud's challenge, which the device signs and the app relays;
   - [ADR-0013](../../docs/decisions/0013-setting-devices-up.md): the steps that set a device up, which name it in its home;
@@ -21,6 +21,8 @@ Version **1.17**:
 - [`schema.json`](schema.json) defines every request and response body, in JSON Schema 2020-12, and [`examples/`](examples/) holds whole exchanges. An exchange whose devices report their updates names in `cloud_link`, for each of them by its `id`, the version of the cloud link that it speaks, which says what the cloud's answers carry ([Reading a home's devices](#reading-a-homes-devices)), and the check holds it to that. It holds each device to its first `hello` too: from that `hello` on, a device gives `kind`, `model`, `software` and `update`, and before it none of them, which the schema leaves to the check, since it takes a device both before and after.
 
 **Version notes:**
+- **1.18** gives a home one owner and members, without admins, by the owner's decision, and the members manage its devices, as on SmartThings and Alexa ([What each role may do](#what-each-role-may-do), [ADR-0028](../../docs/decisions/0028-a-home-without-admins.md)). The owner and the members add, rename and remove devices, ask them for their updates and change their update choices, and turn their Drop In on and off. The owner alone changes the home, invites people, adds profiles, renames or removes the others, reads and ends anyone's Drop Ins, and deletes their records. `role` is `owner` or `member`, and a person's change takes no `role`: only handing the home over changes a role, and it makes the old owner a member, and revokes the home's open invitations, which only the old owner made ([Handing a home over](#handing-a-home-over)). The cloud makes each admin a member, and revokes the invitations they made, as demoting an admin did. An app of 1.18 that meets `admin`, from a cloud of 1.17, reads it as `member`, as any role that it does not know; on such a cloud, it offers a member the devices' requests, which get `403` `role_required`.
+  - **1.18 breaks an app of 1.17,** and stays a minor version only because no app of 1.17 has been released. Such an app would offer to make a person an admin, which a cloud of 1.18 ignores, as a field that it does not know, and answers with the person as they were; it would offer an admin the owner's requests on the home and its people, which then get `403` `role_required`; and it would offer a member none of the devices' requests, which a cloud of 1.18 allows. Once an app is released, removing a role is a major version ([ADR-0003](../../docs/decisions/0003-compatibility.md), decision 5).
 - **1.17** lets a person of the home drop in on a device, as on Alexa, while the service allows it ([Dropping in](#dropping-in), [ADR-0027](../../docs/decisions/0027-drop-in.md)). A device gains `drop_in`, its setting and whether its owner allows its `privacy` class; the owner turns the setting on, behind the phone's own lock, and the owner or an admin turns it off, as the device's own settings do, with `:configureDropIn`, which the cloud relays on the cloud link 3.15; `POST …/drop-ins` starts one, and answers with the person's own token for the room once the device has joined it; `:end` ends it; and the home's records of who dropped in, and when, are read and deleted, with nothing heard or said. New problems: `drop_in_unavailable`, `drop_in_not_allowed` and `device_busy`. An app of 1.16 ignores `drop_in` and sends none of these requests, so nothing breaks.
 - **1.16** gives, with each invitation that the cloud makes, the link that the app shares, `join_url`, at the cloud's public pages' address, whose page opens the app with the app's identifier as its scheme ([Invitations](#invitations), [ADR-0022](../../docs/decisions/0022-hostnames.md), decisions 3 and 4). It asks a fresh sign-in to link an identity, with one that is already the account's, `account_id_token`, and to remove one, with one that stays, which `POST /app/v1/account/identities/{identity_id}:delete` carries, since a `DELETE` carries no body ([Identities](#identities)). The app asks the phone's own lock right before either, and right before it deletes the account or a home, or hands a home over ([ADR-0025](../../docs/decisions/0025-phone-lock-before-deleting-or-handing-over.md)), which nothing on the wire carries. And `POST /app/v1/account/sessions:deleteOthers` ends every session but the one that asks, which the app offers after an identity changes, with no fresh sign-in, as ending one needs none; an ended session's access tokens stop working at once, where 1.15 let them work until they expired ([Sessions](#sessions), [ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md)).
   - **1.16 breaks an app of 1.15,** and stays a minor version only because no app of 1.15 has been released. Such an app would share links at the address that it calls, where the cloud no longer serves `/join`; link an identity without `account_id_token`, which gets `400`; and remove one with `DELETE`, which the cloud no longer serves. Once an app is released, such a change is a major version ([ADR-0003](../../docs/decisions/0003-compatibility.md), decision 5).
@@ -302,23 +304,22 @@ A home owns devices, and people are its members ([ADR-0005](../../docs/decisions
 
 ### What each role may do
 
-| | Owner | Admin | Member |
-|---|---|---|---|
-| See the home, who is in it, and its devices | ✓ | ✓ | ✓ |
-| Change the home's name, time zone and languages | ✓ | ✓ | |
-| Add, rename and remove devices | ✓ | ✓ | |
-| Ask a device to install an update, and change its automatic updates and its channel | ✓ | ✓ | |
-| Drop in on a device whose Drop In is on, and read and end their own Drop Ins | ✓ | ✓ | ✓ |
-| Turn a device's Drop In on | ✓ | | |
-| Turn a device's Drop In off, and read and end anyone's Drop Ins | ✓ | ✓ | |
-| Delete the records of Drop Ins | ✓ | | |
-| Invite people, and add profiles | ✓ | ✓ | |
-| Rename or remove members and profiles | ✓ | ✓ | |
-| Rename or remove an admin, and change a person's role | ✓ | | |
-| Hand the home over, and delete it | ✓ | | |
-| Rename themself | ✓ | ✓ | ✓ |
-| Leave the home | | ✓ | ✓ |
+| | Owner | Member |
+|---|---|---|
+| See the home, who is in it, and its devices | ✓ | ✓ |
+| Change the home's name, time zone and languages | ✓ | |
+| Add, rename and remove devices | ✓ | ✓ |
+| Ask a device to install an update, and change its automatic updates and its channel | ✓ | ✓ |
+| Turn a device's Drop In on and off | ✓ | ✓ |
+| Drop in on a device whose Drop In is on, and read and end their own Drop Ins | ✓ | ✓ |
+| Read and end anyone's Drop Ins, and delete their records | ✓ | |
+| Invite people, and add profiles | ✓ | |
+| Rename or remove the other people, and profiles | ✓ | |
+| Hand the home over, and delete it | ✓ | |
+| Rename themself | ✓ | ✓ |
+| Leave the home | | ✓ |
 
+- **A home has one owner, and its other people with an account are members,** since 1.18: the members manage the home's devices, and the owner alone its people, the home itself, and other people's Drop Ins, as on SmartThings. 1.17 also had admins, whom the cloud has made members ([ADR-0028](../../docs/decisions/0028-a-home-without-admins.md)).
 - **A home the account is not in** answers `404`, as if it did not exist, and so does anything in it (SEC-6). So does an identifier that the home does not hold.
 - **A role that does not allow a request** gets `403` `role_required`.
 - **A role the app does not know,** from a later version, counts as `member`, and **a kind it does not know** as `profile`. The app offers nothing more for them.
@@ -350,7 +351,7 @@ The cloud answers `201`, with the home. The person who asks is its owner.
 
 - **Listing:** `GET /app/v1/homes` lists the homes the account is in, in pages, as sessions are: `{"homes": […], "next_page_token": ""}`.
 - **Reading one:** `GET /app/v1/homes/{home_id}`.
-- **Changing it:** `PATCH /app/v1/homes/{home_id}`, for the owner and admins, with the fields to change: `name`, `time_zone`, `languages`. The cloud answers with the home. Its `etag` works as the account's.
+- **Changing it:** `PATCH /app/v1/homes/{home_id}`, for the owner, with the fields to change: `name`, `time_zone`, `languages`. The cloud answers with the home. Its `etag` works as the account's.
 
 ### The people in a home
 
@@ -366,28 +367,27 @@ The cloud answers `201`, with the home. The person who asks is its owner.
 
 - **`id`** names this person in this home. What the cloud keeps of a person refers to it.
 - **`kind`** is `account`, for a person who signs in, or `profile`, for one who never does.
-- **`role`** is `owner`, `admin` or `member`. A profile has none.
+- **`role`** is `owner` or `member`; 1.17 also had `admin`. A profile has none.
 - **`display_name`** is this home's name for the person. It starts as their account's name, and does not follow it afterwards.
 - **`current`** marks the person who asks.
 - **Nothing else about a person is shown:** no email, and nothing that ties them to their other homes.
 
-**Adding a profile:** `POST /app/v1/homes/{home_id}/members`, for the owner and admins, with an `Idempotency-Key` and `{"display_name": "Bà"}`, answers `201` with the member. People with accounts come by invitation. A home with `members_per_home` people gets `409` `member_limit_reached`.
+**Adding a profile:** `POST /app/v1/homes/{home_id}/members`, for the owner, with an `Idempotency-Key` and `{"display_name": "Bà"}`, answers `201` with the member. People with accounts come by invitation. A home with `members_per_home` people gets `409` `member_limit_reached`.
 
 **Changing a person:** `PATCH /app/v1/homes/{home_id}/members/{member_id}`, with the person's `etag` as for the account, answers with the member.
-- **`display_name`,** 1 to 100 characters following the rules of a [name](#names), is for the owner to change on anyone, for an admin on members and profiles, and for anyone on themself.
-- **`role`,** `admin` or `member`, is for the owner to change, on another person with an account. Only handing the home over makes an owner. A role on a profile, or on the owner, gets `409`. Demoting an admin revokes the invitations they made.
+- **`display_name`,** 1 to 100 characters following the rules of a [name](#names), is for the owner to change on anyone, and for anyone on themself.
+- **No role changes here:** only handing the home over changes one ([Handing a home over](#handing-a-home-over)). 1.17 took `role`, `admin` or `member`, which the cloud now ignores, as a field that it does not know.
 
 **Removing a person:** `DELETE /app/v1/homes/{home_id}/members/{member_id}`, which answers `204`.
-- **The owner** removes anyone else, and **an admin** removes members and profiles.
+- **The owner** removes anyone else.
 - **Anyone may remove themself:** that is leaving. The owner cannot, and gets `409` `owner_cannot_leave`: they hand the home over or delete it.
 - **It deletes what belongs to that person in that home** ([ADR-0005](../../docs/decisions/0005-homes.md), decision 4; PRIV-4). What belongs to the home stays, and so do their account and their other homes. The app warns first.
-- **It revokes** the invitations that person made.
 
 ### Invitations
 
 People with accounts join with a code that works once.
 
-**Making one:** `POST /app/v1/homes/{home_id}/invitations`, for the owner and admins, with no body, answers `201`:
+**Making one:** `POST /app/v1/homes/{home_id}/invitations`, for the owner, with no body, answers `201`:
 
 ```json
 {"id": "01a1a075-3bc0-7f24-afff-ec2f264278ac", "code": "_qkVmTR2PblWSSdl5dzV2U5KeCbtmjs4Pd7HS-vBAx4",
@@ -407,7 +407,7 @@ People with accounts join with a code that works once.
 - **The app also takes the link** pasted, or from a QR code through its own scanner.
 
 **Seeing and revoking them:**
-- `GET /app/v1/homes/{home_id}/invitations`, for the owner and admins, lists the open ones, in pages, without their codes.
+- `GET /app/v1/homes/{home_id}/invitations`, for the owner, lists the open ones, in pages, without their codes.
 - `DELETE /app/v1/homes/{home_id}/invitations/{invitation_id}` revokes one, and answers `204`.
 
 **Joining:** the person signs in first, if they have not. The code goes in the body, never in a URL, so that it stays out of logs.
@@ -417,18 +417,18 @@ People with accounts join with a code that works once.
   {"home_name": "Nhà Linh", "invited_by": "Linh", "expire_time": "2026-11-06T08:10:00Z"}
   ```
 
-- **Accepting:** `POST /app/v1/invitations:accept`, with the same body, answers `201` with the home. The person joins as a `member`, with their account's name. Only the owner can raise them later.
+- **Accepting:** `POST /app/v1/invitations:accept`, with the same body, answers `201` with the home. The person joins as a `member`, with their account's name.
 - **A person already in the home** gets `200` with the home, and a code not yet used stays unused. A retry after a lost answer thus ends in the same place.
 - **A code that is unknown, expired, revoked, or used by someone else** gets `404` `invitation_invalid`. The cloud does not say which.
 - **The limits** are `home_limit_reached` and `member_limit_reached`, as above. The cloud also limits how many codes an account tries, with `invitation_rate` (SEC-15).
 
 ### Handing a home over
 
-The owner signs in again, and the app asks the phone's own lock, as to delete the account ([ADR-0025](../../docs/decisions/0025-phone-lock-before-deleting-or-handing-over.md)). `POST /app/v1/homes/{home_id}:transfer`, with `{"to_member_id": "…", "id_token": "…"}`, answers `200` with the home, as the old owner now sees it. The person named is the owner at once, and the old owner an admin, who can then leave ([ADR-0009](../../docs/decisions/0009-people-in-a-home.md), decision 6).
+The owner signs in again, and the app asks the phone's own lock, as to delete the account ([ADR-0025](../../docs/decisions/0025-phone-lock-before-deleting-or-handing-over.md)). `POST /app/v1/homes/{home_id}:transfer`, with `{"to_member_id": "…", "id_token": "…"}`, answers `200` with the home, as the old owner now sees it. The person named is the owner at once, and the old owner a member, who can then leave ([ADR-0028](../../docs/decisions/0028-a-home-without-admins.md), decision 3), where 1.17 made them an admin. The home's open invitations, which only the old owner made, are revoked.
 
 - **`to_member_id`** is another person in the home with an account. Anyone else gets `409`.
 - **The ID token** must verify as for deleting the account. Otherwise the cloud answers `403` `recent_sign_in_required`.
-- **The app warns the owner first:** the change takes effect at once, and the new owner can then remove them.
+- **The app warns the owner first:** the change takes effect at once, they become a member, and the new owner can then remove them.
 - **The new owner can hand the home back** the same way, if they did not want it.
 
 ### Deleting a home
@@ -444,7 +444,7 @@ Deleting is for good, so the owner signs in again first, and the app asks the ph
 
 A home owns its devices ([ADR-0005](../../docs/decisions/0005-homes.md)). Set-up registers one into a home: the cloud gives the app a challenge, the device signs its registration with it, and the app relays the registration ([ADR-0012](../../docs/decisions/0012-registering-devices.md)).
 
-Each device has a name in its home, which people see. It starts as the name the device gives itself at set-up, and the owner or an admin changes it ([ADR-0013](../../docs/decisions/0013-setting-devices-up.md)). A device belongs to its home and to nothing finer: there are no rooms.
+Each device has a name in its home, which people see. It starts as the name the device gives itself at set-up, and the owner or a member changes it ([ADR-0013](../../docs/decisions/0013-setting-devices-up.md)). A device belongs to its home and to nothing finer: there are no rooms.
 
 ```mermaid
 sequenceDiagram
@@ -467,7 +467,7 @@ sequenceDiagram
 
 ### Adding a device
 
-**The challenge:** `POST /app/v1/homes/{home_id}/device-challenges`, for the owner and admins, with no body, answers `201`:
+**The challenge:** `POST /app/v1/homes/{home_id}/device-challenges`, for the owner and the members, with no body, answers `201`:
 
 ```json
 {"challenge": "_78Ey8sWPuFZRoui3_Hd6FOKfv6icQkNhNBoYoR_uRw", "server": "https://cloud.example", "expires_in": 300}
@@ -478,7 +478,7 @@ sequenceDiagram
 - **The app asks for one just before set-up's `register`** ([the set-up protocol](../setup/README.md#requests-and-answers)): once the device has joined a network that reaches the Internet, and taken the home's languages and time zone.
 - **No `Idempotency-Key`:** a retry makes another challenge, and the first expires unused, as for invitations.
 
-**The registration:** the app sends the device `register`, with `challenge` and `server`. The device signs its registration ([set-up](../setup/README.md#the-registration)), and the app relays it: `POST /app/v1/homes/{home_id}/devices`, for the owner and admins, with an `Idempotency-Key`:
+**The registration:** the app sends the device `register`, with `challenge` and `server`. The device signs its registration ([set-up](../setup/README.md#the-registration)), and the app relays it: `POST /app/v1/homes/{home_id}/devices`, for the owner and the members, with an `Idempotency-Key`:
 
 ```json
 {"registration": "eyJhbGciOiJFUzI1NiIsImp3ayI6eyJjcnYiOiJQLTI1NiIs...", "name": "Robot"}
@@ -502,7 +502,7 @@ The cloud answers `201` with the device, now in the home:
 - **A registration that fails** gets `400` `registration_invalid`. The cloud does not say which check failed; `detail` may, for logs. The app gets a new challenge, has the device sign again in the same session, and tries once more.
 - **What binds the device to the home** is the cloud's record of its identifier and its key, with the key's thumbprint ([RFC 7638](https://www.rfc-editor.org/rfc/rfc7638)), which the device's assertions name as `kid` ([the cloud link](../cloud/README.md#tokens-from-the-server)). The device belongs to the home, and stays when the person who added it leaves.
 - **The same device, already in this home** with this identifier and this key, gets `200` with the device. One that lost its state registers again, and so learns its server again. It keeps the name it has in the home, and takes the registration's only if it has none.
-- **Any other key or identifier that the cloud already holds** gets `409` `device_taken`: the device is in another home, or its key or its identifier is another device's. That home's owner or an admin removes the device, or the device is reset: a reset gives it a new key and a new identifier ([ai-robot ADR-0010](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0010-device-identity.md)).
+- **Any other key or identifier that the cloud already holds** gets `409` `device_taken`: the device is in another home, or its key or its identifier is another device's. A person of that home removes the device, or the device is reset: a reset gives it a new key and a new identifier ([ai-robot ADR-0010](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0010-device-identity.md)).
 - **A new device, in a home with `devices_per_home` devices,** gets `409` `device_limit_reached`.
 
 **Then the device connects.** The app sends set-up's `finish` once the cloud has answered. The device asks the cloud for a token ([the cloud link](../cloud/README.md#tokens-from-the-server)), and is bound once one comes.
@@ -513,7 +513,7 @@ The cloud answers `201` with the device, now in the home:
 
 **At set-up,** the device has the name that its registration brought. The app shows it, pre-filled, while the device connects: a person who keeps it sends nothing, so that one tap accepts it.
 
-**Renaming:** `PATCH /app/v1/homes/{home_id}/devices/{device_id}`, for the owner and admins, with `{"name": "Bi", "etag": "W/\"1\""}`, answers with the device. Its `etag` works as the account's.
+**Renaming:** `PATCH /app/v1/homes/{home_id}/devices/{device_id}`, for the owner and the members, with `{"name": "Bi", "etag": "W/\"1\""}`, answers with the device. Its `etag` works as the account's.
 - **`name`** is 1 to 100 characters, following the rules of a [name](#names), as a home's. Two devices of a home may share one, as two homes or two people may.
 - **A device registered without a name,** by an app of 1.4, has none until someone gives it one. The app shows its own name for the device's kind meanwhile, so that no list shows an identifier.
 
@@ -549,7 +549,7 @@ The cloud answers `201` with the device, now in the home:
 
 ### Updating a device
 
-The owner and admins ask a device to install the update that it reports, cancel that install while it waits, and turn its automatic updates on or off, or move it to another of its channels ([ADR-0016](../../docs/decisions/0016-device-updates.md), decision 9; [ADR-0017](../../docs/decisions/0017-update-channels.md)). The cloud relays each request to the device, on the cloud link 3.9 ([Update requests](../cloud/README.md#update-requests)), and answers `200` with the device, as its answer leaves it. The device decides: it installs only an update that it verifies, in a state that it judges safe.
+The owner and the members ask a device to install the update that it reports, cancel that install while it waits, and turn its automatic updates on or off, or move it to another of its channels ([ADR-0016](../../docs/decisions/0016-device-updates.md), decision 9; [ADR-0017](../../docs/decisions/0017-update-channels.md)). The cloud relays each request to the device, on the cloud link 3.9 ([Update requests](../cloud/README.md#update-requests)), and answers `200` with the device, as its answer leaves it. The device decides: it installs only an update that it verifies, in a state that it judges safe.
 
 - **Installing:** `POST /app/v1/homes/{home_id}/devices/{device_id}:installUpdate`, with `{"version": "0.8.0"}`, the device's `available`, which the app shows with its `notes`. The app offers it while the device reports one, and its `actions` names `install`: also while another install waits, which this one replaces, or after one failed, which this one retries ([Update requests](../cloud/README.md#update-requests)).
   - **What it offers is the file's:** the device has not verified `available` or `notes`, which come from its channel's file. It verifies the bundle, its version included, before it installs it, and refuses one that fails with `invalid_update` ([Trusting an update](../updates/README.md#trusting-an-update); [ADR-0017](../../docs/decisions/0017-update-channels.md), decision 3).
@@ -563,7 +563,7 @@ The owner and admins ask a device to install the update that it reports, cancel 
   - **`automatic`** is on unless someone turned it off, on the device or here. Off, the device installs an update only when someone asks, and one that the cloud requires by itself, which the app says beside the switch. Turning it off drops an install that the device chose by itself and that waits.
   - **`channel`** is one of the device's `channels`, and `stable` unless someone chose another. The app warns before any other, whose software is tested less, as Home Assistant's "Join beta channel" and Sonos's beta program do. Leaving a channel never downgrades the device: it keeps its version until the new channel offers a newer one ([Changing channel](../updates/README.md#changing-channel)), and the app says so.
 - **No `Idempotency-Key`:** the three requests are idempotent. A retry finds the install already asked or already cancelled, or the setting already made, and gets the device as it is.
-- **The outcome:** the app follows the install by reading the device while it shows it ([Reading a home's devices](#reading-a-homes-devices)): `install` under way, then gone, with the new version in `software`, when it succeeded, or `failed`, with its `error`. An install gone with the software unchanged was cancelled, by another admin or on the device, or dropped by the device, as when its release leaves the file or its channel changes ([Update requests](../cloud/README.md#update-requests)): the device does not report which, and `available` then says what its channel offers.
+- **The outcome:** the app follows the install by reading the device while it shows it ([Reading a home's devices](#reading-a-homes-devices)): `install` under way, then gone, with the new version in `software`, when it succeeded, or `failed`, with its `error`. An install gone with the software unchanged was cancelled, by another person of the home, on another phone or on the device, or dropped by the device, as when its release leaves the file or its channel changes ([Update requests](../cloud/README.md#update-requests)): the device does not report which, and `available` then says what its channel offers.
 - **An outcome that comes later** (since 1.12; 1.11 asked for one read): after a request, the device's `update` can still change ([Update requests](../cloud/README.md#update-requests)). A device that answered a channel change then reads the new channel's file, which may offer it a version; and a request that it did not answer in time may still reach it, whose late answer sets its `update` all the same. One read can come before either, as the cloud link's [example](../cloud/examples/update-requests.json) shows the channel first, then `available`. So the app reads the device again, as it does to follow an install, for at least `device_answer_timeout` (the most that the cloud waits for a device's answer, [Limits](#limits)) after the cloud's answer, or after the app stopped waiting for one, and another such request starts that time again. A refusal changes nothing that comes later: one read follows it (below).
 - **What the answer says of the outcome** (since 1.13; 1.12 named the `504` only): the app reads the device again for a while whenever the request may have reached the device without the app learning what it did.
   - **`200`:** the device took the request, and the answer's device is as the request left it. A channel change still has its later outcome (above).
@@ -587,7 +587,7 @@ A person of the home drops in on a device whose Drop In is on: the device chimes
 - **A device's `drop_in`** ([Reading a home's devices](#reading-a-homes-devices)) says what the cloud knows: `on`, its setting, and `allowed`, whether its owner allows its `privacy` class. The app offers a Drop In on a device whose `on` and `allowed` are both true, and otherwise says which is off. It does not know whether the device is muted: a muted device refuses.
 
 **Its setting:** `POST /app/v1/homes/{home_id}/devices/{device_id}:configureDropIn`, with `{"on": true}` or `{"on": false}`, answers `200` with the device.
-- **On, for the owner alone,** since it lets everyone of the home hear the room that the device is in; **off, for the owner or an admin** ([What each role may do](#what-each-role-may-do)). Right before the app turns it on, it asks the phone's own lock, as to delete the account, and goes no further unless the person passes it.
+- **On and off, for the owner and the members** ([What each role may do](#what-each-role-may-do)), as the device's updates: on lets everyone of the home hear the room that the device is in, and 1.17 let only the owner turn it on. Right before the app turns it on, it asks the phone's own lock of whoever turns it on, as to delete the account, and goes no further unless the person passes it.
 - **It starts off,** and it is turned off on the device too, among its own settings, but never on there, since anyone at the device can open them ([ADR-0027](../../docs/decisions/0027-drop-in.md), decision 1.2). It is the device's: a device set up again starts with it off ([Removing a device](#removing-a-device)), and one that lost its data takes it back from the cloud ([A device that lost its data](../cloud/README.md#a-device-that-lost-its-data)).
 - **Turning it off** ends a Drop In under way on the device.
 - **The cloud relays it as an update request** ([Updating a device](#updating-a-device)): it sends it on the cloud link, waits at most `device_answer_timeout`, and answers with the device as its answer leaves it. It is idempotent, with no `Idempotency-Key`. After a `5xx`, or no answer, the outcome is unknown, and the app reads the device again for a while.
@@ -609,18 +609,18 @@ A person of the home drops in on a device whose Drop In is on: the device chimes
 - **While the cloud waits** for the device to join, what allowed the Drop In can go: the service's switch is turned off, the person leaves the home, is removed from it or the session of their app ends, or the device is removed. The cloud then ends it on the cloud link, `not_allowed`, and answers the request as it would answer it then: `409` `drop_in_unavailable`, `404` (SEC-6) or `401`, with no record, since the device took none. What the cloud sees first decides: once the device has joined, the cloud answers `201`, and the Drop In ends as one under way.
 - **Problems:** `409` `drop_in_unavailable`, when the service's switch is off or the device takes none; `409` `drop_in_not_allowed`; `409` `device_busy`, when the device is in another conversation, a Drop In included; `409` `device_not_connected`; `504`, `about:blank`, when the device neither joined nor refused within `device_answer_timeout`, and the cloud ended the Drop In; and `502`, `about:blank`, when the device answered with an error that this API does not name. None of them leaves a record. The cloud answers the first that holds, in this order: the roles', `drop_in_unavailable`, `drop_in_not_allowed` from what it knows, `device_busy` from the conversations it knows, `device_not_connected`, and then the device's answer.
 
-**Ending one:** `POST /app/v1/homes/{home_id}/drop-ins/{drop_in_id}:end`, with no body, for the person who dropped in, the owner and the admins, answers `200` with the Drop In as it ended. The cloud ends it on the cloud link, `user`. It is idempotent: one that has ended answers as it is.
+**Ending one:** `POST /app/v1/homes/{home_id}/drop-ins/{drop_in_id}:end`, with no body, for the person who dropped in and for the owner, answers `200` with the Drop In as it ended. The cloud ends it on the cloud link, `user`. It is idempotent: one that has ended answers as it is. A member ends someone else's Drop In into a device by turning that device's Drop In off, which ends it: its id is found only in the records, which a member reads only of their own ([ADR-0028](../../docs/decisions/0028-a-home-without-admins.md)).
 
 **The records** are what the cloud keeps of each Drop In that a device took: the device, with its name then; the person, with their name in the home then; when it began, when it ended, and why, in `end_reason`, a reason of the cloud link's [`conversation.end`](../cloud/README.md#ending). Nothing heard or said, as Google keeps of a call only such facts as its duration ([ADR-0027](../../docs/decisions/0027-drop-in.md), decision 7).
-- **Reading:** `GET /app/v1/homes/{home_id}/drop-ins`, in pages, the newest first, as `{"drop_ins": […], "next_page_token": ""}`, and `GET /app/v1/homes/{home_id}/drop-ins/{drop_in_id}`. The owner and the admins read all of the home's, and a member only their own: another's answers `404`, as if it did not exist (SEC-6).
+- **Reading:** `GET /app/v1/homes/{home_id}/drop-ins`, in pages, the newest first, as `{"drop_ins": […], "next_page_token": ""}`, and `GET /app/v1/homes/{home_id}/drop-ins/{drop_in_id}`. The owner reads all of the home's, and a member only their own: another's answers `404`, as if it did not exist (SEC-6).
 - **A Drop In under way** has no `end_time` and no `end_reason`. A reason that the app does not know, it shows as an end.
 - **Deleting:** `DELETE /app/v1/homes/{home_id}/drop-ins/{drop_in_id}`, for the owner alone, answers `204` (PRIV-4). It ends a Drop In under way first, `user`, as `:end` does, and then deletes its record.
-- **They are the home's audit trail:** a member cannot delete their own, as one can in Alexa's history, since the records protect the people at the device, who had no time to decline: the owner and the admins see who listened, and a person who dropped in cannot remove the trace of it ([ADR-0027](../../docs/decisions/0027-drop-in.md), decision 7.2).
+- **They are the home's audit trail:** a member cannot delete their own, as one can in Alexa's history, since the records protect the people at the device, who had no time to decline: the owner sees who listened, and a person who dropped in cannot remove the trace of it ([ADR-0027](../../docs/decisions/0027-drop-in.md), decision 7.2).
 - **They belong to the home,** as its devices do: they stay when the person leaves the home or is removed from it, and when the device is removed, so that the home still sees who listened. A Drop In under way when its device is removed ends `not_allowed`, before the device's session ends ([Removing a device](#removing-a-device)), and its record keeps that reason. Each goes after `drop_in_retention` ([Settings](#settings)), and all go with the home.
 
 ### Removing a device
 
-`DELETE /app/v1/homes/{home_id}/devices/{device_id}`, for the owner and admins, answers `204`. It revokes the device's registration (SEC-3):
+`DELETE /app/v1/homes/{home_id}/devices/{device_id}`, for the owner and the members, answers `204`. It revokes the device's registration (SEC-3):
 - **The cloud** ends a Drop In under way on the device, `not_allowed`, and then the device's session, with `bye` `revoked`. It refuses its tokens and its assertions from then on, and forgets its key. It deletes what it keeps of the device. What belongs to the home and its people stays ([ADR-0005](../../docs/decisions/0005-homes.md), decision 4).
 - **The device** offers set-up (PROV-3): at once if it is connected, otherwise when the token endpoint next answers it `invalid_client`. Set up again, it is a new device to the cloud, in any home, and its updates start from its defaults: it forgets its channel, its automatic switch, a cancelled version and an install asked that waits ([Update requests](../cloud/README.md#update-requests)), and its Drop In is off ([Drop In](../cloud/README.md#drop-in)). The home's records of Drop Ins on it stay ([Dropping in](#dropping-in)).
 - **Removing does not erase the device.** To give it to someone else, its owner resets it (PROV-4).
@@ -698,7 +698,7 @@ How this version meets the [requirements](../cloud/requirements.md#9-security):
   - so are challenges, and each belongs to one home and one account: a registration cannot be replayed, or used elsewhere;
   - access tokens expire within `access_lifetime`, and stop working at once when their session ends ([ASVS 5.0](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x16-V7-Session-Management.md), 7.4.1);
   - refresh tokens rotate, and one presented again ends its session, but for a retry just after its first use, while its replacement is unused. A retry continues the same session, whose replacement then stops working, so that it never has two refresh tokens that work;
-  - an invitation's code works once, expires, and is kept only as a hash. Removing or demoting the person who made it revokes it, so that nobody keeps a way back in.
+  - an invitation's code works once, expires, and is kept only as a hash. Handing the home over revokes the home's open invitations, which only its owner makes, so that the old owner keeps no way to let someone in.
 - **A fresh sign-in comes before each change of who can get in, or of what is the person's:** linking or removing an identity, deleting the account or a home, and handing a home over. The app also asks the phone's own lock right before each ([ADR-0025](../../docs/decisions/0025-phone-lock-before-deleting-or-handing-over.md)). Ending sessions asks none, since it only takes access away, and the app offers it after each change of the account's identities ([ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md)).
 - **SEC-14, SEC-15:** the cloud validates every body against `schema.json` and [ADR-0014](../../docs/decisions/0014-json-every-side-can-hold.md), refuses a body over 64 KiB, and limits rates, the nonces', the invitation codes' and the challenges' above all.
 - **PRIV-4:** the person deletes the account, and with it everything that is theirs, from the app or the web. A fresh sign-in comes first, and in the app the phone's own lock, so that a phone left unlocked cannot do it. Leaving a home, or being removed from it, deletes what belongs to the person there, and deleting a home deletes all it holds.
@@ -706,7 +706,7 @@ How this version meets the [requirements](../cloud/requirements.md#9-security):
 - **People in a home see each other's names, and nothing else.**
 - **A name cannot change the text around it, nor hide text:** no name holds a character that breaks a line or sets the direction of text, or tags outside a flag, and every side removes the first two from each value that it shows ([Names](#names)).
 - **PROV-4:** removing a device does not erase what the device keeps. A new owner gets it after a reset.
-- **Drop In** ([ADR-0027](../../docs/decisions/0027-drop-in.md)): only the owner turns a device's Drop In on, behind the phone's own lock, and the device's own class, setting and mute each refuse one, whatever the cloud says. The device chimes, and shows who listens, before anything that it hears leaves it (PRIV-1). The person's token lets them alone hear the device. The cloud keeps who dropped in, on which device, and when, and nothing heard or said; the records belong to the home, so they stay when the person leaves it, until `drop_in_retention` (PRIV-4).
+- **Drop In** ([ADR-0027](../../docs/decisions/0027-drop-in.md), [ADR-0028](../../docs/decisions/0028-a-home-without-admins.md)): a person of the home turns a device's Drop In on only behind the phone's own lock, and the device's own class, setting and mute each refuse one, whatever the cloud says. The device chimes, and shows who listens, before anything that it hears leaves it (PRIV-1). The person's token lets them alone hear the device. The cloud keeps who dropped in, on which device, and when, and nothing heard or said; the records belong to the home, so they stay when the person leaves it, until `drop_in_retention` (PRIV-4).
 - **Tokens are never logged.** Neither side logs an ID token, an access token, a refresh token, an authorization code, a nonce, an invitation's code or its `join_url`, which holds it, a challenge, a registration, or a Drop In's token for its room. The cloud keeps no Drop In's token either. The cloud keeps Apple's refresh tokens encrypted.
 
 ## Limits
