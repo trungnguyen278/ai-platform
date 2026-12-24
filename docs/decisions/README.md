@@ -38,6 +38,7 @@ Each significant decision is a short file: context, decision, alternatives consi
 | [0029](0029-opening-set-up-again.md) | Opening set-up again on a device already bound: a lost network, and a request from the app | Accepted, delegated; amends 0013 | 2026-12-24 |
 | [0030](0030-deleting-drop-in-records-at-once.md) | Deleting a home's Drop In records at once: the owner's, of the Drop Ins that have ended | Accepted, delegated; amends 0027 | 2026-12-24 |
 | [0031](0031-a-date-with-a-time.md) | A date with a time: two placeholders, which the message's own words join, on every side | Accepted, delegated; amends 0007 and 0020 | 2026-12-24 |
+| [0033](0033-configuration-and-settings.md) | Configuration and settings: deployment keys from files and the environment, declared settings from the store | Proposed; would amend ai-robot's 0016: each value's source, and a reset that deletes the kept value | 2026-12-25 |
 
 ## Earlier decisions, in ai-robot
 
