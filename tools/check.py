@@ -1102,6 +1102,86 @@ def check_shapes() -> list[str]:
             if bool(shape_problems("planted", protocol, example, PLANTED_SENDERS)) == valid]
 
 
+# The endpoints that the app API's README specifies, which its examples' requests ask for: a
+# method and a path in code in its text, as `POST /app/v1/homes/{home_id}/drop-ins:deleteEnded`,
+# but not one struck through, ~~`DELETE …`~~, which the version no longer serves; and the request
+# line of an HTTP request that it shows, `POST /app/token HTTP/1.1`. A name in braces is one
+# segment's value, without `/`, `:` or `?`, and a request may add a query. A request with no
+# body, as `:deleteEnded`, has nothing else for the check to hold to the README.
+SPECIFIED = re.compile(r"(?<!~~)`(GET|HEAD|POST|PUT|DELETE|PATCH) (/[^`\s?]*)[^`\s]*`"
+                       r"|^(GET|HEAD|POST|PUT|DELETE|PATCH) (/[^\s?]*)\S* HTTP/1\.1$", re.MULTILINE)
+SEGMENT_NAME = re.compile(r"\{[a-z_]+\}")
+
+
+def specified(readme: str) -> dict[str, list[re.Pattern[str]]]:
+    """The paths that `readme` specifies, by method, each as a pattern of the paths it takes."""
+    paths: dict[str, list[re.Pattern[str]]] = {}
+    for found in SPECIFIED.finditer(readme):
+        method, path = (found[1], found[2]) if found[1] else (found[3], found[4])
+        literals = [re.escape(literal) for literal in SEGMENT_NAME.split(path)]
+        paths.setdefault(method, []).append(re.compile("[^/:?]+".join(literals)))
+    return paths
+
+
+def endpoint_problems(where: str, examples: dict[str, Any], readme: str) -> list[str]:
+    """Problems with the endpoints of an app example's requests: one that `readme` does not
+    specify, with its method, for the request's path without its query."""
+    paths = specified(readme)
+    problems = []
+    for index, entry in enumerate(examples["messages"]):
+        if isinstance(entry, dict) and isinstance(entry.get("request"), str):
+            method, _, target = entry["request"].partition(" ")
+            path = target.partition("?")[0]
+            if not any(pattern.fullmatch(path) for pattern in paths.get(method, [])):
+                problems.append(f"{where}: messages[{index}] asks for an endpoint that the "
+                                f"README does not specify")
+    return problems
+
+
+# A README, and the requests whose endpoints the check must find there, and not find: another
+# custom verb, another method, a name in braces for two segments, for none and for a custom
+# verb too, a dot that stands for itself alone, a path that the README gives only in its prose,
+# struck through, or in a line that is no request line, and one longer than the README's.
+PLANTED_README = ("`GET /app/v1/homes/{home_id}`, in pages: `GET /app/v1/homes?page_size=20`.\n"
+                  "`POST /app/v1/homes/{home_id}/drop-ins:deleteEnded`, with no body, and\n"
+                  "`GET /.well-known/assetlinks.json`; but GET /app/v1/account in prose,\n"
+                  "`GET …/devices`, and ~~`DELETE /app/v1/homes/{home_id}/old`~~.\n"
+                  "A proxy logs GET /app/v1/logged HTTP/1.1\n"
+                  "POST /app/v1/later HTTP/1.1 or later\n\n"
+                  "```http\nPOST /app/token HTTP/1.1\nHost: cloud.example\n\n"
+                  "GET /app/v1/listed?page_size=2 HTTP/1.1\n```\n")
+PLANTED_ENDPOINTS: tuple[tuple[str, bool], ...] = (
+    ("GET /app/v1/homes/h", True),
+    ("GET /app/v1/homes/h?page_size=20", True),
+    ("GET /app/v1/homes", True),
+    ("POST /app/v1/homes/h/drop-ins:deleteEnded", True),
+    ("GET /.well-known/assetlinks.json", True),
+    ("POST /app/token", True),
+    ("GET /app/v1/listed?page_size=5", True),
+    ("POST /app/v1/homes/h/drop-ins:deleteAll", False),
+    ("GET /app/v1/homes/h/drop-ins:deleteEnded", False),
+    ("POST /app/v1/homes/h/i/drop-ins:deleteEnded", False),
+    ("GET /app/v1/homes/", False),
+    ("GET /app/v1/homes/h:delete", False),
+    ("GET /.well-known/assetlinksXjson", False),
+    ("GET /app/v1/account", False),
+    ("DELETE /app/v1/homes/h/old", False),
+    ("GET /app/v1/logged", False),
+    ("POST /app/v1/later", False),
+    ("GET /app/v1/homes/h/devices", False),
+    ("POST /app/token/x", False),
+)
+
+
+def check_endpoints() -> list[str]:
+    """Problems with how the check finds a request's endpoint in the README: it must accept
+    and refuse the planted requests."""
+    return [f"tools/check.py: {'refuses' if valid else 'accepts'} the planted request {line!r}"
+            for line, valid in PLANTED_ENDPOINTS
+            if bool(endpoint_problems("planted", planted({"from": "app", "request": line},
+                                                         PLANTED_OK), PLANTED_README)) == valid]
+
+
 # What every side can hold (ADR-0014): I-JSON (RFC 7493, §2), without U+0000, at most 64 deep.
 MAX_DEPTH = 64
 # The integers that a double holds exactly, which are all that an I-JSON receiver must take as
@@ -2740,6 +2820,7 @@ def main(root: Path = ROOT) -> int:
     problems += check_progressing()
     problems += check_later_features()
     problems += check_shapes()
+    problems += check_endpoints()
     problems += check_holding()
     problems += check_showing()
     problems += check_naming()
@@ -2791,6 +2872,8 @@ def main(root: Path = ROOT) -> int:
             problems += [] if shapes else progress_problems(where, name, data)
             problems += [] if shapes else feature_problems(where, name, data)
             problems += link_problems(where, data) if name == "app" and not shapes else []
+            problems += (endpoint_problems(where, data, readme)
+                         if name == "app" and not shapes else [])
             problems += first_hello_problems(where, data) if name == "app" and not shapes else []
             problems += session_problems(where, data) if name == "cloud" and not shapes else []
             problems += agreed_problems(where, data) if name == "cloud" and not shapes else []

@@ -46,7 +46,7 @@ def spoken(entry: dict[str, Any], protocol: str, **fields: Any) -> dict[str, Any
 # the check's own reading, and one whose result is a schema's; and the catalogs. The cloud
 # link's example sends a number twice, a duplicate that its receiver ignores; its device and
 # the app API's failed an install, with its progress, as the cloud link 3.9 has it (FAILED), and
-# the app API's gives the fields of its first hello.
+# the app API's gives the fields of its first hello, at the endpoint that its README specifies.
 TEXT, NUMBER = {"type": "string"}, {"type": "integer"}
 FAILED = check.installs("failed", progress=1)
 OPENING = check.planted_hellos("2026-12-19T04:00:00.100Z", "2026-12-19T04:00:00.200Z")
@@ -109,7 +109,8 @@ Its fields (`$defs/device_hello`):
         "messages": [check.said("app", "hello", seq=1),
                      check.said("device", "hello", seq=1, reply_to=1),
                      check.said("app", seq=2)]},
-    "protocols/app/README.md": readme("1.2"),
+    "protocols/app/README.md": readme(
+        "1.2", "\nA device: `GET /app/v1/homes/{home_id}/devices/{device_id}`.\n"),
     "protocols/app/schema.json": {"title": "The app API, version 1.2", "$defs": {
         "name": NAME,
         "from_app": {"type": "object"}, "from_cloud": {"type": "object"}}},
@@ -178,6 +179,11 @@ FAULTS: dict[str, tuple[dict[str, tuple[str, str] | None], str]] = {
     "a progress that the cloud link does not measure, in the app API": (
         {f"{APP}/examples/device.json": ('"3.9"', '"3.13"')},
         "app/examples/device.json: d has `progress` with `failed`, which the cloud link 3.13"),
+    "a request to an endpoint that the README does not specify": (
+        {f"{APP}/examples/device.json": ('"GET /app/v1/homes/h/devices/d"',
+                                         '"GET /app/v1/homes/h/device/d"')},
+        "app/examples/device.json: messages[0] asks for an endpoint that the README does not "
+        "specify"),
     "a Drop In that the cloud link does not carry, in a device's hello": (
         {f"{CLOUD}/examples/hello.json": ('"protocol": "3.9"',
                                           '"protocol": "3.9", "drop_in": {"on": false}')},

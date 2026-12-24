@@ -3,7 +3,9 @@
 - **Status:** Accepted, 2026-12-23, delegated: the owner decided on 2026-12-22 that the devices get a Drop In, done as Alexa's, with a switch for the whole service that starts off ([ADR-0026](0026-voice-conversations-across-the-sides.md), decision 5), and left its details to prior art. Two points stay Proposed, where prior art is split: an allow list of people (decision 1.4) and video (decision 4.2). A third, Do Not Disturb (decision 5.4), on which prior art agrees, stays Proposed as part of a quiet mode, which the platform does not have. The protocols carry none of the three.
 - **Date:** 2026-12-23
 - **Amends:** [ADR-0026](0026-voice-conversations-across-the-sides.md), decision 5: the device's own settings turn its Drop In setting off too, and never on, where decision 5 named only the owner and the admins, in the app; the cloud keeps a record of each Drop In, without anything heard or said, where decision 5 had it keep none of it; a device refuses a Drop In while it is muted; it refuses the cloud's `physical` and `privacy` calls while one lasts; and a Drop In whose person never comes ends `no_person`.
-- **Amended by:** [ADR-0028](0028-a-home-without-admins.md), in decisions 1.2, 1.3, 2 and 7.2: the owner and the members turn a device's Drop In on and off in the app, with the phone's own lock right before it is turned on, and the owner alone reads and ends anyone's Drop Ins.
+- **Amended by:**
+  - [ADR-0028](0028-a-home-without-admins.md), in decisions 1.2, 1.3, 2 and 7.2: the owner and the members turn a device's Drop In on and off in the app, with the phone's own lock right before it is turned on, and the owner alone reads and ends anyone's Drop Ins;
+  - [ADR-0030](0030-deleting-drop-in-records-at-once.md), in decision 7.2: the owner also deletes, at once, the records of all the home's Drop Ins that have ended, and a Drop In under way goes on, with its record.
 
 ## Context
 
