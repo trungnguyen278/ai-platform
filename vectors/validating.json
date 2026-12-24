@@ -688,7 +688,7 @@
       "comment": "A person's name in a home, in the cloud's answer, which 1.13 left free.",
       "protocol": "app",
       "definition": "member",
-      "text": "{\"id\": \"01a1a087-8b40-78fa-a849-084724ef9500\", \"kind\": \"account\", \"display_name\": \"Anh\u2069\u202e Minh\", \"role\": \"admin\", \"current\": false, \"create_time\": \"2026-11-03T08:30:00Z\", \"etag\": \"W/\\\"2\\\"\"}",
+      "text": "{\"id\": \"01a1a087-8b40-78fa-a849-084724ef9500\", \"kind\": \"account\", \"display_name\": \"Anh\u2069\u202e Minh\", \"role\": \"member\", \"current\": false, \"create_time\": \"2026-11-03T08:30:00Z\", \"etag\": \"W/\\\"2\\\"\"}",
       "result": "invalid",
       "keyword": "pattern"
     },
@@ -1260,8 +1260,8 @@
       "id": "app-member-etag-129",
       "comment": "A person's change with an etag of 129 characters, one past the most.",
       "protocol": "app",
-      "definition": "from_app",
-      "text": "{\"role\": \"admin\", \"etag\": \"W/\\\"11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\\\"\"}",
+      "definition": "member_update",
+      "text": "{\"display_name\": \"B\u00e0\", \"etag\": \"W/\\\"11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\\\"\"}",
       "result": "invalid"
     },
     {

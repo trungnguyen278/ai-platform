@@ -1,5 +1,5 @@
 {
-  "description": "A person creates a home, adds a profile for a grandparent, and invites a second person, who joins and becomes an admin. The owner cannot delete the home with that person in it, so hands it over and leaves, and the new owner deletes it.",
+  "description": "A person creates a home, adds a profile for a grandparent, and invites a second person, who joins as a member. The owner cannot delete the home with that person in it, so hands it over and leaves, and the new owner deletes it.",
   "messages": [
     {
       "note": "The owner has signed in, as in sign-in.json, and has no home yet."
@@ -254,7 +254,7 @@
       }
     },
     {
-      "note": "The owner sees who is in the home, and makes the second person an admin."
+      "note": "The owner sees who is in the home, and renames the second person, as this home calls them. No request changes a role: only handing the home over does."
     },
     {
       "from": "app",
@@ -299,7 +299,6 @@
       "from": "app",
       "request": "PATCH /app/v1/homes/01a1a06c-1400-7ffd-b448-26955bb4d510/members/01a1a087-8b40-78fa-a849-084724ef9500",
       "message": {
-        "role": "admin",
         "display_name": "Anh Minh",
         "etag": "W/\"1\""
       }
@@ -311,14 +310,14 @@
         "id": "01a1a087-8b40-78fa-a849-084724ef9500",
         "kind": "account",
         "display_name": "Anh Minh",
-        "role": "admin",
+        "role": "member",
         "current": false,
         "create_time": "2026-11-03T08:30:00Z",
         "etag": "W/\"2\""
       }
     },
     {
-      "note": "The new admin tries to remove the owner."
+      "note": "The second person, a member, tries to remove the owner."
     },
     {
       "from": "app",
@@ -331,7 +330,7 @@
         "type": "/app/v1/problems/role_required",
         "title": "Role required",
         "status": 403,
-        "detail": "An admin cannot remove the owner."
+        "detail": "A member cannot remove the owner."
       }
     },
     {
@@ -384,7 +383,7 @@
       }
     },
     {
-      "note": "So the owner signs in again, and hands the home over. The old owner is now an admin."
+      "note": "So the owner signs in again, and hands the home over. The old owner is now a member, and the home's open invitations, which only an owner makes, are revoked: it has none."
     },
     {
       "from": "app",
@@ -418,7 +417,7 @@
           "en"
         ],
         "member_id": "01a1a06c-1400-7375-973f-8d9c68138cc8",
-        "role": "admin",
+        "role": "member",
         "create_time": "2026-11-03T08:00:00Z",
         "etag": "W/\"3\""
       }

@@ -1,6 +1,6 @@
 # 0005 — Homes: a device belongs to a home, and people are its members
 
-- **Status:** Accepted
+- **Status:** Accepted; its admins, in decisions 1 and 2, superseded by [ADR-0028](0028-a-home-without-admins.md), where the owner and the members add devices
 - **Date:** 2026-10-28
 - **Amends:** [ai-robot ADR-0015](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0015-set-up.md)'s decision 4: set-up registers the device into a home that the app chooses, not to the owner's account, and the cloud issues the challenge that the device signs for that home (decision 2).
 - **Revised:** 2026-10-28: the challenge that a device signs at set-up carries the home, as set-up 2.0 specifies.

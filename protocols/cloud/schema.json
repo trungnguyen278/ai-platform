@@ -205,7 +205,7 @@
     },
     "drop_in_configure": {
       "type": "object",
-      "description": "Its owner turns the device's Drop In on, or its owner or an admin turns it off (README, Drop In). Since 3.15.",
+      "description": "A person of its home turns the device's Drop In on or off (README, Drop In). Since 3.15.",
       "required": ["on"],
       "properties": {"on": {"type": "boolean"}}
     },

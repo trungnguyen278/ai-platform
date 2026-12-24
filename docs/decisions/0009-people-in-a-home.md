@@ -1,6 +1,6 @@
 # 0009 — People in a home: what roles allow, how people join, how a home changes hands
 
-- **Status:** Accepted
+- **Status:** Accepted; its admins, in decisions 2, 3, 4 and 6, superseded by [ADR-0028](0028-a-home-without-admins.md), where the members manage the home's devices and the owner alone its people
 - **Date:** 2026-11-03
 - **Amended by:**
   - [ADR-0022](0022-hostnames.md), in the revision of 2026-12-16: the link that the app shares is the one that the cloud gives, `https://orbitai.io.vn/join#` then the code, and the page's button opens the app by its scheme, `vn.io.orbitai.app`;

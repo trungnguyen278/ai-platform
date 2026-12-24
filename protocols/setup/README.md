@@ -186,7 +186,7 @@ The app sends one request at a time, and waits for its answer, which follows it 
   - `time_zone` is an IANA name. One the device does not know gets the error `time_zone`, and nothing changes;
   - the device answers with what it keeps. The owner may change both later, on the device or through the cloud.
 - **`register`** is refused with the error `bound` by a device that is already bound: a new owner needs a reset (PROV-4). The device uses `server` from then on, as the server it was registered with.
-  - The app gets `challenge` and `server` from the cloud, for the home the device is to join, as a member allowed to add devices: the owner or an admin ([ADR-0005](../../docs/decisions/0005-homes.md); [the app API](../app/README.md#adding-a-device)).
+  - The app gets `challenge` and `server` from the cloud, for the home the device is to join, as a person allowed to add devices: the home's owner or one of its members ([ADR-0028](../../docs/decisions/0028-a-home-without-admins.md); [the app API](../app/README.md#adding-a-device)).
   - The device never learns the home: the challenge carries it.
   - The app relays the registration to the cloud, and sends `finish` once the cloud has answered. After a refusal, such as for a challenge that expired, it may send `register` again in the same session, with a new challenge: the device, not bound yet, signs again.
 - **`finish`** on a device that is not registered leaves it unbound: it then offers set-up again.
@@ -235,7 +235,7 @@ The steps that a person lives are [ADR-0013's](../../docs/decisions/0013-setting
 - **After an interruption,** the app first looks for the device in the home, by the `id` that `info` gave, if it kept it. Otherwise the person opens set-up on the device again, if it has closed, and the app starts a new session with the code shown then. `info` and the home's devices say where things stood:
   - **joined, not registered:** the device is on its network, so the network is skipped, and its registration is a new one;
   - **registered, without `finish`:** the device may have reached its server since. It is then bound and in the home, and the app goes on to its name. Otherwise it is not bound yet, and its registration again gets `200`, with the device that the cloud holds. A `bound` error to `register` means that it was bound meanwhile;
-  - **registered, its name not confirmed:** the device has, in the home, the name that its registration brought, which its page lets the owner and admins change.
+  - **registered, its name not confirmed:** the device has, in the home, the name that its registration brought, which its page lets the people of the home change.
 
 ## The registration
 

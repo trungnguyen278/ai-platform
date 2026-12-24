@@ -1,5 +1,5 @@
 {
-  "description": "An owner adds a robot to her home at set-up, with a challenge that the robot's key signs. The answer is lost, and the retry gets it again. The robot's registration brings its own name, which the owner changes while the app waits until the robot connects. A member sees the home's devices, and cannot add or rename one. The robot loses its state: another home cannot take it, and the first takes it again, with the name it had there. The owner removes it, and, set up again, it comes back as a new device. The registrations' signatures are real: each verifies with the key in its header, made for this example, whose thumbprint is A9J9ACDRqGsoYjAJJK-upx23ibV7l4Bofp0C6uidqC8.",
+  "description": "An owner adds a robot to her home at set-up, with a challenge that the robot's key signs. The answer is lost, and the retry gets it again. The robot's registration brings its own name, which the owner changes while the app waits until the robot connects. A member sees the home's devices, and renames one, as the owner can (ADR-0028). The robot loses its state: another home cannot take it, and the first takes it again, with the name it had there. The owner removes it, and, set up again, it comes back as a new device. The registrations' signatures are real: each verifies with the key in its header, made for this example, whose thumbprint is A9J9ACDRqGsoYjAJJK-upx23ibV7l4Bofp0C6uidqC8.",
   "messages": [
     {
       "note": "Linh owns the home, and has signed in, as in sign-in.json. She sets a robot up over Bluetooth, as in set-up's session.json: it has joined the home's Wi-Fi network, which reaches the Internet, and taken the home's languages and time zone."
@@ -174,7 +174,7 @@
       }
     },
     {
-      "note": "Minh, a member of the home, sees its devices, and cannot add or rename one."
+      "note": "Minh, a member of the home, sees its devices, and manages them as Linh does: he renames the robot \"Robot Bi\", as Linh had tried to on her tablet."
     },
     {
       "from": "app",
@@ -204,34 +204,27 @@
     },
     {
       "from": "app",
-      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/device-challenges"
-    },
-    {
-      "from": "cloud",
-      "status": 403,
-      "message": {
-        "type": "/app/v1/problems/role_required",
-        "title": "Role required",
-        "status": 403,
-        "detail": "A member cannot add devices."
-      }
-    },
-    {
-      "from": "app",
       "request": "PATCH /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
       "message": {
-        "name": "Robot",
+        "name": "Robot Bi",
         "etag": "W/\"2\""
       }
     },
     {
       "from": "cloud",
-      "status": 403,
+      "status": 200,
       "message": {
-        "type": "/app/v1/problems/role_required",
-        "title": "Role required",
-        "status": 403,
-        "detail": "A member cannot rename devices."
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Robot Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.4.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
+        "etag": "W/\"3\""
       }
     },
     {
@@ -303,7 +296,7 @@
       "status": 200,
       "message": {
         "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
-        "name": "Bi",
+        "name": "Robot Bi",
         "kind": "robot",
         "model": "concept-v0",
         "software": "0.4.0",
@@ -312,7 +305,7 @@
         "update": {
           "required": false
         },
-        "etag": "W/\"2\""
+        "etag": "W/\"3\""
       }
     },
     {
