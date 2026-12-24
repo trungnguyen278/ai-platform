@@ -902,13 +902,14 @@ def check_later_features() -> list[str]:
 
 # The entries of an example's `messages`, each a form of fields that it must hold and may hold:
 # a note; a message from a sender of the schema; on the cloud link, what plays on a track; and
-# in the app API, a request, which its answer follows at once (shape_problems).
+# in the app API, a request, which its answer follows at once (shape_problems), each with the
+# header fields that it shows.
 ENTRY_FORMS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     "note": (frozenset({"note"}), frozenset()),
     "message": (frozenset({"from", "message"}), frozenset()),
     "audio": (frozenset({"from", "audio"}), frozenset()),
     "request": (frozenset({"from", "request"}), frozenset({"message", "headers"})),
-    "answer": (frozenset({"from", "status"}), frozenset({"message"})),
+    "answer": (frozenset({"from", "status"}), frozenset({"message", "headers"})),
 }
 # Each protocol's examples: the fields that they hold beside `description` and `messages`, and
 # the forms of their entries. A protocol that is not here fails the check.
@@ -923,11 +924,14 @@ EXAMPLE_FORMS: dict[str, tuple[frozenset[str], tuple[str, ...]]] = {
 # tokens (RFC 9110, sections 5.1 and 5.6.2); a GET, HEAD or DELETE has no content (sections
 # 9.3.1, 9.3.2 and 9.3.5). An answer is final, 200 to 599 (section 15: 1xx are interim,
 # section 15.2), and a 204 or 304 has no content (sections 15.3.5 and 15.4.5). A problem's
-# `status` is the answer's (RFC 9457, section 3.1.2).
+# `status` is the answer's (RFC 9457, section 3.1.2). The app API's `429` says when to ask again,
+# in `Retry-After`, whose name is compared without case (RFC 9110, section 5.1), in the whole
+# seconds of its delay-seconds (section 10.2.3; the README's Errors, since 1.22).
 REQUEST_LINE = re.compile(r"(GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE|PATCH) /[!-~]*")
 FIELD_NAME = re.compile(r"[!#$%&'*+\-.^_`|~0-9A-Za-z]+")
 NO_REQUEST_CONTENT = frozenset({"GET", "HEAD", "DELETE"})
 NO_ANSWER_CONTENT = frozenset({204, 304})
+DELAY_SECONDS = re.compile(r"[0-9]+")
 
 
 def entry_form(entry: Any, forms: tuple[str, ...]) -> str | None:
@@ -947,19 +951,22 @@ def entry_problem(form: str, entry: dict[str, Any], senders: list[str]) -> str |
     if form in ("message", "audio") and entry["from"] not in senders:
         return f"its {form} is from no sender of the schema"
     if form == "request":
-        line, headers = entry["request"], entry.get("headers", {})
+        line = entry["request"]
         if entry["from"] != "app":
             return "a request that is not from the app"
         if not isinstance(line, str) or not REQUEST_LINE.fullmatch(line):
             return "its `request` is not an HTTP method and a path"
         if line.split(" ")[0] in NO_REQUEST_CONTENT and "message" in entry:
             return f"a {line.split(' ')[0]} with content"
+    if form in ("request", "answer"):
+        headers = entry.get("headers", {})
         if not isinstance(headers, dict) or not all(
                 FIELD_NAME.fullmatch(name) and isinstance(value, str)
                 for name, value in headers.items()):
             return "its `headers` are not HTTP fields"
     if form == "answer":
         status, body = entry["status"], entry.get("message")
+        retry_after = [value for name, value in headers.items() if name.lower() == "retry-after"]
         if entry["from"] != "cloud":
             return "an answer that is not from the cloud"
         if not isinstance(status, int) or not 200 <= status <= 599:
@@ -968,6 +975,8 @@ def entry_problem(form: str, entry: dict[str, Any], senders: list[str]) -> str |
             return f"a {status} with content"
         if isinstance(body, dict) and "type" in body and body.get("status", status) != status:
             return "its problem's `status` is not the answer's"
+        if status == 429 and not any(DELAY_SECONDS.fullmatch(value) for value in retry_after):
+            return "a 429 without `Retry-After` in whole seconds"
     return None
 
 
@@ -1011,6 +1020,8 @@ PLANTED_SENDERS = ["app", "cloud", "device"]
 PLANTED_GET = {"from": "app", "request": "GET /app/v1/homes"}
 PLANTED_OK = {"from": "cloud", "status": 200, "message": {}}
 PLANTED_PROBLEM = {"type": "about:blank", "title": "Conflict", "status": 409}
+PLANTED_BUSY = {"type": "about:blank", "title": "Too Many Requests", "status": 429}
+PLANTED_429 = {"from": "cloud", "status": 429, "message": PLANTED_BUSY}
 
 
 def planted(*messages: Any, **fields: Any) -> dict[str, Any]:
@@ -1032,6 +1043,14 @@ PLANTED_SHAPES: tuple[tuple[str, Any, bool], ...] = (
         {"from": "cloud", "status": 400, "message": {"type": "about:blank", "title": "t"}},
         {"from": "app", "request": "POST /a", "message": {}},
         {"from": "cloud", "status": 200, "message": {"status": "active"}},
+        {"from": "app", "request": "POST /a"},
+        {"from": "cloud", "status": 429, "headers": {"Retry-After": "6"}, "message": PLANTED_BUSY},
+        {"from": "app", "request": "POST /a"},
+        {"from": "cloud", "status": 429, "headers": {"retry-after": "0"}},
+        {"from": "app", "request": "POST /a"},
+        {"from": "cloud", "status": 503, "headers": {"Retry-After": "Wed, 23 Dec 2026 10:00:00 GMT"}},
+        {"from": "app", "request": "POST /a"},
+        {"from": "cloud", "status": 200, "headers": {"Retry-After": "6"}},
         cloud_link={}), True),
     ("cloud", planted({"note": "n"}, {"from": "device", "message": {}},
                       {"from": "device", "audio": "a"}), True),
@@ -1085,6 +1104,19 @@ PLANTED_SHAPES: tuple[tuple[str, Any, bool], ...] = (
     ("app", planted(PLANTED_GET, {**PLANTED_OK, "status": 204}), False),
     ("app", planted(PLANTED_GET, {**PLANTED_OK, "status": 304}), False),
     ("app", planted(PLANTED_GET, {**PLANTED_OK, "status": 404, "message": PLANTED_PROBLEM}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_OK, "headers": [["Retry-After", "6"]]}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_OK, "headers": {"Retry After": "6"}}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_OK, "headers": {"Retry-After": 6}}), False),
+    ("app", planted(PLANTED_GET, PLANTED_429), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_429, "headers": {}}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_429, "headers": {"Retry-After": ""}}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_429, "headers": {"Retry-After": "6.5"}}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_429, "headers": {"Retry-After": "-6"}}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_429, "headers": {"Retry-After": "6 "}}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_429, "headers": {"Retry-After": "\u0666"}}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_429, "headers": {
+        "Retry-After": "Wed, 23 Dec 2026 10:00:00 GMT"}}), False),
+    ("app", planted(PLANTED_GET, {**PLANTED_429, "headers": {"Retry-Later": "6"}}), False),
     # Their order.
     ("app", planted(PLANTED_OK, PLANTED_GET, PLANTED_OK), False),
     ("app", planted(PLANTED_GET, {"note": "n"}, PLANTED_OK), False),

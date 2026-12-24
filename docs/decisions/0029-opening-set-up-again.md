@@ -3,6 +3,7 @@
 - **Status:** Accepted, 2026-12-24, delegated: the coordinator's brief of 2026-12-24 asks the protocols for the two ways into set-up that ai-robot's [ADR-0033](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0033-set-up-from-the-power-button.md) (Accepted, 2026-12-24) decided, its decisions 1 and 4, and leaves their details to prior art.
 - **Date:** 2026-12-24
 - **Amends:** [ADR-0013](0013-setting-devices-up.md), decision 4: a device already bound opens set-up when someone asks on it, and also when the home's owner or one of its members asks from the app, and by itself while it has lost its network.
+- **Amended by:** [ADR-0034](0034-limits-on-relayed-requests.md), 2026-12-25, decision 2: the requests to open set-up are limited in number, as every request that the cloud relays to a device, by `device_relay_rate`, 30 at once, then 100 an hour, at most for each device, and `relay_rate` for each account; and decision 8: `attempts` is a limit of set-up 2.5, 20 at most, so that a 1% chance takes more than ten days of requests, counting someone who also makes the device lose its network; past a rate the cloud answers `429`, and asks the device nothing.
 
 ## Context
 
