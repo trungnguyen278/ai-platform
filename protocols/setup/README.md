@@ -238,7 +238,7 @@ The steps that a person lives are [ADR-0013's](../../docs/decisions/0013-setting
 
 - **After an interruption,** the app first looks for the device in the home, by the `id` that `info` gave, if it kept it. Otherwise the person opens set-up again, on the device or, for a device already bound, from the app, if it has closed, and the app starts a new session with the code shown then. `info` and the home's devices say where things stood:
   - **joined, not registered:** the device is on its network, so the network is skipped, and its registration is a new one;
-  - **registered, without `finish`:** the device may have reached its server since. It is then bound and in the home, and the app goes on to its name. Otherwise it is not bound yet, and its registration again gets `200`, with the device that the cloud holds. A `bound` error to `register` means that it was bound meanwhile;
+  - **registered, without `finish`:** the device may have reached its server since. It is then bound and in the home, and the app goes on to its name. Otherwise it is not bound yet, or held, if it asked before its registration reached the cloud ([Held for its home](../cloud/README.md#held-for-its-home)), and its registration again gets `200`, with the device that the cloud holds, which ends the hold. A `bound` error to `register` means that it was bound meanwhile;
   - **registered, its name not confirmed:** the device has, in the home, the name that its registration brought, which its page lets the people of the home change.
 
 ## The registration
@@ -251,7 +251,7 @@ A JWT ([RFC 7519](https://www.rfc-editor.org/rfc/rfc7519)), signed with ES256 by
 | `iss`, `sub` | The device's identifier |
 | `aud` | The server's address, as `register` gave it |
 | `nonce` | The challenge |
-| `jti` | A random identifier |
+| `jti` | A random identifier, which nobody can guess, of at least 128 bits from a cryptographically secure generator, since a held device's way back rests on it; no side writes it to its logs. The device keeps it: its assertions name it, as `registration`, from the cloud link 3.17 ([Held for its home](../cloud/README.md#held-for-its-home)) |
 
 - **No `iat` or `exp`.** Before it first connects, the device's clock may not be set. The challenge makes the registration fresh: the server issues it for one registration, and lets it expire.
 - **What the server checks**, before it binds:
@@ -262,7 +262,7 @@ A JWT ([RFC 7519](https://www.rfc-editor.org/rfc/rfc7519)), signed with ES256 by
 
   How the cloud answers the app, and what else it refuses, such as a key or an identifier that another device holds, is [the app API's](../app/README.md#adding-a-device).
 - **What it binds** into the home it issued the challenge for (SEC-3, SEC-6): the device's identifier, and its key with the key's thumbprint ([RFC 7638](https://www.rfc-editor.org/rfc/rfc7638)), which the device's assertions name as `kid` ([the cloud link](../cloud/README.md#tokens-from-the-server)).
-- **The device learns that it is bound** when the token endpoint of `server` first accepts its assertion (`/device/token`, the cloud link 3.0). It keeps that, to work offline. An answer of `invalid_client` makes it unbound again: it then offers set-up (PROV-3).
+- **The device learns that it is bound** when the token endpoint of `server` first accepts its assertion (`/device/token`, the cloud link 3.0). It keeps that, to work offline. An answer of `invalid_client` makes it unbound again: it then offers set-up (PROV-3). An answer of `authorization_pending` holds it, from the cloud link 3.17: its home did not bind this registration, so it serves no one, and says that it belongs to a home, until a person of that home sets it up again or confirms it ([Held for its home](../cloud/README.md#held-for-its-home)).
 
 ## Limits
 

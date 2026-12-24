@@ -11,7 +11,7 @@
       "update": {"channel": "stable", "channels": ["stable", "beta"], "automatic": true,
                  "defaults": ["channel", "automatic"]}
     }},
-    {"note": "The hello names both choices as defaults, so the cloud keeps beta and off, and gives them back. The app reads the robot's defaults until the robot reports again. Whether the app's registration reaches the cloud before this hello or after it changes nothing."},
+    {"note": "The hello names both choices as defaults, so the cloud keeps beta and off, and gives them back. The app reads the robot's defaults until the robot reports again. At this exchange's version, 3.12, whether the app's registration reaches the cloud before this hello or after it changes nothing; from 3.17, a device that names its registration is held until it does, and sends no hello before (Held for its home)."},
     {"from": "cloud", "message": {
       "type": "hello", "protocol": "3.12", "session": "01a28c74-e2a0-7c58-9d2e-6f1a3b5c8e40",
       "resumed": false, "time": "2026-12-19T04:00:00.170Z", "ping_interval": 20,
