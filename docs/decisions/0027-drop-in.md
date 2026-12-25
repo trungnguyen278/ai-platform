@@ -6,6 +6,7 @@
 - **Amended by:**
   - [ADR-0028](0028-a-home-without-admins.md), in decisions 1.2, 1.3, 2 and 7.2: the owner and the members turn a device's Drop In on and off in the app, with the phone's own lock right before it is turned on, and the owner alone reads and ends anyone's Drop Ins;
   - [ADR-0030](0030-deleting-drop-in-records-at-once.md), in decision 7.2: the owner also deletes, at once, the records of all the home's Drop Ins that have ended, and a Drop In under way goes on, with its record.
+  - [ADR-0035](0035-fields-a-resumed-session-cannot-carry.md), 2026-12-25, in decision 2: the cloud keeps no Drop In setting to give back, and gives none back, since a turn-off on the device, made offline or in a session of before 3.15, may never reach it: a device that loses its data starts from off, and a person of the home turns Drop In on again in the app.
 
 ## Context
 

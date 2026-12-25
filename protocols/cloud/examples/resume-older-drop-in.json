@@ -1,0 +1,56 @@
+{
+  "description": "A device of 3.15 that resumes a session of 3.14, which began while its cloud spoke 3.14 (the README's A resuming hello, bye and Drop In, from 3.18): the cloud takes no drop_in from the resuming hello, ends the session once quiet, from the robot's first ping, with bye newer_version, and takes it in the new session of 3.15. Later, Drop In is turned off on the robot while it is offline, and the robot loses its data: the cloud gives no on back.",
+  "messages": [
+    {"note": "The robot speaks 3.15, and began this session while its cloud spoke 3.14, so the session is of 3.14, which a resume keeps. Its connection was lost; meanwhile the cloud was upgraded to 3.18, and still holds the session. Its Drop In is on, as a person of its home set it in the app."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.15",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.9.0"},
+      "time": "2026-12-25T04:00:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "privacy", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "drop_in": {"on": true},
+      "resume": {"session": "01a2a9a3-9600-7a2d-9c3b-4f6e8a1d2b90", "received": 5}
+    }},
+    {"note": "A device.changed of 3.14 carries no drop_in, and the cloud sends no drop_in.configure in a session of 3.14, so nothing in this session could correct the hello's drop_in. The cloud takes none of it, and holds no Drop In setting for the robot: the app shows none."},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.14", "session": "01a2a9a3-9600-7a2d-9c3b-4f6e8a1d2b90",
+      "resumed": true, "received": 9, "time": "2026-12-25T04:00:00.170Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }},
+    {"note": "Neither side has anything to send again, and nothing of the robot's differs from its hello, so it sends no device.changed. 04:00:01.300: its first ping, a random fraction of ping_interval after it read the cloud's hello; it would have come after what the robot sends again and its device.changed, had there been any."},
+    {"from": "device", "message": {"type": "ping", "received": 5}},
+    {"from": "cloud", "message": {"type": "pong", "received": 9}},
+    {"note": "From that ping, the cloud holds all that the resume asked of the robot. No conversation is open, and the cloud waits on the robot for no answer: the session is quiet, and of a version below both the cloud's and the robot's, so the cloud ends it."},
+    {"from": "cloud", "message": {"type": "bye", "reason": "newer_version"}},
+    {"note": "04:00:02.100: as after any reason that it does not handle otherwise, the robot connects again after the backoff, a random wait of up to reconnect_first, 1 s, since its hello exchange completed, for a new session, which names no session to resume."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.15",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.9.0"},
+      "time": "2026-12-25T04:00:02.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "privacy", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "drop_in": {"on": true}
+    }},
+    {"note": "The session is of 3.15: the cloud takes the hello's drop_in, and the app shows the robot's Drop In on, with its switch."},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.15", "session": "01a2ab5b-1266-7c3e-8f2a-5d9b1e7c4a60",
+      "resumed": false, "time": "2026-12-25T04:00:02.160Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }},
+    {"note": "At 08:40, the robot's network goes down. At 08:45, someone at the robot turns Drop In off among its own settings; no session is open to report it in. At 09:10, the robot recreates its data partition: it keeps its identifier and its key, but no longer its Drop In setting, nor that it was turned off. At 09:55, a person of its home sets it up again, and it registers again into the home, and connects with no session to resume."},
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.15",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.9.0"},
+      "time": "2026-12-25T10:00:00.100Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "privacy", "system"],
+      "conversations": true, "media": ["livekit"], "events": [],
+      "drop_in": {"on": false, "default": true}
+    }},
+    {"note": "The cloud keeps no Drop In setting to give back, so its hello has no choices, and the robot's Drop In stays off until a person of the home turns it on again in the app. A cloud that gave back the on that it last learned would turn Drop In back on against the turn-off, which the robot no longer remembers (PRIV-1)."},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.15", "session": "01a2aca4-a196-7e05-b4c8-2a6f9d3e1b75",
+      "resumed": false, "time": "2026-12-25T10:00:00.160Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }}
+  ]
+}

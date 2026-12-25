@@ -5,6 +5,7 @@
 - **Amends:**
   - [ADR-0016](0016-device-updates.md)'s decision 2, where `rolled_back` is a new version that did not start: it also reports a fallback, from a version that the device had committed;
   - [ADR-0017](0017-update-channels.md)'s decision 5, where the owner's choices go with the device's registration: the cloud keeps them apart from the device's defaults, and gives them back to a device of its home that holds none of them.
+- **Amended by:** [ADR-0035](0035-fields-a-resumed-session-cannot-carry.md), in decision 1: the cloud also drops the choices that it keeps of a device in a session of before 3.8, which cannot report them, so that a choice changed on the device there never comes back over it.
 
 ## Context
 
