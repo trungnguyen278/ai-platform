@@ -1,0 +1,81 @@
+{
+  "description": "A member's app asks the home's robot to open set-up too often, past the account's rate on the requests that the cloud relays to a device, from version 1.22 (the README's How often a device is asked, ADR-0034): the cloud answers 429, with Retry-After, and asks the robot nothing, and relays the request again once the account's rate has room.",
+  "cloud_link": {
+    "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5": "3.16"
+  },
+  "messages": [
+    {
+      "note": "Minh, a member of Linh's home, has signed in, as Linh does in sign-in.json. The home's robot speaks the cloud link 3.16 and opens set-up on request, as in setup-open.json, and set-up is open on it. Minh's app, with a fault, has just asked it to open set-up ten times in the same second: the cloud relayed each, and the robot answered each as in setup-open.json, with the code that it already shows. That spends the account's relay_rate, 10 a minute, but not the robot's device_relay_rate."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:openSetup"
+    },
+    {
+      "from": "cloud",
+      "status": 429,
+      "headers": {
+        "Retry-After": "6"
+      },
+      "message": {
+        "type": "about:blank",
+        "title": "Too Many Requests",
+        "status": 429
+      }
+    },
+    {
+      "note": "Nothing reached the robot, and the request counts for neither rate. The app says that too many requests have been made, without naming whose, and to ask again in 6 s, and sends nothing again by itself. It reads the robot once: set-up is open, so it offers to go on with set-up instead."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.10.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
+        "setup": {
+          "open": true
+        },
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "Set-up closes once its window ends, with no session. Minh asks again, long after the 6 s, when the account's rate has room again, and the robot's too: the cloud relays the request, and the robot opens set-up with a new code on its screen."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes/01a1a592-7000-71fb-9722-9e6fccd5bf7b/devices/4a4ce4bd-2853-43d8-98dc-3dc06daec6e5:openSetup"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "4a4ce4bd-2853-43d8-98dc-3dc06daec6e5",
+        "name": "Bi",
+        "kind": "robot",
+        "model": "concept-v0",
+        "software": "0.10.0",
+        "connected": true,
+        "create_time": "2026-11-05T09:00:03Z",
+        "update": {
+          "required": false
+        },
+        "setup": {
+          "open": true
+        },
+        "etag": "W/\"2\""
+      }
+    }
+  ]
+}
