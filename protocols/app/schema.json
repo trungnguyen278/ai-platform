@@ -649,7 +649,7 @@
       "properties": {
         "error": {
           "$ref": "#/$defs/code",
-          "description": "invalid_request, invalid_client, invalid_grant or unsupported_grant_type"
+          "description": "invalid_request, invalid_client, invalid_grant, unsupported_grant_type or temporarily_unavailable"
         },
         "error_description": {
           "type": "string",
