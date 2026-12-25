@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Cloud link, version 3.17",
+  "title": "Cloud link, version 3.18",
   "description": "Every message of protocols/cloud/README.md. On the control channel, each is one WebSocket text message: validate a device's against #/$defs/from_device, the cloud's against #/$defs/from_cloud. In a conversation's room, each is one text stream: validate the agent's against #/$defs/from_agent, the device's against #/$defs/from_device_in_room. Unknown message types and fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {"type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
@@ -124,10 +124,10 @@
     },
     "choices": {
       "type": "object",
-      "description": "The owner's choices that the cloud keeps, of those that the device's hello names its defaults: in its update's defaults, and its Drop In setting with default (README, A device that lost its data; Drop In). Since 3.12; drop_in since 3.15.",
+      "description": "The owner's choices that the cloud keeps, of those that the device's hello names its defaults: in its update's defaults, and, from a cloud of 3.15 to 3.17, its Drop In setting with default (README, A device that lost its data; Drop In). Since 3.12; drop_in from 3.15 to 3.17, since a cloud of 3.18 gives none.",
       "properties": {
         "update": {"$ref": "#/$defs/update_configure", "description": "Of each choice, the value that the device last reported without naming it in defaults"},
-        "drop_in": {"$ref": "#/$defs/drop_in_configure", "description": "The setting that the device last reported without default"}
+        "drop_in": {"$ref": "#/$defs/drop_in_configure", "description": "From a cloud of 3.15 to 3.17: the setting that the device last reported without default"}
       },
       "anyOf": [{"required": ["update"]}, {"required": ["drop_in"]}]
     },

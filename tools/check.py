@@ -185,15 +185,16 @@ def app_devices(examples: dict[str, Any]) -> Iterator[tuple[int, dict[str, Any]]
 
 
 def cloud_link_of(examples: dict[str, Any], device: dict[str, Any]) -> Any:
-    """The cloud link that an app example's `cloud_link` says `device` speaks, by its `id`, or
-    None when it names none."""
+    """The cloud link by which an app example's `cloud_link` says the cloud gives `device`'s
+    fields, by its `id`, or None when it names none."""
     links, name = examples.get("cloud_link"), device.get("id")
     return links.get(name) if isinstance(links, dict) and isinstance(name, str) else None
 
 
 def link_problems(where: str, examples: dict[str, Any]) -> list[str]:
     """Problems with the devices' `update` in an app example's messages, against the
-    cloud link that its `cloud_link` says each device speaks, by its `id`, which it must name for
+    cloud link by which its `cloud_link` says the cloud gives each device's fields, by its `id`,
+    which it must name for
     each device that reports its updates."""
     problems = []
     for _, record in app_devices(examples):
