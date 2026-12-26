@@ -75,8 +75,8 @@ Every repository pins this one at `platform/`, so its tests read `platform/vecto
 4. **Time:** takes at most the file's `seconds` over each vector, read and validation together, on the machine that runs the tests. A reader or a validation that is linear in the text takes well under a second on a desktop PC; a quadratic one takes hours at 1 MiB.
 
 Where each side runs them:
-- **ai-cloud:** `read_json` and `protocol_schema(protocol, definition).problem` (`src/ai_cloud/shared/protocols.py`), for the cloud link, set-up and the app API.
-- **ai-robot:** `read_json` and its `Schema` (`software/src/ai_robot/core/data.py`), for the cloud link and set-up.
+- **ai-cloud:** `read_json` and `protocol_schema(protocol, definition).problem` (`src/ai_cloud/shared/protocols.py`), for every protocol.
+- **ai-robot:** `read_json` and its `Schema` (`software/src/ai_robot/core/data.py`), for every protocol.
 - **ai-app:** `readJson` (`src/shared/protocols/json.ts`) and the generated checks of each definition, for the app API and set-up.
 
 A side that orders versions, as the cloud orders a device's `software` against its lowests, runs `versions.json`, in at most its `seconds` a vector:
@@ -87,7 +87,7 @@ A side that chooses a release from a channel file runs `choosing.json`, in at mo
 
 A device runs `phasing.json`, in at most its `seconds` a vector: it gives `device_id` and `version` to its bucket, and gets `bucket`. `prefix` shows where a wrong bucket goes wrong.
 
-Every side that shows text to people runs `showing.json`, in at most its `seconds` a vector: it gives `text` to the function that its catalog module applies to each string value, and that it applies to a value shown alone, and gets `shows`. ai-cloud and ai-robot run it in their catalog modules, ai-robot in its screen's renderer too, and ai-app in its catalog module and wherever it shows a value alone.
+Every side that shows text to people runs `showing.json`, in at most its `seconds` a vector: it gives `text` to the function that its catalog module applies to each string value, and that it applies to a value shown alone, and gets `shows`. ai-cloud runs it in its catalog module, ai-robot in its screen's renderer, which shows its texts (`ui/tests/catalogs.js`), and ai-app in its catalog module and wherever it shows a value alone.
 
 ## Changing them
 
