@@ -1,0 +1,47 @@
+{
+  "description": "Signing out while the cloud cannot serve, from version 1.24 (the README's Signing out and Errors): the cloud answers the revocation 503 temporarily_unavailable, with no Retry-After; the app signs the phone out at once all the same, keeps the refresh token that it set apart for its revocation alone before it sent it, and sends the revocation again later, with a backoff, which the cloud answers 200.",
+  "messages": [
+    {
+      "note": "Linh has signed in on her Android phone, as in sign-in.json, and signs out. Before the app sends the revocation, it sets the refresh token apart, in the phone's secure storage, for that alone. A store that the cloud needs to end the session cannot serve now."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/revoke",
+      "message": {
+        "token": "nGXqrRBnbi5tNzCpBlt-UGNzZXAt4zodr8dn6HQFibA",
+        "token_type_hint": "refresh_token",
+        "client_id": "ai-app"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 503,
+      "message": {
+        "error": "temporarily_unavailable",
+        "error_description": "a store that the request needs cannot be reached now"
+      }
+    },
+    {
+      "note": "The phone is signed out at once all the same: the app deletes its access token, and shows the sign-in screen. The session may still be open (RFC 7009, section 2.2.1), so the app keeps the refresh token that it set apart, and sends the revocation again after a random wait of up to revoke_first, then up to twice as long after each failed attempt, but no more than revoke_max, since the answer gave no Retry-After."
+    },
+    {
+      "note": "Two minutes later, the cloud serves again."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/revoke",
+      "message": {
+        "token": "nGXqrRBnbi5tNzCpBlt-UGNzZXAt4zodr8dn6HQFibA",
+        "token_type_hint": "refresh_token",
+        "client_id": "ai-app"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200
+    },
+    {
+      "note": "The session has ended, and its access tokens stop working at once. The app deletes the refresh token."
+    }
+  ]
+}
