@@ -6,13 +6,14 @@ The device's core AI runs in the cloud. The device listens, plays, shows and act
 - the session: what the device is and can do, the cloud's calls, and the device's events;
 - conversations: opened on the session, with their audio in a LiveKit room of their own.
 
-Version **3.18**:
+Version **3.19**:
 - It builds on:
   - [ADR-0006](../../docs/decisions/0006-two-channels.md): a control channel always on, and media only to talk;
   - [ADR-0015](../../docs/decisions/0015-factory-reset.md): a device that leaves its home before its factory reset;
   - [ADR-0016](../../docs/decisions/0016-device-updates.md): a device's updates, which it reports, and the versions that the cloud requires;
   - [ADR-0017](../../docs/decisions/0017-update-channels.md): the update channels, the cloud's notices of their releases, and the owner's requests;
-  - [ADR-0026](../../docs/decisions/0026-voice-conversations-across-the-sides.md), decision 5, and [ADR-0027](../../docs/decisions/0027-drop-in.md): a person of the home who drops in on a device, as on Alexa;
+  - [ADR-0026](../../docs/decisions/0026-voice-conversations-across-the-sides.md), decision 1, and [ADR-0036](../../docs/decisions/0036-a-turn-that-waits-and-a-room-that-closes.md): how a turn closes, what counts as silence, and a room that the cloud closes;
+  - ADR-0026, decision 5, and [ADR-0027](../../docs/decisions/0027-drop-in.md): a person of the home who drops in on a device, as on Alexa;
   - [ADR-0029](../../docs/decisions/0029-opening-set-up-again.md): set-up that the home's owner or a member asks a device to open, from the app, so that it can be given another network;
   - [ADR-0023](../../docs/decisions/0023-a-device-that-lost-its-data.md): a device that lost its data, which gets its owner's choices back from the cloud, and a fallback, which it reports;
   - [ADR-0032](../../docs/decisions/0032-a-device-that-lost-its-data-set-up-again.md): a device that lost its data, held until a person of its home sets it up again or confirms it, as the phones serve no one but their owner;
@@ -23,6 +24,7 @@ Version **3.18**:
 - [`schema.json`](schema.json) defines every message, in JSON Schema 2020-12, and [`examples/`](examples/) holds whole exchanges.
 
 **Version notes:**
+- **3.19** writes down how the turns of a conversation close, by [ADR-0026](../../docs/decisions/0026-voice-conversations-across-the-sides.md), and settles what that ADR left open ([Turns and responses](#turns-and-responses), [ADR-0036](../../docs/decisions/0036-a-turn-that-waits-and-a-room-that-closes.md)): a turn in which the cloud waits for the user to go on is dropped after `input_wait`, `unfinished`, so that none stays open with nobody speaking; and what counts as silence for `idle` ([Ending](#ending)). It also has a device take a room that the cloud closed for an end whose reason is on its way, not for a loss ([The room](#the-room)): it waits `end_timeout` for the `conversation.end`. And the first wait of the backoff is up to `reconnect_first`, whatever came before it ([Staying connected](#staying-connected)). No message changes shape. A 3.18 device reads every 3.19 message: `unfinished` is one more `reason` of `turn.cancel`, whose reasons change nothing that a device does.
 - **3.18** says what the cloud takes from a `hello` that resumes a session of an older version: none of a field that a `device.changed` of the session cannot carry, `update` before 3.8, `drop_in` before 3.15 and `setup` before 3.16, since nothing in the session could correct it; and it ends such a session once quiet, with `bye` `newer_version`, so that the device opens one of the newer version, counting from the device's first `ping` on the resumed connection, which now follows all that the device sends again and its `device.changed` ([`hello`](#hello), [Resuming a session](#resuming-a-session), [ADR-0035](../../docs/decisions/0035-fields-a-resumed-session-cannot-carry.md)). The cloud also gives back no Drop In setting, in a session of any version: a device that loses its data starts from off, since a turn-off on the device, made offline or in a session of before 3.15, may never have reached the cloud (PRIV-1, [Drop In](#drop-in)). One new reason of `bye`, which a device of 3.17 handles as any other, connecting again for a new session; a device of 3.17 that sends again before it pings, as ai-robot does, and pings before its `device.changed`, loses only that correction to the `bye`, which its new session's `hello` restates, while one whose pings run beside what it sends again can lose some of that too; and a device of 3.17 gets no `drop_in` in `choices` from a cloud of 3.18.
 - **3.17** holds a device that no longer keeps what the set-up that bound it gave it, as the phones serve no one until their owner lets them ([Held for its home](#held-for-its-home), [ADR-0032](../../docs/decisions/0032-a-device-that-lost-its-data-set-up-again.md)). Each assertion names, in `registration`, the registration that the device signed last. The token endpoint gives a token only to a device that names the one that bound it into its home, or that a person of that home has set up again or confirmed since, and otherwise answers `400` `authorization_pending`, as RFC 8628's token endpoint answers a device whose person has not acted yet: the device then asks again in a band, and serves no one meanwhile. A cloud of 3.16 ignores the claim, as JWT has it for a claim not understood ([RFC 7519](https://www.rfc-editor.org/rfc/rfc7519), §4). A device of 3.16 names none, and the cloud takes its assertions as before, as long as it has never named one. A binding that a cloud of 3.16 made has no registration recorded, and is never held.
 - **3.16** lets the home's owner or one of its members ask a device, from the app, to open set-up, so that it can be given another network, as Matter's administrator opens a commissioning window ([Opening set-up](#opening-set-up), [ADR-0029](../../docs/decisions/0029-opening-set-up-again.md)): the cloud's `setup.open`, and the device's `setup`, whether set-up is open on it, in its `hello` and its `device.changed`. A 3.15 side reads every 3.16 message: a cloud of 3.15 ignores `setup` in a `hello`, and a device of 3.16 sends it in no `device.changed` of a session of 3.15.
@@ -198,7 +200,7 @@ Authorization: Bearer eyJhbGciOiJFUzI1NiIs...
   - Pings also keep proxies from closing a quiet connection: Cloudflare, for one, closes a WebSocket on which nothing moves for a while ([Cloudflare](https://developers.cloudflare.com/network/websockets/)).
   - They are messages of this protocol, not WebSocket's Ping frames. A proxy that ends the WebSocket answers those itself, and libraries hide them. A device may still send those, within the link's [frames](#messages); the cloud does not, since 3.11. Links that stay open for hours ping on their own too: Alexa's device SDK sends `GET /ping`, and Discord's gateway and LiveKit's signalling send heartbeats at the pace their server sets ([ADR-0006](../../docs/decisions/0006-two-channels.md)).
 - **Going away.** Before it closes a connection on purpose, such as to restart, the cloud sends `reconnect`, much as Gemini Live sends `GoAway` ([Google](https://ai.google.dev/gemini-api/docs/live-session)). It sends nothing more on that connection. The device connects again at once, after a random wait of up to `reconnect_first` so that devices spread, and resumes its session.
-- **Reconnecting** (SES-4). After a lost connection or a refusal, the device connects again after a random wait, from 0 to `min(reconnect_max, reconnect_first × 2ⁿ)`, where n counts the failed attempts in a row: exponential backoff with full jitter. A completed `hello` exchange resets n. A device refused because it needs an update waits within a band instead, until its software changes ([Update required](#update-required)).
+- **Reconnecting** (SES-4). After a lost connection or a refusal, the device connects again after a random wait, from 0 to `min(reconnect_max, reconnect_first × 2ⁿ)`, where n counts the waits before this one in a row: the first wait is up to `reconnect_first`, and each later one up to twice as long as the one before could be. This is exponential backoff with full jitter. A completed `hello` exchange starts n again at 0. A device refused because it needs an update waits within a band instead, until its software changes ([Update required](#update-required)).
 - **Losses are ordinary.** Proxies restart: Cloudflare ends WebSockets when it releases new code to its network ([Cloudflare](https://developers.cloudflare.com/network/websockets/)). The session is built to survive them.
 
 ### Resuming a session
@@ -532,7 +534,12 @@ Its fields (`$defs/conversation_start`):
 - **The audio heard before the agent.** The device keeps what it hears until an agent subscribes to its microphone. It then sends that audio to the agent as LiveKit's pre-connect audio: a byte stream on the topic `lk.agent.pre-connect-audio-buffer`, with the attributes `trackId` (its microphone's track), `sampleRate` and `channels`, holding 16-bit PCM. LiveKit's agents put that audio before the track's, so that no word is lost ([LiveKit](https://docs.livekit.io/agents/multimodality/audio/)). The device then feeds the track live. A Drop In sends nothing heard before.
 - **No agent.** If no agent subscribes within `agent_timeout`, or the agent leaves and none comes back within it, the device ends the conversation with `no_agent`. A Drop In waits for its person instead, and ends `no_person`.
 - **The format** is Opus, negotiated by WebRTC through SDP ([RFC 7874](https://www.rfc-editor.org/rfc/rfc7874)). This settles NEG-1 to NEG-6 of the requirements without a scheme of our own.
-- **A lost room.** LiveKit resumes after a short loss. When it cannot, the device ends the conversation with `media_lost`.
+- **A lost room.** LiveKit resumes after a short loss. When it cannot, or disconnects the device for any reason but the next one, the device ends the conversation with `media_lost`.
+- **A room that the cloud closed,** a Drop In's too, is an end, not a loss. LiveKit then disconnects the device with the reason `ROOM_DELETED`, "RoomService.DeleteRoom was called" ([LiveKit's protocol](https://github.com/livekit/protocol/blob/91582ac/protobufs/livekit_models.proto), `DisconnectReason`, read 2026-12-30), which only the cloud can call: the device's token does not allow it. Since 3.19, in a session of any version:
+  - **The device waits for the reason.** It streams nothing more, shows that it no longer listens (PRIV-1), with a Drop In's sign gone too, and tells the person of no loss. It waits up to `end_timeout` for the cloud's `conversation.end`, which may still be on its way on the control channel, and takes it as any other. Meanwhile it still holds the conversation, so a `hello` that it sends names it, and the cloud answers with its end.
+  - **With no end within `end_timeout`,** the device ends the conversation itself, `media_lost`, as after a loss. It does so at once, and without telling the person, when someone speaks to it meanwhile, after a Drop In too, and opens the new conversation. What ends a conversation on the device, such as the mute or a factory reset, ends this one too.
+  - **The cloud owes the order:** it ends a conversation before it closes its room, never by closing it, and sends the `conversation.end` at once. It closes the room as soon as the device has left it. If the device has not, it closes it `close_delay` after the end, since a device of 3.18 or before takes the closing for a loss. A Drop In's room it closes at once, so that nobody hears the device past the end (PRIV-1).
+  - [`room-closed.json`](examples/room-closed.json) shows one.
 - **A lost control channel** does not end the conversation: its audio, its turns and its answers go on in the room. Calls to the device wait for the session to resume, and a new session's `hello` names the conversation.
 
 ### Turns and responses
@@ -565,25 +572,40 @@ sequenceDiagram
 | Type | From | Purpose |
 |---|---|---|
 | `turn.start` | agent | The user started speaking |
-| `turn.speech_end` | agent | The user has finished speaking |
-| `turn.cancel` | agent | The turn is dropped |
+| `turn.speech_end` | agent | The user has finished speaking, and the cloud answers |
+| `turn.cancel` | agent | The turn is dropped: it gets no answer |
 | `response.start` | agent | An answer begins; its voice follows on the agent's track |
 | `response.text` | agent | The answer's text, piece by piece |
 | `response.end` | agent | The answer is complete |
 | `response.stop` | agent | Stop playing the answer, now |
 | `response.interrupted` | device | The user spoke over the answer |
 
-- **Turns.** The agent says when the user starts speaking, `turn.start`, and when it judges that they have finished, `turn.speech_end` ([ai-robot ADR-0012](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0012-end-of-speech.md)). Each turn has an identifier the agent makes. `turn.cancel` drops a turn, with a `reason` such as `noise`, or speech not meant for the device.
+- **Turns.** The agent announces a turn with `turn.start` when the user starts speaking, with an identifier that it makes. It then closes the turn with exactly one of two messages ([ai-robot ADR-0012](https://github.com/trungnguyen278/ai-robot/blob/main/docs/decisions/0012-end-of-speech.md), [ADR-0026](../../docs/decisions/0026-voice-conversations-across-the-sides.md), decision 1). [`turns.json`](examples/turns.json) shows each case.
   ```json
   {"type": "turn.speech_end", "turn": "01a18086-9854-7225-8534-4e2bfd22bb42"}
   ```
+  - **`turn.speech_end`: the cloud takes the turn.** The user has finished speaking, and an answer comes. The cloud sends it once it knows both, not as soon as the user falls silent. The device then shows that it thinks, until the answer.
+  - **`turn.cancel`: the cloud drops the turn,** which gets no answer. It comes instead of `turn.speech_end`, so only before the turn's `response.start`: an answer that has begun is stopped with `response.stop`. Unless it plays an answer, the device shows again that it listens, with no sound, no words and no cue for the drop.
+  - **Neither comes** for a turn that is still open when the conversation ends or a new `turn.start` comes, which ends it (SES-8).
+- **A turn that is taken gets one answer, even one with no voice.** When the model has nothing to say, as after a call to a capability, the agent sends the turn's `response.start` and `response.end` with nothing between, and the device stops thinking. Only the conversation's end or a new turn can come before the answer.
+- **Why a turn is dropped** is the `reason` of `turn.cancel`. The device does the same for each, and for one that it does not know: what follows is the cloud's to do.
+
+  | Reason | The turn | The conversation |
+  |---|---|---|
+  | `noise` | Held no words, such as a cough, or the cloud knew of none by the end of `answer_wait` | Goes on, until `idle` |
+  | `not_for_device` | Held words, which the cloud judged not meant for the device | Goes on, until `idle`; but when it is the first turn of a conversation that the device opened, the cloud ends it, `done`, unless a later turn has begun |
+  | `unfinished` | The user stopped midway, and did not go on within `input_wait`. Since 3.19. | The cloud does not end it, even after its first turn. It goes on until `idle`, which the turn may have used up ([What counts as silence](#what-counts-as-silence)) |
+
+- **A turn does not stay open while nobody speaks.** One of two waits of the cloud bounds it at a time, each from the end of the user's speech:
+  - `answer_wait`, for its model to begin an answer, or to say that it waits for the user to go on;
+  - `input_wait`, in its place, once the model says so, such as after "what's the weather in…". When the model says so only after `input_wait` has passed, the cloud drops the turn at once. A model that says again that it waits does not make the wait longer. What the user says within it belongs to the same turn, with no new `turn.start`, and when they stop, `answer_wait` runs again, from the end of what they said.
 - **Answers.** The agent answers with a response. Its voice plays on the agent's track, from about `response.start` to about `response.end`:
   ```json
   {"type": "response.start", "response": "01a18086-9e30-…", "turn": "01a18086-9854-…", "language": "en"}
   {"type": "response.text", "response": "01a18086-9e30-…", "delta": "It is sunny in Hanoi, "}
   {"type": "response.end", "response": "01a18086-9e30-…"}
   ```
-  - `turn` is `null` for an answer that no turn asked for, such as a reminder in a conversation the cloud opened.
+  - `turn` is `null` for an answer that no turn asked for, such as a reminder in a conversation the cloud opened, or what the model says of a call's result once the turn's answer has ended. Such an answer closes no turn: one that is open stays open.
   - `language` is the answer's language: the one the user spoke, among the device's.
   - `response.text` gives the text of the speech in pieces, `delta`, for the screen and the logs.
   - The agent may call capabilities during an answer, such as an expression while it speaks. Its calls go on the control channel, as every call does ([Capabilities](#capabilities-mcp)).
@@ -604,7 +626,7 @@ Either side ends a conversation with `conversation.end` and a `reason`, on the c
 |---|---|---|
 | `done` | cloud | The exchange is over |
 | `user` | both | The user ended it: in words, which the cloud understood, or with a touch |
-| `idle` | device | Nobody spoke, neither the user nor the cloud, for `idle` seconds |
+| `idle` | device | Nobody spoke for `idle` seconds, neither the cloud nor the user in a turn that the cloud took ([What counts as silence](#what-counts-as-silence)) |
 | `longest` | device | The conversation lasted `longest` seconds |
 | `muted` | device | The user muted the microphone |
 | `limit_reached` | cloud | A budget or a quota ran out |
@@ -616,6 +638,14 @@ Either side ends a conversation with `conversation.end` and a `reason`, on the c
 | `error` | both | Anything else |
 
 The device ends a conversation on its own after `idle` or `longest`, whatever the cloud does, so that audio never leaves it for longer than its settings allow (PRIV-1). It does so while its control channel is down too, and then sends no `conversation.end`: its next `hello` names no conversation, which ends the cloud's. When it ends one after a `hello` that named it, it sends its `conversation.end` once the `hello` exchange is complete ([Resuming a session](#resuming-a-session)). A Drop In ends after `longest`, and not after `idle`.
+
+#### What counts as silence
+
+For `idle`, the device adds up the silence since the end of the last answer, one with no voice included, or since the opening while none has come ([ADR-0026](../../docs/decisions/0026-voice-conversations-across-the-sides.md), decision 1.5):
+- **It ends no conversation for a silence** while it plays an answer, while a turn is open, or while a turn that was taken waits for its answer, however slow a call to a capability is.
+- **A turn that was taken** is not silence.
+- **A turn that was dropped** is silence, whole, whatever the reason: from its `turn.start`, or from the end of the last answer when that came later. So is one that a new `turn.start` ended while it was still open, since nobody was answered. So a television that the cloud never answers ends the conversation `idle` after the last answer, or, when a turn is open then, as soon as one is dropped, and at `longest` if none ever is. An `unfinished` turn can end it the same way, as it is dropped.
+- **What the device itself hears outside the turns,** it judges on its own side (decision 2 there).
 
 ### Drop In
 
@@ -898,11 +928,15 @@ The names in `code` in this document are settings, of the device or of the cloud
 | `replay` | both | 1,000 messages | How many sent messages a side keeps, to resume |
 | `rate`, `burst`, `backlog` | device | 50 a second, 100, 500 | What the device takes from the cloud |
 | `start_timeout` | device | 5 s | How long the device waits for `conversation.start` |
+| `end_timeout` | device | 5 s, as `start_timeout`, since both wait for one message on the control channel | How long the device waits for `conversation.end` once the cloud has closed the room |
 | `agent_timeout` | device | 10 s, as long as LiveKit's web client waits for an agent | How long the device waits for an agent, or for the person of a Drop In |
 | `idle` | device | 10 s | The silence that ends a conversation |
 | `longest` | device | 900 s | The longest conversation |
 | `ping_interval` | cloud | 20 s | How often devices ping; sent in the cloud's `hello` |
 | `resume_window` | cloud | 120 s | How long a session can be resumed after its connection was lost |
+| `answer_wait` | cloud | Set for each model, from the measured delay of its first output | How long after the user's speech the cloud waits for its model to begin an answer, or to say that it waits for the user, before it drops the turn |
+| `input_wait` | cloud | 5 s, the least `idle` that the robot offers, and Deepgram's default for the same wait | How long after the user's speech the cloud waits for them to go on, when its model expects more, before it drops the turn |
+| `close_delay` | cloud | 2 s | How long after its end the cloud closes the room of a conversation with an agent that the device has not left |
 
 The update channels' own settings, among them `channel_check`, how often the cloud reads the channel files, are in [their README](../updates/README.md#settings).
 

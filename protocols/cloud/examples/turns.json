@@ -1,0 +1,80 @@
+{
+  "description": "How the turns of a conversation close, and what each does to it: one dropped as noise, one taken whose answer has no voice, one that the user leaves unfinished, and a goodbye. The agent's messages travel in the room; the others on the control channel. An audio step tells what happens in the room at that point; it is not a message.",
+  "messages": [
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.19",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.12.0"},
+      "time": "2026-12-30T02:00:00.000Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "privacy"],
+      "conversations": true, "media": ["livekit"], "events": []
+    }},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.19", "session": "01a2c4ac-f900-71c5-ab96-048058cd6b51",
+      "resumed": false, "time": "2026-12-30T02:00:00.060Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }},
+    {"from": "device", "message": {
+      "type": "conversation.request", "seq": 1,
+      "conversation": "01a2c4ad-08a0-72d8-baca-f27ee719b8a7", "trigger": "wake_word",
+      "context": {"battery": 82.0, "charging": false}
+    }},
+    {"from": "cloud", "message": {
+      "type": "conversation.start", "seq": 1, "reply_to": 1,
+      "conversation": "01a2c4ad-08a0-72d8-baca-f27ee719b8a7", "listen": true,
+      "media": {"livekit": {"url": "wss://media.cloud.example", "token": "eyJhbGciOiJIUzI1NiIs..."}}
+    }},
+    {"from": "device", "audio": "The device joins the room and publishes its microphone; the agent joins, and subscribes to it"},
+    {"from": "device", "audio": "Someone coughs"},
+    {"from": "agent", "message": {
+      "type": "turn.start", "turn": "01a2c4ad-0c88-70a6-acad-cc63c9ef2367"
+    }},
+    {"from": "agent", "message": {
+      "type": "turn.cancel", "turn": "01a2c4ad-0c88-70a6-acad-cc63c9ef2367", "reason": "noise"
+    }},
+    {"note": "The conversation goes on. The cough counts as silence for idle, from its turn.start: the silence runs from the opening, since no answer has come."},
+    {"from": "device", "audio": "The user asks the device to look happy"},
+    {"from": "agent", "message": {
+      "type": "turn.start", "turn": "01a2c4ad-1c28-789b-a720-276cc7f8293c"
+    }},
+    {"from": "agent", "message": {
+      "type": "turn.speech_end", "turn": "01a2c4ad-1c28-789b-a720-276cc7f8293c"
+    }},
+    {"from": "cloud", "message": {
+      "type": "mcp", "seq": 2,
+      "payload": {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}}, "name": "screen.show_expression", "arguments": {"expression": "happy"}}}
+    }},
+    {"from": "device", "message": {
+      "type": "mcp", "seq": 2, "reply_to": 2,
+      "payload": {"jsonrpc": "2.0", "id": 1, "result": {"resultType": "complete", "content": [{"type": "text", "text": "{\"showing\": \"happy\"}"}], "structuredContent": {"showing": "happy"}, "isError": false}}
+    }},
+    {"from": "agent", "message": {
+      "type": "response.start", "response": "01a2c4ad-23f8-7fad-9998-9eda99721462",
+      "turn": "01a2c4ad-1c28-789b-a720-276cc7f8293c", "language": "en"
+    }},
+    {"from": "agent", "message": {
+      "type": "response.end", "response": "01a2c4ad-23f8-7fad-9998-9eda99721462"
+    }},
+    {"note": "The model said nothing: a turn that was taken still gets its one answer, so that the device stops thinking, and counts the silence from that answer's end."},
+    {"from": "device", "audio": "The user begins a question, and stops midway"},
+    {"from": "agent", "message": {
+      "type": "turn.start", "turn": "01a2c4ad-27e0-79fe-8dd6-97b4106a7bf5"
+    }},
+    {"note": "The model waits for the rest. The turn stays open, and the device counts no silence yet. Nobody goes on within input_wait of the last word."},
+    {"from": "agent", "message": {
+      "type": "turn.cancel", "turn": "01a2c4ad-27e0-79fe-8dd6-97b4106a7bf5", "reason": "unfinished"
+    }},
+    {"note": "The turn counts as silence for idle, from its turn.start, but the conversation goes on: idle has not passed since the last answer."},
+    {"from": "device", "audio": "The user says that they are done, thank you"},
+    {"from": "agent", "message": {
+      "type": "turn.start", "turn": "01a2c4ad-452c-7c62-9201-1098bdfc89c1"
+    }},
+    {"from": "agent", "message": {
+      "type": "turn.speech_end", "turn": "01a2c4ad-452c-7c62-9201-1098bdfc89c1"
+    }},
+    {"from": "cloud", "message": {
+      "type": "conversation.end", "seq": 3, "conversation": "01a2c4ad-08a0-72d8-baca-f27ee719b8a7",
+      "reason": "user"
+    }},
+    {"from": "device", "audio": "The device and the agent leave the room; the cloud closes it"}
+  ]
+}
