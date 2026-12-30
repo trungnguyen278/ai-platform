@@ -1,0 +1,44 @@
+{
+  "description": "A first turn that was not meant for the device, which ends the conversation, and a room that closes before that end has reached the device: the device waits for the end, and takes the closing for no loss. The agent's messages travel in the room; the others on the control channel. An audio step tells what happens in the room at that point; it is not a message.",
+  "messages": [
+    {"from": "device", "message": {
+      "type": "hello", "protocol": "3.19",
+      "device": {"kind": "robot", "model": "concept-v0", "software": "0.12.0"},
+      "time": "2026-12-30T02:01:00.000Z", "time_zone": "Asia/Ho_Chi_Minh",
+      "languages": ["vi", "en"], "allowed_classes": ["informational", "privacy"],
+      "conversations": true, "media": ["livekit"], "events": []
+    }},
+    {"from": "cloud", "message": {
+      "type": "hello", "protocol": "3.19", "session": "01a2c4ad-e360-7a0f-96b9-2f13993621c3",
+      "resumed": false, "time": "2026-12-30T02:01:00.060Z", "ping_interval": 20,
+      "conversations": true, "events": []
+    }},
+    {"from": "device", "message": {
+      "type": "conversation.request", "seq": 1,
+      "conversation": "01a2c4ad-f300-729e-b355-88feeddc778e", "trigger": "wake_word",
+      "context": {"battery": 82.0, "charging": false}
+    }},
+    {"from": "cloud", "message": {
+      "type": "conversation.start", "seq": 1, "reply_to": 1,
+      "conversation": "01a2c4ad-f300-729e-b355-88feeddc778e", "listen": true,
+      "media": {"livekit": {"url": "wss://media.cloud.example", "token": "eyJhbGciOiJIUzI1NiIs..."}}
+    }},
+    {"from": "device", "audio": "The device joins the room and publishes its microphone; the agent joins, and subscribes to it"},
+    {"from": "device", "audio": "The user turns to someone else in the room, and talks to them"},
+    {"from": "agent", "message": {
+      "type": "turn.start", "turn": "01a2c4ad-f6e8-7f1f-b204-6fa897c4f7e0"
+    }},
+    {"from": "agent", "message": {
+      "type": "turn.cancel", "turn": "01a2c4ad-f6e8-7f1f-b204-6fa897c4f7e0",
+      "reason": "not_for_device"
+    }},
+    {"note": "The first turn of a conversation that the device opened was not meant for it, so the cloud ends the conversation. The device's Wi-Fi stalls, and the end is late on the control channel."},
+    {"from": "device", "audio": "The cloud closes the room, close_delay after the end: LiveKit disconnects the device with ROOM_DELETED"},
+    {"note": "The device streams nothing more, and shows that it no longer listens. It tells the person of no loss, and waits for the conversation's end, for up to end_timeout."},
+    {"from": "cloud", "message": {
+      "type": "conversation.end", "seq": 2, "conversation": "01a2c4ad-f300-729e-b355-88feeddc778e",
+      "reason": "done"
+    }},
+    {"note": "The conversation ended well, done. With no end within end_timeout, the device would have ended it itself, media_lost."}
+  ]
+}

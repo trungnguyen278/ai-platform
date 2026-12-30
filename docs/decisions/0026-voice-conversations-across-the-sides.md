@@ -11,6 +11,7 @@
   - [ADR-0027](0027-drop-in.md), in decision 5: the device's own settings turn its Drop In setting off too, and never on; the cloud keeps a record of each Drop In, without anything heard or said; a muted device refuses a Drop In; the device refuses the cloud's `physical` and `privacy` calls while one lasts; and a Drop In whose person never comes ends `no_person`;
   - [ADR-0028](0028-a-home-without-admins.md), in decision 5: the owner and the members turn a device's Drop In on and off in the app, with the phone's own lock right before it is turned on;
   - [ADR-0035](0035-fields-a-resumed-session-cannot-carry.md), in decision 5: the cloud gives back no Drop In setting, so a device that loses its data starts with it off, and a person of the home turns it on again in the app, since a turn-off on the device, made offline or in a session of before 3.15, may never reach the cloud.
+  - [ADR-0036](0036-a-turn-that-waits-and-a-room-that-closes.md), Proposed, 2026-12-30, in decisions 1.2, 1.4 and 1.5: a turn that the model keeps open with `waitingForInput` is dropped `input_wait` after the end of the speech, with a third reason, `unfinished`, for which the cloud ends no conversation; and a turn that a new one ends while it is open counts as silence for `idle`, as a dropped one does.
 
 ## Context
 
