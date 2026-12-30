@@ -1,6 +1,6 @@
 # Running the whole system on one machine
 
-This guide runs the cloud, a simulated robot and the app together on one computer, for a demo or to try a change from end to end. Each step links to the repository that owns it, whose README stays the reference. Checked on 2026-12-05 against ai-cloud 0bb03dc, ai-robot dfccc0c and ai-app d762e23, and the app's address and the robot's version of the cloud link on 2026-12-22, against ai-cloud 2841230 and ai-robot 40bc237, with the app's platforms against ai-app da87ac9.
+This guide runs the cloud, a simulated robot and the app together on one computer, for a demo or to try a change from end to end. Each step links to the repository that owns it, whose README stays the reference. Checked on 2026-12-05 against ai-cloud 0bb03dc, ai-robot dfccc0c and ai-app d762e23, and the app's address and the robot's version of the cloud link on 2026-12-22, against ai-cloud 2841230 and ai-robot 40bc237, with the app's platforms against ai-app da87ac9; and the robot's simulated update on 2026-12-27, against ai-robot 2547d25.
 
 | What | Where it listens | From |
 |---|---|---|
@@ -64,7 +64,7 @@ stable = [{kind = "robot", model = "concept-v0", version = "0.2.0", url = "https
 
 With automatic updates on, as shipped (`[modules.updates] automatic`), the robot queues that release by itself at start, and its install waits for its charger, which the simulated battery is not on (`[ports.power.sim] charging`).
 
-Its updater is simulated too: an install takes `[ports.updater.sim] seconds`, shows its progress, and installs nothing ([its `config/base.toml`](https://github.com/trungnguyen278/ai-robot/blob/main/software/config/base.toml)). The robot then reports the install `restarting` until you stop it, as its simulated restart only logs ([`adapters/sim/updates.py`](https://github.com/trungnguyen278/ai-robot/blob/main/software/src/ai_robot/adapters/sim/updates.py)). Started again, it runs 0.1.0, and has forgotten the install and its owner's choices: the desktop profile keeps them in memory, with `config/base.toml`'s `[ports.update_record] adapter = "sim"`.
+Its updater is simulated too: it downloads for `[ports.updater.sim] download_seconds`, writes for `write_seconds`, shows its progress, and installs nothing ([its `config/base.toml`](https://github.com/trungnguyen278/ai-robot/blob/main/software/config/base.toml)). The robot then reports the install `restarting` until you stop it, as its simulated restart only logs ([`adapters/sim/updates.py`](https://github.com/trungnguyen278/ai-robot/blob/main/software/src/ai_robot/adapters/sim/updates.py)). Started again, it runs 0.1.0, and has forgotten the install and its owner's choices: the desktop profile keeps them in memory, with `config/base.toml`'s `[ports.update_record] adapter = "sim"`.
 
 **The studio,** optional: run `python3 -m http.server 8771 --bind 127.0.0.1` at ai-robot's root, then open <http://127.0.0.1:8771/ui/> ([ui/README.md](https://github.com/trungnguyen278/ai-robot/blob/main/ui/README.md)). It shows every expression and scene, apart from the cloud. `--bind` keeps the checkout to this machine: by default, the server "binds itself to all interfaces" ([`http.server`](https://docs.python.org/3/library/http.server.html), read 2026-12-04).
 

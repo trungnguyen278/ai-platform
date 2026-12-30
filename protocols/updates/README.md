@@ -14,7 +14,7 @@ Version **1.0**:
 **Version notes:**
 - **1.0** is the first: one file for each channel, its releases for each kind and model of device, the lowest version that each installs over, and the share of devices that each reaches first.
 
-> **Implemented:** version 1.0 by the cloud, which reads the files to tell each device of its release ([ai-cloud#39](https://github.com/trungnguyen278/ai-cloud/pull/39)). By the robot, which reads its channel's file and chooses a release from it as every side does ([ai-robot#60](https://github.com/trungnguyen278/ai-robot/pull/60)), from files and with installs that it still simulates: it reads no file over HTTPS, and installs nothing.
+> **Implemented:** version 1.0 by the cloud, which reads the files to tell each device of its release ([ai-cloud#39](https://github.com/trungnguyen278/ai-cloud/pull/39)). Version 1.0 by the robot, which chooses a release from its channel's file as every side does ([ai-robot#60](https://github.com/trungnguyen278/ai-robot/pull/60)), reads that file over HTTPS ([ai-robot#115](https://github.com/trungnguyen278/ai-robot/pull/115)), downloads the release's bundle whole, checks it as [Trusting an update](#trusting-an-update) asks, and has RAUC install it ([ai-robot#116](https://github.com/trungnguyen278/ai-robot/pull/116), b02cfc2), though no real RAUC has installed a bundle for it yet. As shipped, it uses neither HTTPS nor RAUC: on a computer it simulates the files and the install, and on a Raspberry Pi it leaves updates out, until a publisher has an address and the robot's image brings RAUC.
 
 ## How it goes
 
