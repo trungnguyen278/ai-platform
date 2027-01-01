@@ -1,0 +1,260 @@
+{
+  "description": "A home's place, from version 1.25 (the README's A home's place): a person searches for their ward by its former name, and creates a home there. Later they pick another, which the cloud no longer has, then the right one; a member sees the place and cannot change it, and the owner removes it. The wards are real, under the names and codes that they have had since 1 July 2025; the home and its people are made up.",
+  "messages": [
+    {
+      "note": "The person has signed in, as in sign-in.json, and has no home yet. The app asks where the home is, which they may skip. They type the name of their former ward, without accents, and pause: it is part of Phường Ba Đình now."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/places:search",
+      "message": {
+        "query": "truc bach"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "places": [
+          {
+            "id": "vn:00004",
+            "name": "Phường Ba Đình",
+            "region": "Thành phố Hà Nội",
+            "country": "VN",
+            "former_name": "Phường Trúc Bạch, Quận Ba Đình"
+          }
+        ]
+      }
+    },
+    {
+      "note": "They pick it, and the app sends its id alone."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/homes",
+      "headers": {
+        "Idempotency-Key": "\"01a1a06c-1400-75e6-a77f-f2149dbe59d5\""
+      },
+      "message": {
+        "name": "Nhà Linh",
+        "time_zone": "Asia/Ho_Chi_Minh",
+        "languages": [
+          "vi",
+          "en"
+        ],
+        "place_id": "vn:00004"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 201,
+      "message": {
+        "id": "01a1a06c-1400-7ffd-b448-26955bb4d510",
+        "name": "Nhà Linh",
+        "time_zone": "Asia/Ho_Chi_Minh",
+        "languages": [
+          "vi",
+          "en"
+        ],
+        "place": {
+          "id": "vn:00004",
+          "name": "Phường Ba Đình",
+          "region": "Thành phố Hà Nội",
+          "country": "VN"
+        },
+        "member_id": "01a1a06c-1400-7375-973f-8d9c68138cc8",
+        "role": "owner",
+        "create_time": "2026-11-03T08:00:00Z",
+        "etag": "W/\"1\""
+      }
+    },
+    {
+      "note": "The home moves. The owner searches again, and the first try matches nothing."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/places:search",
+      "message": {
+        "query": "ngoc haa"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "places": []
+      }
+    },
+    {
+      "note": "This cloud gives four places at most, of the 20 that it may: others were made from the former Quận Ba Đình too, and from a former Phường Ba Đình elsewhere."
+    },
+    {
+      "from": "app",
+      "request": "POST /app/v1/places:search",
+      "message": {
+        "query": "ba dinh"
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "places": [
+          {
+            "id": "vn:00004",
+            "name": "Phường Ba Đình",
+            "region": "Thành phố Hà Nội",
+            "country": "VN"
+          },
+          {
+            "id": "vn:16171",
+            "name": "Xã Ba Đình",
+            "region": "Tỉnh Thanh Hoá",
+            "country": "VN"
+          },
+          {
+            "id": "vn:21499",
+            "name": "Xã Ba Dinh",
+            "region": "Tỉnh Quảng Ngãi",
+            "country": "VN"
+          },
+          {
+            "id": "vn:00008",
+            "name": "Phường Ngọc Hà",
+            "region": "Thành phố Hà Nội",
+            "country": "VN",
+            "former_name": "Quận Ba Đình"
+          }
+        ]
+      }
+    },
+    {
+      "note": "The app sends an id from a list that it has held for long, which the cloud no longer has (made up). Nothing changes, and the app has the owner search again."
+    },
+    {
+      "from": "app",
+      "request": "PATCH /app/v1/homes/01a1a06c-1400-7ffd-b448-26955bb4d510",
+      "message": {
+        "place_id": "vn:00000",
+        "etag": "W/\"1\""
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 409,
+      "message": {
+        "type": "/app/v1/problems/unknown_place",
+        "title": "Unknown place",
+        "status": 409,
+        "detail": "The cloud has no such place."
+      }
+    },
+    {
+      "from": "app",
+      "request": "PATCH /app/v1/homes/01a1a06c-1400-7ffd-b448-26955bb4d510",
+      "message": {
+        "place_id": "vn:00008",
+        "etag": "W/\"1\""
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "01a1a06c-1400-7ffd-b448-26955bb4d510",
+        "name": "Nhà Linh",
+        "time_zone": "Asia/Ho_Chi_Minh",
+        "languages": [
+          "vi",
+          "en"
+        ],
+        "place": {
+          "id": "vn:00008",
+          "name": "Phường Ngọc Hà",
+          "region": "Thành phố Hà Nội",
+          "country": "VN"
+        },
+        "member_id": "01a1a06c-1400-7375-973f-8d9c68138cc8",
+        "role": "owner",
+        "create_time": "2026-11-03T08:00:00Z",
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "note": "A member of the home, who joined as in homes.json, sees the place, as everyone in the home does, and cannot change it."
+    },
+    {
+      "from": "app",
+      "request": "GET /app/v1/homes/01a1a06c-1400-7ffd-b448-26955bb4d510"
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "01a1a06c-1400-7ffd-b448-26955bb4d510",
+        "name": "Nhà Linh",
+        "time_zone": "Asia/Ho_Chi_Minh",
+        "languages": [
+          "vi",
+          "en"
+        ],
+        "place": {
+          "id": "vn:00008",
+          "name": "Phường Ngọc Hà",
+          "region": "Thành phố Hà Nội",
+          "country": "VN"
+        },
+        "member_id": "01a1a087-8b40-78fa-a849-084724ef9500",
+        "role": "member",
+        "create_time": "2026-11-03T08:00:00Z",
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "from": "app",
+      "request": "PATCH /app/v1/homes/01a1a06c-1400-7ffd-b448-26955bb4d510",
+      "message": {
+        "place_id": "vn:00004",
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 403,
+      "message": {
+        "type": "/app/v1/problems/role_required",
+        "title": "Role required",
+        "status": 403,
+        "detail": "Only the owner changes the home."
+      }
+    },
+    {
+      "note": "The owner removes the place. The assistant then answers only for a place that someone names."
+    },
+    {
+      "from": "app",
+      "request": "PATCH /app/v1/homes/01a1a06c-1400-7ffd-b448-26955bb4d510",
+      "message": {
+        "place_id": null,
+        "etag": "W/\"2\""
+      }
+    },
+    {
+      "from": "cloud",
+      "status": 200,
+      "message": {
+        "id": "01a1a06c-1400-7ffd-b448-26955bb4d510",
+        "name": "Nhà Linh",
+        "time_zone": "Asia/Ho_Chi_Minh",
+        "languages": [
+          "vi",
+          "en"
+        ],
+        "member_id": "01a1a06c-1400-7375-973f-8d9c68138cc8",
+        "role": "owner",
+        "create_time": "2026-11-03T08:00:00Z",
+        "etag": "W/\"3\""
+      }
+    }
+  ]
+}
