@@ -2,11 +2,12 @@
 
 How the owner's app talks to `ai-cloud`: signing in, the account and its sessions, homes and the people in them, and a home's devices, which set-up registers.
 
-Version **1.24**:
+Version **1.25**:
 - It builds on:
   - [ADR-0008](../../docs/decisions/0008-sign-in.md): the cloud's own accounts, reached with Google or Apple, and sessions of its own tokens, which [ADR-0011](../../docs/decisions/0011-refreshing-again.md) lets an app refresh again after a lost answer;
   - [ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md): a fresh sign-in and the phone's own lock to link or remove an identity, and every other session ended in one call, at once, and [ADR-0025](../../docs/decisions/0025-phone-lock-before-deleting-or-handing-over.md): the phone's own lock to delete the account or a home, or to hand a home over, too;
   - [ADR-0005](../../docs/decisions/0005-homes.md) and [ADR-0009](../../docs/decisions/0009-people-in-a-home.md): homes, the people who are their members, what each may do, and how they join, and [ADR-0028](../../docs/decisions/0028-a-home-without-admins.md): one owner, and members who manage the devices, without admins;
+  - [ADR-0037](../../docs/decisions/0037-a-homes-place.md): a home's place, a ward or a town that its owner picks from the cloud's search;
   - [ADR-0022](../../docs/decisions/0022-hostnames.md): the link to join a home, which the cloud gives at its public pages' address, and the app's scheme;
   - [ADR-0012](../../docs/decisions/0012-registering-devices.md): a device registered into a home at set-up, with the cloud's challenge, which the device signs and the app relays;
   - [ADR-0013](../../docs/decisions/0013-setting-devices-up.md): the steps that set a device up, which name it in its home;
@@ -24,6 +25,7 @@ Version **1.24**:
 - [`schema.json`](schema.json) defines every request and response body, in JSON Schema 2020-12, and [`examples/`](examples/) holds whole exchanges. An exchange whose devices report their updates names in `cloud_link`, for each of them by its `id`, the version of the cloud link by which the cloud gives its fields, that of its latest session or, while it is `required`, of its latest `hello`, which says what the cloud's answers carry ([Reading a home's devices](#reading-a-homes-devices)), and the check holds it to that. It holds each device to its first `hello` too: from that `hello` on, a device gives `kind`, `model`, `software` and `update`, and before it none of them, which the schema leaves to the check, since it takes a device both before and after.
 
 **Version notes:**
+- **1.25** gives a home a place: the ward or town that its owner picks from the cloud's own search, so that the cloud knows where the home is when someone there asks for the weather, as Google Home uses a home's address ([A home's place](#a-homes-place), [ADR-0037](../../docs/decisions/0037-a-homes-place.md)). It adds `POST /app/v1/places:search`, `place_id` in the request that creates a home or changes one, a home's `place`, and the problem `unknown_place`. A home without a place works as before, and nothing of a place reaches a device.
 - **1.24** has the app send a revocation again after no answer, a `429` or a `5xx`, since the session may still be open then, as RFC 7009 has a client assume after a `503` (§2.2.1), so that, on a phone that keeps the app's data, no session outlives a sign-out for good ([Signing out](#signing-out)). The phone is still signed out at once, and sets the refresh token apart before its first revocation, for that alone, which it sends again with a capped backoff, `revoke_first` and `revoke_max`. 1.23 had the app delete its tokens whatever the answer, and a session so left lasted until `refresh_idle`, or until it was ended from another phone. 1.24 also names the `503` that any request may get while a store of the cloud or a sign-in provider cannot serve it, which the cloud already answered, once the request's change was made too, and what the app does with it: it sends a change again with the `Idempotency-Key` that it first sent, also when the person tries again, which 1.23 left unsaid, and sends a refresh again at once ([Errors](#errors)). Nothing on the wire changes, and a cloud of 1.23 needs no change: it answers a token revoked already with `200`, and keeps no `5xx` as a change's first answer.
 - **1.23** gives a device's `drop_in`, `setup`, update fields and `actions` by the version of its latest session on the cloud link, rather than of its latest `hello`: a `hello` that resumes a session of an older version, which a cloud of before began, may carry a field that nothing in that session could correct, until the cloud ends the session, once quiet, for one of the newer version ([Reading a home's devices](#reading-a-homes-devices), [ADR-0035](../../docs/decisions/0035-fields-a-resumed-session-cannot-carry.md)). While the device is `required`, and so has no session, its update fields and `actions` still go by its latest `hello`. An app of 1.22 shows a device without them as one that lacks them: no Drop In, no set-up and no update requests until the new session. One that reads a non-empty `actions` as a device of 3.9 or later, which installs a required update by itself, finds it so while the device is `required`, as before, and not for a device of 3.9 or later in an older session, until its new one. ai-app reads it so twice: for how a required update installs, which counts only while the device is `required`, and for the words of the automatic switch, whatever `required`, which then leave out that an update that the device needs installs either way, and say nothing untrue. With a cloud of 3.18, a device that lost its data reports Drop In off, and a person of the home turns it on again.
 - **1.22** limits how often the cloud relays a request to a device, as Google's Device Access limits the commands sent to a device for each person and for each device ([How often a device is asked](#how-often-a-device-is-asked), [ADR-0034](../../docs/decisions/0034-limits-on-relayed-requests.md)): the update requests, turning Drop In on, starting a Drop In and opening set-up count against `relay_rate`, for each account, and `device_relay_rate`, for each device, whose most the protocol sets ([Limits](#limits)). Past either, the cloud answers `429`, with `Retry-After` in whole seconds, and asks the device nothing; it never refuses so to turn Drop In off. An app of 1.21 already reads a `429` as a request that reached nothing ([Updating a device](#updating-a-device)), so nothing breaks; an app of 1.22 also says when to ask again, naming no one, and reads the device once.
@@ -324,7 +326,7 @@ A home owns devices, and people are its members ([ADR-0005](../../docs/decisions
 | | Owner | Member |
 |---|---|---|
 | See the home, who is in it, and its devices | ✓ | ✓ |
-| Change the home's name, time zone and languages | ✓ | |
+| Change the home's name, time zone, languages and place | ✓ | |
 | Add, rename and remove devices | ✓ | ✓ |
 | Ask a device to install an update, and change its automatic updates and its channel | ✓ | ✓ |
 | Ask a device to open set-up, to give it another network | ✓ | ✓ |
@@ -364,13 +366,58 @@ The cloud answers `201`, with the home. The person who asks is its owner.
 - **`name`** is 1 to 100 characters, following the rules of a [name](#names).
 - **`time_zone`** is an IANA name. The cloud answers `400` to one it does not know.
 - **`languages`** are 1 to 10 BCP 47 tags, most preferred first: what the home's devices speak, until their own settings say otherwise ([ADR-0002](../../docs/decisions/0002-languages.md)).
+- **`place_id`,** which may be left out, is the home's [place](#a-homes-place), from a search. Since 1.25.
 - **An account already in `homes_per_account` homes** gets `409` `home_limit_reached`.
 
 ### Reading and changing a home
 
 - **Listing:** `GET /app/v1/homes` lists the homes the account is in, in pages, as sessions are: `{"homes": […], "next_page_token": ""}`.
 - **Reading one:** `GET /app/v1/homes/{home_id}`.
-- **Changing it:** `PATCH /app/v1/homes/{home_id}`, for the owner, with the fields to change: `name`, `time_zone`, `languages`. The cloud answers with the home. Its `etag` works as the account's.
+- **Changing it:** `PATCH /app/v1/homes/{home_id}`, for the owner, with the fields to change: `name`, `time_zone`, `languages`, and, since 1.25, `place_id`. The cloud answers with the home. Its `etag` works as the account's.
+
+### A home's place
+
+A home may have a place: the ward, commune or town that it is in. The cloud uses it when someone in the home asks for something that depends on where the home is, such as the weather, and names no other place ([ADR-0037](../../docs/decisions/0037-a-homes-place.md)). It is optional: the app offers it when a home is created, and in the home's settings, and nothing else waits for it.
+
+**Searching:** `POST /app/v1/places:search`, for anyone signed in, with what the person typed:
+
+```json
+{"query": "ba dinh"}
+```
+
+The cloud answers `200`, with the places that match, the likeliest first, here three of them:
+
+```json
+{"places": [{"id": "vn:00004", "name": "Phường Ba Đình", "region": "Thành phố Hà Nội", "country": "VN"},
+            {"id": "vn:16171", "name": "Xã Ba Đình", "region": "Tỉnh Thanh Hoá", "country": "VN"},
+            {"id": "vn:00008", "name": "Phường Ngọc Hà", "region": "Thành phố Hà Nội", "country": "VN",
+             "former_name": "Quận Ba Đình"}]}
+```
+
+- **`query`** is 1 to 100 characters, as typed. The cloud finds places by their present names, and by the former names of what they were made from, wards and districts alike. Either may come with the names of what the place is in, or was: its region, its former district, its former province. `phuong 1 quan 3` finds Phường Bàn Cờ, and `my tho tien giang` finds Phường Mỹ Tho, in Tỉnh Đồng Tháp now:
+  - with or without accents, in any case, and with `d` for `đ`: `truc bach` finds the ward that Phường Trúc Bạch is now part of. When the query has accents, the names that have the same ones come first;
+  - with or without the word for the kind of place, such as "phường";
+  - before its last word is finished, so that the app can search as the person types.
+- **`id`** names the place. The `id` of a place that was divided never names one of its parts: the part that takes the official code gets another `id`. The app sends it back as the cloud gave it, and reads nothing from it.
+- **`name`** is the place's present name, with its kind where people say it, and **`region`**, the province or city that it is in, tells apart two places of one name. A place without one, such as a city that is a state, gives no `region`. Both are in the first of the account's languages that the cloud has them in, or else as people there write them.
+- **`country`** is an [ISO 3166-1](https://www.iso.org/iso-3166-country-codes.html) alpha-2 code, which the app shows as the country's name in the person's language.
+- **`former_name`** comes only when the query met a former name rather than the present one: the app shows it beside the place, as "formerly Quận Ba Đình". A former ward's comes with its district's, as "Phường 1, Quận 3", since dozens of today's wards are made from a former Phường 1. A former district gives each of the wards that any of it went to.
+- **At most `places_per_search` places** ([Limits](#limits)), in no pages: the person types more to narrow them. **No match** is an empty list, not an error. So is a query with nothing to find in it, such as a space, the word "phường" alone, or the name of a region alone, such as `ha noi`, which is no place's: the app then asks for the name of the ward, commune or town.
+- **The query goes in the body,** and not in the URL, which servers and proxies log (RFC 9110, §17.9), since it says where somebody lives. The request changes nothing and takes no `Idempotency-Key`. Google's own search of places is a `POST` too ([Autocomplete](https://developers.google.com/maps/documentation/places/web-service/place-autocomplete)).
+- **The app searches when the person pauses in typing,** and shows only the answer to what the field holds now. An account over `place_search_rate` gets `429`.
+
+**Setting it:** the owner sends the `id` as `place_id`, when [creating the home](#creating-a-home) or [changing it](#reading-and-changing-a-home). In a change, `null` removes the place, as in a JSON merge patch ([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)), and a change without `place_id` leaves it. An `id` that the cloud does not know, or whose place was divided or is gone with nothing in its stead, gets `409` `unknown_place`, and nothing is created or changed: the app has the person search again. The `id` that the home already has is always taken.
+
+**Reading it:** the home gives its `place`, with `id`, `name`, `region` and `country`, to everyone in it, and no `place` when it has none.
+
+```json
+{"id": "vn:00004", "name": "Phường Ba Đình", "region": "Thành phố Hà Nội", "country": "VN"}
+```
+
+- **It is the place as it is now.** When a place is renamed, or its region is, the cloud gives the present name, and nobody sets the home again. When it is merged into another, the home's place is that other, with its `id`, and the former `id` still sets it. When it is divided, or goes with nothing in its stead, the home keeps the place as it last was until the owner picks another: the home has not moved. The API does not tell the app so; a later minor can.
+- **Such a change does not change the home's `etag`,** since it is the cloud that learns it ([Requests](#requests)).
+- **The time zone stays apart:** setting a place does not change the home's `time_zone`, by which its civil times go, such as a reminder's ([ADR-0004](../../docs/decisions/0004-conventions.md)), and the cloud takes neither from the other.
+- **Without a place, the cloud guesses none,** neither from the time zone nor from an address on the internet: the assistant says that it does not know where the home is, and answers for a place that the person names.
 
 ### The people in a home
 
@@ -455,7 +502,7 @@ The owner signs in again, and the app asks the phone's own lock, as to delete th
 Deleting is for good, so the owner signs in again first, and the app asks the phone's own lock, as to delete the account ([ADR-0025](../../docs/decisions/0025-phone-lock-before-deleting-or-handing-over.md)). `POST /app/v1/homes/{home_id}:delete`, with `{"id_token": "…"}`, answers `204`.
 
 - **The owner must be the home's last person with an account.** Otherwise the cloud answers `409` `owns_home_with_members`: the others leave, or the owner removes them or hands the home over, first.
-- **It deletes** the home, its profiles, its invitations, and everything the cloud keeps there for it and its people ([ADR-0005](../../docs/decisions/0005-homes.md), PRIV-4). The owner's account stays.
+- **It deletes** the home, its place, its profiles, its invitations, and everything the cloud keeps there for it and its people ([ADR-0005](../../docs/decisions/0005-homes.md), PRIV-4). The owner's account stays.
 - **It revokes its devices' registrations** (SEC-3). A connected device gets `bye` `revoked` on [the cloud link](../cloud/README.md), and every one of them then offers set-up (PROV-3), as when [a device is removed](#removing-a-device).
 - **The ID token** must verify as for deleting the account. Otherwise the cloud answers `403` `recent_sign_in_required`.
 
@@ -738,6 +785,7 @@ A person of the home drops in on a device whose Drop In is on: the device chimes
   | `device_unsupported` | 409 | The device takes no update request: its session is of the cloud link 3.8 or earlier, or it does not update itself. Or it does not open set-up on request: its session is of the cloud link 3.15 or earlier, or it sends no `setup`. Since 1.11; set-up since 1.19. |
   | `update_unavailable` | 409 | The device's channel does not offer it the version asked, now. Since 1.11. |
   | `update_in_progress` | 409 | The device has started an install: of another version, for `:installUpdate`; of that version, which can no longer be cancelled, for `:cancelUpdate`. Since 1.11. |
+  | `unknown_place` | 409 | The cloud knows no place of this `place_id`, or none any more: the person searches again ([A home's place](#a-homes-place)). Since 1.25. |
   | `unknown_channel` | 409 | The device cannot follow the channel asked. Since 1.11. |
   | `drop_in_unavailable` | 409 | The service does not allow Drop In now, or the device takes none. Since 1.17. |
   | `drop_in_not_allowed` | 409 | The device takes no Drop In now: its setting or its `privacy` class is off, or it is muted, which the problem does not tell apart. Since 1.17. |
@@ -779,6 +827,7 @@ How this version meets the [requirements](../cloud/requirements.md#9-security):
 - **PRIV-4:** the person deletes the account, and with it everything that is theirs, from the app or the web. A fresh sign-in comes first, and in the app the phone's own lock, so that a phone left unlocked cannot do it. Leaving a home, or being removed from it, deletes what belongs to the person there, and deleting a home deletes all it holds.
 - **PRIV-7:** accounts are for adults. The cloud keeps no birth date and has no child accounts. What the cloud may keep for a profile is settled with the law on personal data (ai-cloud ADR-0006), before the first real users.
 - **People in a home see each other's names, and nothing else.**
+- **A home's place** ([ADR-0037](../../docs/decisions/0037-a-homes-place.md)) is a ward or a town, which the owner picks by name. Neither the app nor a device asks for or sends its position, and no street or house is asked. The cloud keeps the place's `id`, its name, its region, its country, and its centre to 2 decimals of a degree, about 1 km, which is that of the ward and not of the home. It asks a service such as a weather forecast's with that centre alone, and names neither the home nor anyone in it. An AI model gets the place's name and region, only in the answer of a weather call, and nothing else of it. The place goes when the owner removes it, and with the home (PRIV-4). The first answer to the home's creation, kept for a retry, holds it for `idempotency_retention` at most. Everyone in the home sees it; someone with only an invitation's code does not ([Invitations](#invitations)). Neither side logs a search's `query` or its answer, a `place_id`, or a home's place, no error repeats one, and the cloud keeps no `query`.
 - **A name cannot change the text around it, nor hide text:** no name holds a character that breaks a line or sets the direction of text, or tags outside a flag, and every side removes the first two from each value that it shows ([Names](#names)).
 - **PROV-4:** removing a device does not erase what the device keeps. A new owner gets it after a reset.
 - **Drop In** ([ADR-0027](../../docs/decisions/0027-drop-in.md), [ADR-0028](../../docs/decisions/0028-a-home-without-admins.md)): a person of the home turns a device's Drop In on only behind the phone's own lock, and the device's own class, setting and mute each refuse one, whatever the cloud says. The device chimes, and shows who listens, before anything that it hears leaves it (PRIV-1). The person's token lets them alone hear the device. The cloud keeps who dropped in, on which device, and when, and nothing heard or said; the records belong to the home, so they stay when the person leaves it, until `drop_in_retention` (PRIV-4).
@@ -794,6 +843,7 @@ The values below are part of the protocol, unlike the settings that follow, as t
 | A request's body | 64 KiB, 65,536 bytes as sent | The largest body that the cloud reads; a larger one gets `413` ([The cloud's address](#the-clouds-address)) |
 | `device_answer_timeout` | 10 s at most | How long the cloud waits for a device's answer to an update request that it relays, or to a Drop In's setting, or for a device to join or refuse a Drop In (since 1.17), or to a request to open set-up (since 1.19), before it answers `504`; it may wait less. The app follows a request whose outcome may come later for at least this long, and waits longer than this for the cloud's answer ([Updating a device](#updating-a-device)). Since 1.13; 1.11 and 1.12 gave 10 s as a starting point of the cloud's settings. |
 | `device_relay_rate` | 30 at once, then 100 an hour, at most: in any span of time, no more than 30 requests, and 100 more for each hour of the span | How many requests the cloud relays to a device, whoever asks ([How often a device is asked](#how-often-a-device-is-asked)); it may relay fewer. Each request to open set-up lets someone in radio range try twice `attempts` codes at most, so this bounds how many a device takes ([Security and privacy](#security-and-privacy)). Since 1.22. |
+| `places_per_search` | 20 at most | How many places a search gives ([A home's place](#a-homes-place)); the cloud may give fewer, as Google's gives five. Since 1.25. |
 
 ## Settings
 
@@ -814,6 +864,7 @@ The values below are starting points, not part of the protocol: the cloud sets i
 | `invitation_lifetime` | 3 days | How long an invitation's code is valid |
 | `invitations_per_home` | 10 | How many open invitations a home may have |
 | `invitation_rate` | 10 a minute, for each account | How many codes an account may try |
+| `place_search_rate` | 60 a minute, for each account: one a second, for someone who types without a stop | How many searches for a place an account may make ([A home's place](#a-homes-place)) |
 | `challenge_lifetime` | 300 s, as AWS IoT's claim certificates | How long a challenge to register a device is valid |
 | `challenge_rate` | 10 a minute, for each account | How many challenges an account gets |
 | `devices_per_home` | 300, as SmartThings | How many devices a home may have |
@@ -840,6 +891,7 @@ The values below are starting points, not part of the protocol: the cloud sets i
 - Google: [Sign in with Google with Credential Manager](https://developer.android.com/identity/sign-in/credential-manager-siwg-implementation). Apple: [Sign in with Apple](https://developer.apple.com/documentation/sign_in_with_apple).
 - Google's [API Improvement Proposals](https://google.aip.dev/): resources, paging (AIP-158), updates and ETags (AIP-134, AIP-154), custom methods such as `:accept` (AIP-136), and a field that only holds a URL named `url` ([AIP-140](https://google.aip.dev/140), read 2026-12-22).
 - Changing how one signs in, read 2026-12-22 ([ADR-0024](../../docs/decisions/0024-changing-how-one-signs-in.md) compares more): OWASP's [ASVS 5.0, V7](https://github.com/OWASP/ASVS/blob/master/5.0/en/0x16-V7-Session-Management.md), 7.4.3, 7.5.1 and 7.5.2; Supabase's [`signOut`](https://supabase.com/docs/reference/javascript/auth-signout), whose scope `others` keeps "the current local session"; OpenAI's [active sessions](https://help.openai.com/en/articles/20001257); Apple's [two-factor authentication](https://support.apple.com/en-us/102660), whose code is "displayed on your trusted devices or sent to your trusted phone number".
+- A home's place, read 2027-01-01 ([ADR-0037](../../docs/decisions/0037-a-homes-place.md) compares more): Google Home's [home address](https://support.google.com/googlehome/answer/7551002?hl=en); Google's [Autocomplete](https://developers.google.com/maps/documentation/places/web-service/place-autocomplete) and [place IDs](https://developers.google.com/maps/documentation/places/web-service/place-id), one of which "may change over time"; Vietnam's [34 provinces and 3,321 wards and communes](https://xaydungchinhsach.chinhphu.vn/bang-danh-muc-va-ma-so-cua-34-tinh-thanh-moi-cac-don-vi-hanh-chinh-cap-xa-moi-11925070418263625.htm) since 1 July 2025; [RFC 7396](https://www.rfc-editor.org/rfc/rfc7396) (`null` removes a member); [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110), §17.9 (sensitive information in URIs).
 - JSON's escapes, read 2026-12-22: [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259), §7, "Any character may be escaped"; [ECMA-262](https://tc39.es/ecma262/#sec-quotejsonstring), QuoteJSONString.
 - Drop In, read 2026-12-23 ([ADR-0027](../../docs/decisions/0027-drop-in.md) compares more): Amazon's [how Drop In works](https://digprjsurvey.amazon.com/csad/help/node/GS3WRTSRKD2U6MCK) and [for a device](https://digprjsurvey.amazon.com/csad/help/node/GXEKQNFSP9QEWKAD), Google's [calls](https://support.google.com/googlenest/answer/14114319) on Nest devices, Apple's [Intercom](https://support.apple.com/en-us/101606), and LiveKit's [publishing tracks](https://docs.livekit.io/transport/media/publish/).
 - Links that open the app, read 2026-11-03:

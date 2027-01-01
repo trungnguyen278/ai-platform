@@ -159,6 +159,10 @@ FAULTS: dict[str, tuple[dict[str, tuple[str, str] | None], str]] = {
         {f"{CLOUD}/examples/hello.json": ('"protocol": "3.9"', '"protocol": "3.8"')},
         "cloud/examples/hello.json: messages[3] names 3.9, a minor above the 3.8 of the "
         "device's hello, messages[1]"),
+    "a message of a misspelled type": (
+        {f"{SETUP}/examples/session.json": ('"type": "event"', '"type": "evnet"')},
+        "setup/examples/session.json: messages[2] is of the type 'evnet', which no table lists "
+        "from app"),
     "a number used twice": (
         {f"{SETUP}/examples/session.json": ('"seq": 2', '"seq": 1')},
         "setup/examples/session.json: messages[2] has `seq` 1, not above 1"),

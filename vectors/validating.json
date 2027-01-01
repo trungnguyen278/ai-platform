@@ -1500,6 +1500,299 @@
       "text": "{\"token\": \"rT1n9v0wq8cT2zrQyD6qG8\", \"token_type_hint\": \"refresh_tokén\", \"client_id\": \"ai-app\"}",
       "result": "invalid",
       "keyword": "pattern"
+    },
+    {
+      "id": "app-place-search",
+      "comment": "A search for a place, as typed.",
+      "protocol": "app",
+      "definition": "place_search_request",
+      "text": "{\"query\": \"truc bach\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-place-search-longest",
+      "comment": "A query of 100 characters, the most.",
+      "protocol": "app",
+      "definition": "place_search_request",
+      "text": "{\"query\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-place-search-empty",
+      "comment": "A search for nothing.",
+      "protocol": "app",
+      "definition": "place_search_request",
+      "text": "{\"query\": \"\"}",
+      "result": "invalid",
+      "keyword": "minLength"
+    },
+    {
+      "id": "app-place-search-long",
+      "comment": "A query of 101 characters.",
+      "protocol": "app",
+      "definition": "place_search_request",
+      "text": "{\"query\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "result": "invalid",
+      "keyword": "maxLength"
+    },
+    {
+      "id": "app-place-search-no-query",
+      "comment": "A search without a query.",
+      "protocol": "app",
+      "definition": "place_search_request",
+      "text": "{\"text\": \"truc bach\"}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "app-place-search-number",
+      "comment": "A query that is a number.",
+      "protocol": "app",
+      "definition": "place_search_request",
+      "text": "{\"query\": 1}",
+      "result": "invalid",
+      "keyword": "type"
+    },
+    {
+      "id": "app-place-search-dispatched",
+      "comment": "A search with a field of a later minor, named as one of the account's: from_app does not read it as the account's change.",
+      "protocol": "app",
+      "definition": "from_app",
+      "text": "{\"query\": \"truc bach\", \"languages\": \"vi\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-home-with-place",
+      "comment": "A new home with its place.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Home\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\"], \"place_id\": \"vn:00004\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-home-place-null",
+      "comment": "A new home whose place is null: only a change removes one, and a new home has none to remove.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Home\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\"], \"place_id\": null}",
+      "result": "invalid",
+      "keyword": "type"
+    },
+    {
+      "id": "app-place-id-space",
+      "comment": "A place's id with a space.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Home\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\"], \"place_id\": \"vn 00004\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-place-id-hyphen",
+      "comment": "A place's id that starts with a hyphen.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Home\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\"], \"place_id\": \"-vn:00004\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-place-id-longest",
+      "comment": "A place's id of 64 characters, the most.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Home\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\"], \"place_id\": \"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-place-id-too-long",
+      "comment": "A place's id of 65 characters.",
+      "protocol": "app",
+      "definition": "home_create",
+      "text": "{\"name\": \"Home\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\"], \"place_id\": \"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-home-place-changed",
+      "comment": "A change of a home's place alone.",
+      "protocol": "app",
+      "definition": "home_update",
+      "text": "{\"place_id\": \"vn:00008\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-home-place-removed",
+      "comment": "A change that removes a home's place.",
+      "protocol": "app",
+      "definition": "home_update",
+      "text": "{\"place_id\": null}",
+      "result": "valid"
+    },
+    {
+      "id": "app-home-place-number",
+      "comment": "A change whose place is a number.",
+      "protocol": "app",
+      "definition": "home_update",
+      "text": "{\"place_id\": 4}",
+      "result": "invalid",
+      "keyword": "oneOf"
+    },
+    {
+      "id": "app-home-place-dispatched",
+      "comment": "A change of a home's place alone, with a field of a later minor, named as one of the account's: from_app does not read it as the account's change.",
+      "protocol": "app",
+      "definition": "from_app",
+      "text": "{\"place_id\": \"vn:00008\", \"display_name\": 1}",
+      "result": "valid"
+    },
+    {
+      "id": "app-home-place",
+      "comment": "A home's place, as reading the home gives it.",
+      "protocol": "app",
+      "definition": "place",
+      "text": "{\"id\": \"vn:00004\", \"name\": \"Ph\u01b0\u1eddng Ba \u0110\u00ecnh\", \"region\": \"Th\u00e0nh ph\u1ed1 H\u00e0 N\u1ed9i\", \"country\": \"VN\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-home-read-place-no-name",
+      "comment": "A home whose place has no name, which its `place` refuses.",
+      "protocol": "app",
+      "definition": "home",
+      "text": "{\"id\": \"01a1a06c-1400-7ffd-b448-26955bb4d510\", \"name\": \"Nh\u00e0 Linh\", \"time_zone\": \"Asia/Ho_Chi_Minh\", \"languages\": [\"vi\", \"en\"], \"place\": {\"id\": \"vn:00004\", \"region\": \"Th\u00e0nh ph\u1ed1 H\u00e0 N\u1ed9i\", \"country\": \"VN\"}, \"member_id\": \"01a1a06c-1400-7375-973f-8d9c68138cc8\", \"role\": \"owner\", \"create_time\": \"2026-11-03T08:00:00Z\", \"etag\": \"W/\\\"1\\\"\"}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "app-home-place-no-region",
+      "comment": "A place with no region, a city that is a state.",
+      "protocol": "app",
+      "definition": "place",
+      "text": "{\"id\": \"geonames:1880252\", \"name\": \"Singapore\", \"country\": \"SG\"}",
+      "result": "valid"
+    },
+    {
+      "id": "app-home-place-no-name",
+      "comment": "A place without its name.",
+      "protocol": "app",
+      "definition": "place",
+      "text": "{\"id\": \"vn:00004\", \"country\": \"VN\"}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "app-home-place-no-id",
+      "comment": "A place without its id.",
+      "protocol": "app",
+      "definition": "place",
+      "text": "{\"name\": \"Ph\u01b0\u1eddng Ba \u0110\u00ecnh\", \"region\": \"Th\u00e0nh ph\u1ed1 H\u00e0 N\u1ed9i\", \"country\": \"VN\"}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "app-home-place-no-country",
+      "comment": "A place without its country.",
+      "protocol": "app",
+      "definition": "place",
+      "text": "{\"id\": \"vn:00004\", \"name\": \"Ph\u01b0\u1eddng Ba \u0110\u00ecnh\", \"region\": \"Th\u00e0nh ph\u1ed1 H\u00e0 N\u1ed9i\"}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "app-home-place-country",
+      "comment": "A country in small letters, which ISO 3166-1 writes in capitals.",
+      "protocol": "app",
+      "definition": "place",
+      "text": "{\"id\": \"vn:00004\", \"name\": \"Ph\u01b0\u1eddng Ba \u0110\u00ecnh\", \"region\": \"Th\u00e0nh ph\u1ed1 H\u00e0 N\u1ed9i\", \"country\": \"vn\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-home-place-country-long",
+      "comment": "A country of three letters, as its alpha-3 code.",
+      "protocol": "app",
+      "definition": "place",
+      "text": "{\"id\": \"vn:00004\", \"name\": \"Ph\u01b0\u1eddng Ba \u0110\u00ecnh\", \"region\": \"Th\u00e0nh ph\u1ed1 H\u00e0 N\u1ed9i\", \"country\": \"VNM\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-home-place-name-isolate",
+      "comment": "A place's name that ends the isolate around it: U+2069 (ADR-0021).",
+      "protocol": "app",
+      "definition": "place",
+      "text": "{\"id\": \"vn:00004\", \"name\": \"Ba \u0110\u00ecnh\u2069\", \"region\": \"Th\u00e0nh ph\u1ed1 H\u00e0 N\u1ed9i\", \"country\": \"VN\"}",
+      "result": "invalid",
+      "keyword": "pattern"
+    },
+    {
+      "id": "app-places-none",
+      "comment": "A search that matches nothing.",
+      "protocol": "app",
+      "definition": "place_list",
+      "text": "{\"places\": []}",
+      "result": "valid"
+    },
+    {
+      "id": "app-places-missing",
+      "comment": "An answer to a search without its places.",
+      "protocol": "app",
+      "definition": "place_list",
+      "text": "{}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "app-places-former-name",
+      "comment": "A place found by a former ward's name, with its district's.",
+      "protocol": "app",
+      "definition": "place_list",
+      "text": "{\"places\": [{\"id\": \"vn:00004\", \"name\": \"Ph\u01b0\u1eddng Ba \u0110\u00ecnh\", \"region\": \"Th\u00e0nh ph\u1ed1 H\u00e0 N\u1ed9i\", \"country\": \"VN\", \"former_name\": \"Ph\u01b0\u1eddng Tr\u00fac B\u1ea1ch, Qu\u1eadn Ba \u0110\u00ecnh\"}]}",
+      "result": "valid"
+    },
+    {
+      "id": "app-places-no-id",
+      "comment": "A place found, without its id.",
+      "protocol": "app",
+      "definition": "place_found",
+      "text": "{\"name\": \"Ph\u01b0\u1eddng Ba \u0110\u00ecnh\", \"region\": \"Th\u00e0nh ph\u1ed1 H\u00e0 N\u1ed9i\", \"country\": \"VN\"}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "app-places-no-country",
+      "comment": "A place found, without its country.",
+      "protocol": "app",
+      "definition": "place_found",
+      "text": "{\"id\": \"vn:00004\", \"name\": \"Ph\u01b0\u1eddng Ba \u0110\u00ecnh\", \"region\": \"Th\u00e0nh ph\u1ed1 H\u00e0 N\u1ed9i\"}",
+      "result": "invalid",
+      "keyword": "required"
+    },
+    {
+      "id": "app-places-most",
+      "comment": "20 places, the most.",
+      "protocol": "app",
+      "definition": "place_list",
+      "text": "{\"places\": [{\"id\": \"vn:0\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:1\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:2\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:3\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:4\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:5\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:6\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:7\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:8\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:9\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:10\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:11\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:12\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:13\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:14\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:15\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:16\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:17\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:18\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:19\", \"name\": \"A\", \"country\": \"VN\"}]}",
+      "result": "valid"
+    },
+    {
+      "id": "app-places-too-many",
+      "comment": "21 places.",
+      "protocol": "app",
+      "definition": "place_list",
+      "text": "{\"places\": [{\"id\": \"vn:0\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:1\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:2\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:3\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:4\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:5\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:6\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:7\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:8\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:9\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:10\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:11\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:12\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:13\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:14\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:15\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:16\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:17\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:18\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:19\", \"name\": \"A\", \"country\": \"VN\"}, {\"id\": \"vn:20\", \"name\": \"A\", \"country\": \"VN\"}]}",
+      "result": "invalid",
+      "keyword": "maxItems"
+    },
+    {
+      "id": "app-places-former-name-isolate",
+      "comment": "A former name that opens an isolate and leaves it open: U+2068.",
+      "protocol": "app",
+      "definition": "place_list",
+      "text": "{\"places\": [{\"id\": \"vn:00004\", \"name\": \"Ph\u01b0\u1eddng Ba \u0110\u00ecnh\", \"region\": \"Th\u00e0nh ph\u1ed1 H\u00e0 N\u1ed9i\", \"country\": \"VN\", \"former_name\": \"\u2068Tr\u00fac B\u1ea1ch\"}]}",
+      "result": "invalid",
+      "keyword": "pattern"
     }
   ]
 }

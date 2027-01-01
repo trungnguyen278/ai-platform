@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "The app API, ai-app and ai-cloud, version 1.24",
+  "title": "The app API, ai-app and ai-cloud, version 1.25",
   "description": "Every request and response body of protocols/app/README.md. Validate the app's against #/$defs/from_app, the cloud's against #/$defs/from_cloud. The OAuth endpoints' form fields are written as a JSON object. Unknown fields are allowed, so that newer minor versions can add them.",
   "$defs": {
     "uuid": {
@@ -115,6 +115,16 @@
       "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$",
       "maxLength": 64,
       "description": "An IANA time zone name (ADR-0004)"
+    },
+    "place_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{0,63}$",
+      "description": "A place, as the cloud names it; the app reads nothing from it (README, A home's place)"
+    },
+    "country": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "An ISO 3166-1 alpha-2 code"
     },
     "home_languages": {
       "type": "array",
@@ -397,6 +407,20 @@
         }
       }
     },
+    "place_search_request": {
+      "description": "POST /app/v1/places:search: what the person typed (README, A home's place)",
+      "type": "object",
+      "required": [
+        "query"
+      ],
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      }
+    },
     "home_create": {
       "description": "POST /app/v1/homes (README, Creating a home)",
       "type": "object",
@@ -414,6 +438,9 @@
         },
         "languages": {
           "$ref": "#/$defs/home_languages"
+        },
+        "place_id": {
+          "$ref": "#/$defs/place_id"
         }
       }
     },
@@ -430,6 +457,17 @@
         },
         "languages": {
           "$ref": "#/$defs/home_languages"
+        },
+        "place_id": {
+          "description": "The home's place, or null to remove it",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/place_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "etag": {
           "$ref": "#/$defs/etag"
@@ -770,6 +808,71 @@
         }
       }
     },
+    "place": {
+      "description": "A home's place, as it is now (README, A home's place)",
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "country"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/place_id"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "region": {
+          "$ref": "#/$defs/name"
+        },
+        "country": {
+          "$ref": "#/$defs/country"
+        }
+      }
+    },
+    "place_found": {
+      "description": "A place that a search found. former_name is the former name that the query met, when it met no present one, with its district's for a ward (README, A home's place).",
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "country"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/place_id"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "region": {
+          "$ref": "#/$defs/name"
+        },
+        "country": {
+          "$ref": "#/$defs/country"
+        },
+        "former_name": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "place_list": {
+      "description": "What POST /app/v1/places:search answers, the likeliest first, in no pages (README, A home's place)",
+      "type": "object",
+      "required": [
+        "places"
+      ],
+      "properties": {
+        "places": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/place_found"
+          },
+          "maxItems": 20
+        }
+      }
+    },
     "home": {
       "description": "What creating, reading and changing a home answer (README, Homes). member_id and role are those of the person who asks.",
       "type": "object",
@@ -795,6 +898,9 @@
         },
         "languages": {
           "$ref": "#/$defs/home_languages"
+        },
+        "place": {
+          "$ref": "#/$defs/place"
         },
         "member_id": {
           "$ref": "#/$defs/uuid"
@@ -1366,11 +1472,26 @@
                 "required": [
                   "time_zone"
                 ]
+              },
+              {
+                "required": [
+                  "place_id"
+                ]
               }
             ]
           },
           "then": {
             "$ref": "#/$defs/home_update"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "query"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/place_search_request"
           }
         },
         {
@@ -1520,6 +1641,16 @@
                   "required": [
                     "device_id"
                   ]
+                },
+                {
+                  "required": [
+                    "query"
+                  ]
+                },
+                {
+                  "required": [
+                    "place_id"
+                  ]
                 }
               ]
             }
@@ -1638,6 +1769,16 @@
           },
           "then": {
             "$ref": "#/$defs/home"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "places"
+            ]
+          },
+          "then": {
+            "$ref": "#/$defs/place_list"
           }
         },
         {

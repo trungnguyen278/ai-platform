@@ -1992,6 +1992,23 @@ def unlisted(readme: str, schema: dict[str, Any]) -> list[str]:
             if (definition, kind) not in listed and dispatched(schema, definition, kind)]
 
 
+def untabled(where: str, examples: dict[str, Any], readme: str,
+             schema: dict[str, Any]) -> list[str]:
+    """Problems with the types of an example's messages: a table of its protocol's README must
+    list each, from its sender. The schema takes a type that it does not know, since a later
+    minor may add it, so a misspelled one would pass with any fields. A README with no table of
+    messages, such as the app API's, whose bodies are told apart by their fields, has no types
+    to hold them to. A type that no table lists, but that the schema dispatches, is the README's
+    to add, which `unlisted` says; one that is no text is the schema's to refuse."""
+    listed = {(message.definition, message.kind) for message in listed_messages(readme)}
+    return [f"{where}: messages[{index}] is of the type {message.get('type')!r}, which no table "
+            f"lists from {sender}"
+            for index, sender, message in messages_of(examples)
+            if listed and isinstance(message.get("type"), str | None)
+            and (f"from_{sender}", message.get("type")) not in listed
+            and dispatched(schema, f"from_{sender}", message.get("type")) is None]
+
+
 def unmatched(readme: str, schema: dict[str, Any]) -> list[str]:
     """Problems with the tables of fields of a protocol's README, against its schema: the text
     right before each must name one definition, whose fields its rows must list."""
@@ -2079,6 +2096,22 @@ PLANTED_LISTS: tuple[tuple[str, list[str]], ...] = (
     (TABLE + "| `a`, `b` | x | A |\n| `d` | y | D |\n", [NO_D]),  # not from_y_in_room's
     ("`a`, `b` and `d`, in no table.\n", [NO_A, NO_B, NO_D]),
 )
+# Examples whose types of messages the check must accept, and refuse, against a README's tables
+# and PLANTED_KINDS.
+TYPED = TABLE + "| `a` | x | A |\n| `c` | y | C |\n\n" + ROOM + "| `d` | y | D |\n"
+PLANTED_TYPES: tuple[tuple[str, list[dict[str, Any]], bool], ...] = (
+    (TYPED, [said("x", "a"), said("y", "c"), said("y_in_room", "d")], True),
+    (TYPED, [said("x", "a"), said("x", "aa")], False),  # each message is read
+    (TYPED, [said("x", "A")], False),  # as it is written
+    (TYPED, [said("x", "b")], True),  # dispatched: its README lacks it, not the example
+    (TYPED, [said("x", "c")], False),  # the other sender's
+    (TYPED, [said("y", "d")], False),  # only in the room
+    (TYPED, [said("y_in_room", "c")], False),  # never in the room
+    (TYPED, [{"from": "x", "message": {"text": "a"}}], False),  # of no type
+    (TYPED, [{"from": "x", "message": {"type": ["aa"]}}], True),  # no text: the schema's
+    (TYPED, [{"from": "x", "message": {"type": {"a": 1}}}], True),
+    ("`a`, in no table.\n", [said("x", "aa")], True),
+)
 # READMEs whose tables of fields the check must accept, and refuse, against PLANTED_SCHEMA.
 OF_F = "Its fields (`$defs/f`):\n\n| Field | Meaning |\n|---|---|\n"
 PLANTED_FIELDS: tuple[tuple[str, bool], ...] = (
@@ -2114,6 +2147,16 @@ def check_unlisted() -> list[str]:
         f"tools/check.py: finds {found} unlisted in the planted README {readme!r}"
         for readme, missing in PLANTED_LISTS
         if (found := unlisted(readme, PLANTED_KINDS)) != missing
+    ]
+
+
+def check_typing() -> list[str]:
+    """Problems with the check of the types of an example's messages: it must accept and refuse
+    the planted examples."""
+    return [
+        f"tools/check.py: {'refuses' if valid else 'accepts'} the planted example {messages}"
+        for readme, messages, valid in PLANTED_TYPES
+        if bool(untabled("planted", {"messages": messages}, readme, PLANTED_KINDS)) == valid
     ]
 
 
@@ -2968,6 +3011,7 @@ def main(root: Path = ROOT) -> int:
     problems += check_listing()
     problems += check_dispatch()
     problems += check_unlisted()
+    problems += check_typing()
     problems += check_matching()
     schemas = {
         path.relative_to(root).as_posix(): json.loads(path.read_text(encoding="utf-8"))
@@ -3008,6 +3052,7 @@ def main(root: Path = ROOT) -> int:
             shapes = shape_problems(where, name, data, senders_of(schema))
             problems += shapes  # its messages are read in a file of the right shape only
             problems += [] if shapes else check_examples(where, data, schema)
+            problems += [] if shapes else untabled(where, data, readme, schema)
             problems += [] if shapes else spoken_problems(where, data, major, minor)
             problems += [] if shapes else numbering_problems(where, name, data)
             problems += [] if shapes else progress_problems(where, name, data)
@@ -3022,7 +3067,9 @@ def main(root: Path = ROOT) -> int:
         if previous:
             tag, old = previous
             for file, data in old.items():
-                problems += check_examples(f"{tag} {file}, against {major}.{minor}", data, schema)
+                where = f"{tag} {file}, against {major}.{minor}"
+                problems += check_examples(where, data, schema)
+                problems += untabled(where, data, readme, schema)
         print(f"{name} {major}.{minor}: {len(listed_messages(readme))} messages in its tables, "
               f"{len(examples)} examples"
               + (f", and those of {previous[0]}" if previous else ""))
